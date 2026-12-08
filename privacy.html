@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ko" data-lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07090f">
+<title>개인정보처리방침 · Privacy Policy — YJ ARCADE</title>
+<meta name="description" content="YJ ARCADE 개인정보처리방침: 게임은 개인정보를 서버로 수집·전송하지 않으며, 최고 기록과 설정은 브라우저 localStorage에만 저장됩니다.">
+<meta name="robots" content="index,follow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0e18'/%3E%3Cpath d='M32 10 46 32 32 54 18 32Z' fill='%23ffb703' stroke='%23080b16' stroke-width='4'/%3E%3Cpath d='M32 22 38 32 32 42 26 32Z' fill='%23ff4d5a'/%3E%3C/svg%3E">
+<style>
+:root{
+  --void:#07090f; --felt:#15192b; --felt2:#1d233d; --felt3:#242c48;
+  --ink:#080b16; --cream:#f7ecd2; --cream2:#e2d3b0; --cream3:#c9b992;
+  --red:#ff4d5a; --redD:#c4212f; --gold:#ffb703; --blue:#2d7dff; --cyan:#00e5ff; --purple:#9b5de5;
+  --dim:#8fa0c4; --dim2:#5b6b8e; --line:rgba(247,236,210,.14);
+  --disp:"Arial Black","Liberation Sans",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --black:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",system-ui,sans-serif;
+  --body:system-ui,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,"Liberation Mono",monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;color:var(--cream);background:var(--void);
+  font-family:var(--body);font-size:15.5px;line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+  word-break:keep-all;overflow-wrap:anywhere;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(1100px 700px at 8% -12%, rgba(45,125,255,.24), transparent 62%),
+    radial-gradient(900px 600px at 94% 2%, rgba(155,93,229,.20), transparent 62%),
+    radial-gradient(900px 620px at 60% 106%, rgba(0,229,255,.10), transparent 62%),
+    var(--void);
+}
+a{color:var(--cyan);text-decoration:none;border-bottom:1px solid rgba(0,229,255,.35)}
+a:hover{border-color:var(--cyan)}
+h1,h2{margin:0;line-height:1.2}
+html[data-lang="ko"] .en{display:none!important}
+html[data-lang="en"] .ko{display:none!important}
+
+.top{
+  position:sticky;top:0;z-index:10;background:rgba(7,9,15,.8);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.top .wrap{display:flex;align-items:center;gap:12px;height:60px}
+.brand{display:flex;align-items:center;gap:9px;font-family:var(--disp);font-size:14px;letter-spacing:.14em;color:var(--cream);border:0}
+.brand .dia{width:10px;height:10px;background:var(--gold);border:2px solid var(--ink);transform:rotate(45deg)}
+.top nav{margin-left:auto;display:flex;gap:6px;align-items:center}
+.top nav a{color:var(--dim);font-size:12.5px;border:0;padding:7px 9px;border-radius:8px}
+.top nav a:hover{color:var(--cream);background:rgba(247,236,210,.07)}
+.lang{display:flex;gap:2px;background:var(--ink);border:2px solid rgba(247,236,210,.22);border-radius:10px;padding:2px}
+.lang button{
+  font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--dim);
+  background:none;border:0;border-radius:7px;padding:5px 8px;cursor:pointer;
+}
+.lang button[aria-pressed="true"]{background:var(--gold);color:var(--ink)}
+.wrap{max-width:840px;margin:0 auto;padding:0 20px}
+
+header.pg{padding:clamp(36px,6vw,64px) 0 26px}
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.28em;color:var(--gold);text-transform:uppercase;margin:0 0 14px}
+h1{font-family:var(--disp);font-size:clamp(26px,5vw,40px);letter-spacing:.02em}
+.updated{color:var(--dim2);font-size:12.5px;font-family:var(--mono);margin-top:14px}
+
+.tldr{
+  margin:26px 0 0;padding:18px 20px;border-radius:14px;
+  background:linear-gradient(180deg,rgba(36,44,72,.7),rgba(21,25,43,.85));
+  border:2px solid rgba(247,236,210,.18);
+  border-left:5px solid var(--gold);
+  font-size:14.5px;color:var(--cream2);
+}
+.tldr b{color:var(--cream)}
+
+main section{padding:26px 0 0}
+h2{
+  font-family:var(--disp);font-size:clamp(16px,2.6vw,19px);letter-spacing:.06em;
+  margin:26px 0 10px;display:flex;align-items:center;gap:9px;
+}
+h2 .dia{width:8px;height:8px;background:var(--red);border:2px solid var(--ink);transform:rotate(45deg);flex:none}
+p{margin:0 0 10px;color:var(--dim)}
+p strong{color:var(--cream2);font-weight:700}
+ul{margin:8px 0 12px;padding-left:20px;color:var(--dim)}
+li{margin:5px 0}
+li b{color:var(--cream2)}
+table{width:100%;border-collapse:collapse;margin:10px 0 14px;font-size:13.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--cream3);text-transform:uppercase;background:rgba(247,236,210,.04)}
+td{color:var(--dim)}
+code{font-family:var(--mono);font-size:12.5px;background:rgba(0,229,255,.1);color:var(--cyan);padding:1px 5px;border-radius:4px}
+footer{margin-top:44px;padding:26px 0 50px;border-top:1px solid var(--line);color:var(--dim2);font-size:12px}
+footer a{color:var(--dim)}
+@media (max-width:560px){
+  .top nav a.hide-s{display:none}
+  body{font-size:15px}
+  table{font-size:12.5px}
+  th,td{padding:7px 6px}
+}
+</style>
+<script>
+/* set the language before the body paints, so a shared link opens in the visitor's language */
+(function(){var l=null;try{l=localStorage.getItem('yj.arcade.lang')}catch(e){}
+if(l!=='ko'&&l!=='en'){try{var q=new URLSearchParams(location.search).get('lang');if(q==='ko'||q==='en')l=q}catch(e){}}
+if(l!=='ko'&&l!=='en'){var nl=(navigator.language||'en').toLowerCase();l=nl.indexOf('ko')===0?'ko':'en';}
+document.documentElement.setAttribute('data-lang',l);document.documentElement.lang=l;})();
+</script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><span class="dia" aria-hidden="true"></span>YJ ARCADE</a>
+    <nav>
+      <a href="./#games" class="hide-s"><span class="ko">게임</span><span class="en">Games</span></a>
+      <a href="./play/"><span class="ko">플레이</span><span class="en">Play</span></a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language / 언어">
+      <button type="button" data-set-lang="ko" aria-pressed="true">KO</button>
+      <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <header class="pg">
+    <p class="kicker">YJ ARCADE</p>
+    <h1><span class="ko">개인정보처리방침</span><span class="en">Privacy Policy</span></h1>
+    <p class="updated"><span class="ko">최종 수정일: 2026년 12월 8일</span><span class="en">Last updated: December 8, 2026</span></p>
+
+    <div class="tldr">
+      <span class="ko"><b>요약:</b> 이 웹게임은 개인정보를 서버로 수집·전송하지 않습니다. 최고 기록과 설정은 플레이하는 브라우저의 localStorage에만 저장되고, 그마저도 브라우저 데이터를 지우면 함께 사라집니다.</span>
+      <span class="en"><b>In short:</b> This web game does not collect or send personal data to any server. Best scores and settings are saved only in your browser's localStorage — and they disappear when you clear your browser data.</span>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <h2><span class="dia" aria-hidden="true"></span><span class="ko">1. 수집하는 개인정보</span><span class="en">1. Personal data we collect</span></h2>
+      <p>
+        <span class="ko">없습니다. 회원가입, 로그인, 결제, 이메일 입력 절차가 없으며, 이름·전화번호·이메일·위치·연락처·기기 식별자 등 어떤 개인정보도 수집하지 않습니다. 이 사이트와 게임은 정적 파일(HTML·이미지)로만 동작하고, 게임 기록을 보관하는 별도의 서버가 없습니다.</span>
+        <span class="en">None. There is no sign-up, login, payment, or email form, and we do not collect names, phone numbers, email addresses, location, contacts, device identifiers, or any other personal data. This site and the game run as static files (HTML and images) with no backend that stores game data.</span>
+      </p>
+    </section>
+
+    <section>
+      <h2><span class="dia" aria-hidden="true"></span><span class="ko">2. 브라우저에 저장되는 정보 (localStorage)</span><span class="en">2. What is stored in your browser (localStorage)</span></h2>
+      <p>
+        <span class="ko">게임 진행과 설정을 이어가기 위해 아래 항목을 <strong>사용자의 브라우저 안에만</strong> 저장합니다. 이 값은 서버로 전송되지 않으며, 사이트 운영자도 열람할 수 없습니다.</span>
+        <span class="en">To keep your progress and preferences, the game saves the items below <strong>inside your own browser only</strong>. They are never sent to a server, and the site operator cannot read them.</span>
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th><span class="ko">저장 키</span><span class="en">Key</span></th>
+            <th><span class="ko">내용</span><span class="en">What it holds</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>nbl.meta.v2</code></td>
+            <td><span class="ko">최고 기록, 해금된 무기·카드, 영구 강화 상태</span><span class="en">Best score, unlocked weapons and cards, permanent upgrades</span></td>
+          </tr>
+          <tr>
+            <td><code>nbl.set.v1</code></td>
+            <td><span class="ko">배경음·효과음 볼륨, 화면 효과 설정</span><span class="en">Music and SFX volume, screen effect settings</span></td>
+          </tr>
+          <tr>
+            <td><code>nbl.lang.v1</code>, <code>yj.arcade.lang</code></td>
+            <td><span class="ko">선택한 언어(한국어 / 영어)</span><span class="en">Chosen language (Korean / English)</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        <span class="ko">삭제 방법: 브라우저 설정에서 이 사이트의 데이터를 지우면 저장된 기록도 함께 삭제됩니다. 게임 안에서 기록 초기화를 지원하는 경우 그 기능을 쓰셔도 됩니다. 삭제 이후에는 최고 기록이 사라지며, 운영자에게 복구를 요청할 수단은 없습니다(서버에 사본이 없기 때문입니다).</span>
+        <span class="en">To delete it: clear this site's data in your browser settings, and the saved records go with it. If the game offers a reset option, that works too. After clearing, the records are gone — there is no copy on a server to restore from.</span>
+      </p>
+    </section>
+
+    <section>
+      <h2><span class="dia" aria-hidden="true"></span><span class="ko">3. 쿠키·광고·분석 도구</span><span class="en">3. Cookies, ads, and analytics</span></h2>
+      <p>
+        <span class="ko">이 사이트는 쿠키를 사용하지 않으며, 광고·분석(트래킹)·소셜 로그인 등 제3자 스크립트를 넣지 않았습니다. 외부 폰트나 외부 이미지도 불러오지 않습니다.</span>
+        <span class="en">This site sets no cookies and includes no third-party scripts — no ads, analytics, tracking, or social logins. It does not load external fonts or images either.</span>
+      </p>
+      <p>
+        <span class="ko">다만 이 게임이 다른 웹게임 포털(예: CrazyGames, Poki 등)을 통해 플레이되는 경우, 그 플랫폼 자체의 광고·분석 및 개인정보 처리는 해당 플랫폼의 방침을 따릅니다. 그 부분은 이 게임의 코드가 아니라 플랫폼이 제공하는 기능입니다.</span>
+        <span class="en">If this game is played through a third-party web game portal (for example CrazyGames or Poki), that platform's own ads, analytics, and data handling are governed by that platform's policy. Those are features the portal provides, not part of this game's code.</span>
+      </p>
+    </section>
+
+    <section>
+      <h2><span class="dia" aria-hidden="true"></span><span class="ko">4. 아동의 개인정보</span><span class="en">4. Children's privacy</span></h2>
+      <p>
+        <span class="ko">개인정보를 수집하지 않으므로 아동을 포함한 모든 이용자의 개인정보를 보관하지 않습니다. 만 13세 미만 이용자도 별도의 보호자 동의 절차 없이 게임을 즐길 수 있습니다.</span>
+        <span class="en">Because no personal data is collected, no user's data is stored — including children's. Players under 13 can play without any parental consent step.</span>
+      </p>
+    </section>
+
+    <section>
+      <h2><span class="dia" aria-hidden="true"></span><span class="ko">5. 방침의 변경</span><span class="en">5. Changes to this policy</span></h2>
+      <p>
+        <span class="ko">게임에 기능이 추가되어 저장 항목이 바뀌면 이 페이지를 갱신하고 위의 최종 수정일을 고칩니다. 중요한 변경이 있는 경우 이 페이지 상단에 안내합니다.</span>
+        <span class="en">If a feature adds new stored items, this page and the "last updated" date above will be revised. Any significant change will be noted at the top of this page.</span>
+      </p>
+    </section>
+
+    <section>
+      <h2><span class="dia" aria-hidden="true"></span><span class="ko">6. 문의</span><span class="en">6. Contact</span></h2>
+      <p>
+        <span class="ko">개인정보 처리에 관한 문의는 <a href="./">YJ ARCADE 홈</a>에서 운영하는 게임 페이지를 통해 남겨 주세요.</span>
+        <span class="en">For questions about privacy, please use the game pages linked from the <a href="./">YJ ARCADE home page</a>.</span>
+      </p>
+      <!-- 배포 전 선택: 공개 연락처 이메일을 정하셨다면 아래 주석을 풀고 주소를 넣으세요.
+      <p><span class="ko">이메일: <a href="mailto:ADDRESS@example.com">ADDRESS@example.com</a></span>
+         <span class="en">Email: <a href="mailto:ADDRESS@example.com">ADDRESS@example.com</a></span></p>
+      -->
+    </section>
+  </main>
+
+  <footer>
+    <span class="ko">© 2026 YJ ARCADE · 이 게임은 개인정보를 서버로 수집하지 않습니다.</span>
+    <span class="en">© 2026 YJ ARCADE · This game collects no personal data on a server.</span>
+    &nbsp;·&nbsp; <a href="./"><span class="ko">홈으로</span><span class="en">Home</span></a>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var KEY='yj.arcade.lang', root=document.documentElement, btns=document.querySelectorAll('[data-set-lang]');
+  function apply(lang,persist){
+    root.setAttribute('data-lang',lang); root.setAttribute('lang',lang);
+    document.title = lang==='ko' ? '개인정보처리방침 — YJ ARCADE' : 'Privacy Policy — YJ ARCADE';
+    for(var i=0;i<btns.length;i++) btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-set-lang')===lang?'true':'false');
+    if(persist){try{localStorage.setItem(KEY,lang);}catch(e){}}
+  }
+  function initial(){
+    var s=null; try{s=localStorage.getItem(KEY);}catch(e){}
+    if(s==='ko'||s==='en') return s;
+    var q=null; try{q=new URLSearchParams(location.search).get('lang');}catch(e){}
+    if(q==='ko'||q==='en') return q;
+    var nl=(navigator.language||'en').toLowerCase();
+    return nl.indexOf('ko')===0?'ko':'en';
+  }
+  apply(initial(),false);
+  for(var i=0;i<btns.length;i++){
+    btns[i].addEventListener('click',function(){apply(this.getAttribute('data-set-lang'),true);});
+  }
+})();
+</script>
+</body>
+</html>
