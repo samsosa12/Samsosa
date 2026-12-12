@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07090f">
-<title>ANTI SOSA — 성운 프로토콜 · 네오 서울</title>
+<title>ANTI SOSA — 성운 프로토콜 · 네오 서울 · 서울 나비효과</title>
 <meta name="description" content="성운 프로토콜(NEBULA PROTOCOL) — 궤도 서바이벌 로그라이트. 설치 없이 브라우저에서 바로 플레이. 임영재의 게임 아케이드.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="성운 프로토콜 · NEBULA PROTOCOL">
@@ -247,6 +247,26 @@ section{padding:clamp(46px,6vw,76px) 0}
 .save-note{font-size:11.5px;color:var(--dim2);line-height:1.45;max-width:200px}
 .save-note svg{vertical-align:-2px;margin-right:4px;opacity:.8}
 
+/* ── butterfly card · portrait art ─────────────────── */
+.gamecard--bf .gc-media{
+  grid-template-rows:1fr;grid-template-columns:1fr 1fr;gap:14px;
+  align-items:center;justify-items:center;padding:20px;
+  background:
+    radial-gradient(120% 80% at 18% 0%, rgba(226,62,44,.20), transparent 62%),
+    radial-gradient(90% 70% at 92% 100%, rgba(18,124,110,.24), transparent 62%),
+    #14110f;
+}
+.gamecard--bf .ph{
+  display:block;height:100%;max-height:520px;max-width:100%;aspect-ratio:780/1688;
+  border:3px solid var(--ink);border-radius:16px;overflow:hidden;
+  box-shadow:0 10px 0 rgba(0,0,0,.45);
+  transition:transform .18s ease, box-shadow .18s ease;
+}
+.gamecard--bf .ph:nth-child(1){transform:rotate(-1.4deg)}
+.gamecard--bf .ph:nth-child(2){transform:rotate(1.4deg)}
+.gamecard--bf .ph:hover{transform:rotate(0) translateY(-3px);box-shadow:0 13px 0 rgba(0,0,0,.45)}
+.gamecard--bf .ph img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+
 /* ── coming soon ────────────────────────────────────── */
 .nextgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
 .next{
@@ -327,6 +347,8 @@ footer .fine{flex-basis:100%;font-size:11.5px;color:var(--dim2);line-height:1.7;
   .gamecard{grid-template-columns:1fr}
   .gc-media{grid-template-rows:1fr;grid-template-columns:1fr 1fr;padding:16px}
   .gc-media picture{aspect-ratio:16/10}
+  .gamecard--bf .ph{height:auto;max-height:none}
+  .gamecard--bf .ph img{height:auto;object-fit:contain}
   .sec-head p{margin-left:0;flex-basis:100%}
 }
 @media (max-width:640px){
@@ -565,6 +587,65 @@ document.documentElement.setAttribute('data-lang',l);document.documentElement.la
           </div>
         </div>
       </article>
+
+      <article class="gamecard gamecard--bf" style="margin-top:26px">
+        <div class="gc-media">
+          <a class="ph" href="./butterfly/" aria-label="서울 나비효과 · 타이틀 화면 보러 가기">
+            <img src="assets/butterfly-title.png" width="780" height="1688" loading="lazy"
+                 alt="서울 나비효과 타이틀 화면: 출신 6종 선택과 인생 시작하기 버튼">
+          </a>
+          <a class="ph" href="./butterfly/" aria-label="서울 나비효과 · 플레이 화면 보러 가기">
+            <img src="assets/butterfly-play.png" width="780" height="1688" loading="lazy"
+                 alt="서울 나비효과 플레이 화면: 골목 고양이 사건과 나비효과 발동 알림">
+          </a>
+        </div>
+
+        <div class="gc-body">
+          <div class="num mono">NBL · 03</div>
+          <h3 class="gc-title">
+            THE BUTTERFLY SEOUL
+            <span class="sub"><span class="ko">서울 나비효과</span><span class="en">서울 나비효과</span></span>
+          </h3>
+          <div class="gc-genre"><span class="ko">서울 인생 시뮬레이션 · 선택형 스토리</span><span class="en">Seoul life sim · choice-driven story</span></div>
+          <p class="gc-desc">
+            <span class="ko">옥탑방 배달라이더부터 금수저 망나니까지, 6개의 출신 중 하나로 30일을 삽니다. 하루에 한 사건, 두세 개의 선택 — 그 선택은 2일 뒤, 20일 뒤에 나비효과로 되돌아옵니다. 101개 사건, 53개 엔딩, 173개의 인과 플러그.</span>
+            <span class="en">Live 30 days as one of six Seoul lives, from a rooftop delivery rider to a rich kid. One event a day, two or three choices, and each one comes back days later as a butterfly effect — 101 events, 53 endings, 173 cause-and-effect plugs.</span>
+          </p>
+
+          <ul class="kv">
+            <li>
+              <span class="k pc mono">PC</span>
+              <span class="v"><span class="ko">선택지는 클릭 · 숫자키 1~9로도 고르기 · ESC 창 닫기</span><span class="en">Click a choice · number keys 1–9 work too · ESC closes a window</span></span>
+            </li>
+            <li>
+              <span class="k mo mono">MOBILE</span>
+              <span class="v"><span class="ko">세로 화면 한 손 조작 · 선택지 탭 <em>(엄지 하나로 30일)</em></span><span class="en">One-handed portrait play · tap a choice <em>(30 days with one thumb)</em></span></span>
+            </li>
+            <li>
+              <span class="k et mono">ETC</span>
+              <span class="v"><span class="ko">자유 인생 / 오늘의 운명(같은 시드) · 엔딩 도감 53 · 타임라인 · 한/영 전환</span><span class="en">Free run / Daily fate (same seed) · 53-ending dex · timeline · KO/EN</span></span>
+            </li>
+          </ul>
+
+          <div class="hl">
+            <span class="chip chip--dark"><span class="ko">나비효과 인과 플러그</span><span class="en">Butterfly-effect plugs</span></span>
+            <span class="chip chip--dark"><span class="ko">53개 엔딩 도감</span><span class="en">53 endings</span></span>
+            <span class="chip chip--dark"><span class="ko">오늘의 운명 같은 시드</span><span class="en">Shared daily seed</span></span>
+            <span class="chip chip--dark"><span class="ko">실시간 랭킹</span><span class="en">Live ranking</span></span>
+          </div>
+
+          <div class="gc-foot">
+            <a class="btn" href="./butterfly/">
+              <span class="tri" aria-hidden="true" style="width:0;height:0;border-left:13px solid #fff8f0;border-top:9px solid transparent;border-bottom:9px solid transparent"></span>
+              <span class="ko">서울 나비효과 플레이</span><span class="en">Play Butterfly Seoul</span>
+            </a>
+            <span class="save-note">
+              <span class="ko">진행도·엔딩 도감은 이 브라우저(localStorage)에 저장되고, 랭킹에 올릴 때만 닉네임과 점수가 서버로 갑니다.</span>
+              <span class="en">Runs and endings stay in this browser; only your nickname and score go to the server when you post to the ranking.</span>
+            </span>
+          </div>
+        </div>
+      </article>
     </div>
   </section>
 
@@ -637,6 +718,7 @@ document.documentElement.setAttribute('data-lang',l);document.documentElement.la
     <div class="links">
       <a href="./play/"><span class="ko">성운 프로토콜</span><span class="en">Nebula Protocol</span></a>
       <a href="./neo-seoul/"><span class="ko">네오 서울</span><span class="en">Neo Seoul</span></a>
+      <a href="./butterfly/"><span class="ko">서울 나비효과</span><span class="en">Butterfly Seoul</span></a>
       <a href="./privacy.html"><span class="ko">개인정보처리방침</span><span class="en">Privacy policy</span></a>
     </div>
     <p class="fine">
@@ -656,8 +738,8 @@ document.documentElement.setAttribute('data-lang',l);document.documentElement.la
     root.setAttribute('data-lang', lang);
     root.setAttribute('lang', lang);
     document.title = lang === 'ko'
-      ? 'ANTI SOSA — 성운 프로토콜 · 네오 서울'
-      : 'ANTI SOSA — Nebula Protocol · Neo Seoul';
+      ? 'ANTI SOSA — 성운 프로토콜 · 네오 서울 · 서울 나비효과'
+      : 'ANTI SOSA — Nebula Protocol · Neo Seoul · Butterfly Seoul';
     for (var i = 0; i < btns.length; i++){
       btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-set-lang') === lang ? 'true' : 'false');
     }
