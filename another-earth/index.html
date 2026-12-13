@@ -289,6 +289,16 @@ button{font-family:inherit;touch-action:manipulation;-webkit-tap-highlight-color
 .disc.locked{opacity:.5}
 
 /* murals */
+.legendBox{background:linear-gradient(170deg,rgba(46,34,22,.85),rgba(22,17,12,.9));
+  border:1px solid rgba(232,163,74,.3);border-radius:12px;padding:10px 11px 8px;margin-bottom:8px}
+.legendHead{display:flex;align-items:center;gap:6px;font-family:var(--serif);font-size:13.5px;font-weight:700;color:#f4e2c2}
+.legendHead span{font-size:15px}
+.legendText{font-family:var(--serif);font-size:11.5px;line-height:1.8;color:#e6d6ba;margin:6px 0 5px;letter-spacing:.01em}
+.legendStep{display:block;margin:0 0 3px}
+.legendStep b{display:inline-block;font-family:var(--sans);font-size:8.5px;font-weight:700;color:var(--gold);
+  background:rgba(232,163,74,.14);border:1px solid rgba(232,163,74,.3);border-radius:5px;
+  padding:0 4px;margin-right:5px;vertical-align:1px;letter-spacing:0}
+.legendFoot{font-size:9px;color:var(--dim);text-align:right;letter-spacing:.04em}
 .muralWall{background:linear-gradient(170deg,#2b2118,#1b1410);border:1px solid rgba(232,163,74,.25);
   border-radius:11px;padding:8px;margin-bottom:6px}
 .muralGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
@@ -303,6 +313,89 @@ button{font-family:inherit;touch-action:manipulation;-webkit-tap-highlight-color
 .chronicle{display:flex;flex-direction:column;gap:3px;margin-top:6px}
 .chron{font-size:10px;color:#dcc9ae;line-height:1.45;display:flex;gap:5px}
 .chron b{color:var(--gold);font-weight:600;flex:none}
+
+/* ----------------------------------------------------------------- hut room */
+#hutModal{position:fixed;z-index:14;left:50%;transform:translateX(-50%);
+  bottom:calc(var(--safe-b) + 70px);width:min(92vw,346px);max-height:min(62vh,530px);
+  display:flex;flex-direction:column;overflow:hidden;
+  background:linear-gradient(170deg,rgba(34,27,20,.985),rgba(15,11,8,.992));
+  border:1px solid rgba(232,163,74,.42);border-radius:17px;
+  box-shadow:0 18px 48px rgba(0,0,0,.66),0 0 0 1px rgba(0,0,0,.3);
+  animation:hmIn .3s cubic-bezier(.2,.9,.3,1.08) both;pointer-events:auto}
+@keyframes hmIn{from{opacity:0;transform:translateX(-50%) translateY(16px) scale(.97)}to{opacity:1;transform:translateX(-50%)}}
+#hutModal.hide{display:none}
+.hmHead{display:flex;align-items:center;gap:8px;padding:8px 9px 6px 11px;
+  background:linear-gradient(160deg,rgba(232,163,74,.18),rgba(255,255,255,.02));
+  border-bottom:1px solid rgba(240,220,180,.12)}
+.hmIcon{font-size:20px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+.hmWho{min-width:0;flex:1}
+.hmWho b{display:block;font-family:var(--serif);font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hmWho i{display:block;font-style:normal;font-size:9px;color:var(--dim);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hmClose{width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.07);
+  border:1px solid var(--line);color:var(--dim);font-size:12px;line-height:1;flex:none}
+.hmSceneWrap{padding:6px 7px 0;flex:none}
+.hmSceneWrap svg{width:100%;display:block;border-radius:10px;background:#1a130d;
+  border:1px solid rgba(240,220,180,.1)}
+.hmLive{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:5px 9px 3px;font-size:9px;color:var(--dim);flex:none}
+.hmLive .hmChip{padding:2px 6px;border-radius:999px;border:1px solid rgba(255,255,255,.12);
+  background:rgba(255,255,255,.05);line-height:1.45;white-space:nowrap}
+.hmLive .hmChip.warm{border-color:rgba(232,163,74,.4);color:#f0d8b0;background:rgba(232,163,74,.12)}
+.hmBody{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 9px 9px;flex:1}
+.hmBody::-webkit-scrollbar{width:0}
+.hmGrid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.hmSlot{display:flex;align-items:center;gap:5px;padding:5px 6px;border-radius:8px;min-height:34px;
+  background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);color:var(--ink);
+  text-align:left;font-size:10px;line-height:1.2;width:100%}
+.hmSlot .si{font-size:14px;flex:none;width:17px;text-align:center}
+.hmSlot .sn{font-size:8.5px;color:var(--dim);display:block}
+.hmSlot .sv{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.hmSlot.on{border-color:rgba(232,163,74,.6);background:rgba(232,163,74,.16)}
+.hmSlot .sl{color:#e8c584;font-size:9px}
+.hmPick{display:flex;gap:4px;overflow-x:auto;padding:6px 0 2px;margin-top:4px;-webkit-overflow-scrolling:touch}
+.hmPick::-webkit-scrollbar{height:0}
+.hmOpt{flex:none;min-width:92px;max-width:118px;padding:5px 7px;border-radius:9px;text-align:left;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:var(--ink);
+  font-size:9.5px;line-height:1.25}
+.hmOpt b{display:block;font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hmOpt i{font-style:normal;display:block;color:var(--dim);font-size:8.5px;margin-top:1px}
+.hmOpt.on{border-color:rgba(232,163,74,.62);background:rgba(232,163,74,.18)}
+.hmOpt.lock{opacity:.5}
+.hmOpt .oi{font-size:13px;margin-right:2px}
+.hmFoot{display:flex;gap:4px;margin-top:6px}
+.hmFoot button{flex:1;padding:6px 4px;border-radius:8px;min-height:30px;font-size:9.5px;
+  background:rgba(255,255,255,.055);border:1px solid var(--line);color:var(--dim)}
+.hmFoot button.gold{color:#ffe6c0;border-color:rgba(232,163,74,.45);background:rgba(232,163,74,.16)}
+.hmHint{font-size:9px;color:var(--dim);line-height:1.45;margin-top:5px}
+
+/* ----------------------------------------------------------------- codex */
+.cxTop{background:linear-gradient(160deg,rgba(232,163,74,.18),rgba(255,255,255,.03));
+  border:1px solid rgba(232,163,74,.34);border-radius:11px;padding:8px 9px 7px;margin-bottom:2px}
+.cxTop .cxBig{display:flex;align-items:center;gap:6px;font-family:var(--serif);font-size:13px;font-weight:700}
+.cxTop .cxBig b{margin-left:auto;font-family:var(--sans);font-size:11px;color:var(--gold)}
+.cxTop .gauge{margin-top:5px}
+.cxNext{display:flex;flex-direction:column;gap:4px}
+.cxNextRow{display:grid;grid-template-columns:20px 1fr auto;gap:6px;align-items:center;
+  padding:5px 7px;border-radius:8px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07)}
+.cxNextRow .ci{font-size:13px;text-align:center}
+.cxNextRow .cn{min-width:0}
+.cxNextRow .cn b{display:block;font-size:10.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cxNextRow .cn span{display:block;font-size:8.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cxNextRow .cg{width:64px;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+.cxNextRow .cg i{display:block;height:100%;background:linear-gradient(90deg,#7c9a4a,#f0d08a)}
+.cxGroup{font-size:10px;font-weight:700;color:var(--gold);margin:9px 0 4px}
+.cxGroup i{font-style:normal;font-weight:400;font-size:9px;color:var(--dim);margin-left:4px}
+.cxRow{display:flex;align-items:center;gap:6px;font-size:10.5px;padding:4px 6px;border-radius:7px;
+  background:rgba(255,255,255,.04);margin-bottom:3px}
+.cxRow .ci{width:17px;text-align:center;font-size:12px;flex:none}
+.cxRow .cn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cxRow .cc{color:var(--dim);font-size:8.5px;margin-left:auto;text-align:right;white-space:nowrap}
+.cxRow.locked{opacity:.52}
+.cxRow .ok{color:var(--ok);font-size:9px;margin-left:auto;white-space:nowrap}
+
+@media (orientation:landscape){
+  #hutModal{left:auto;right:9px;transform:none;bottom:9px;width:min(46vw,370px);max-height:calc(100vh - 18px)}
+  @keyframes hmIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+}
 
 /* ------------------------------------------------------------------- title */
 #title{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;
@@ -376,6 +469,132 @@ html[data-wide] #bottom{padding-left:max(9px,calc(50vw - 350px));padding-right:m
 html[data-wide] #resbar{grid-template-columns:repeat(6,minmax(0,1fr))}
 html[data-wide] .res .rl{font-size:9.5px}
 html[data-wide] .tTitle{font-size:48px}
+
+/* ------------------------------------------------------ desktop / wide screens
+   On a 1280×800 window the phone-sized HUD read like a postage stamp. Every
+   tap target and line of text grows here, while the layout stays centered. */
+@media (min-width:768px){
+  #top{padding-left:max(9px,calc(50vw - 380px));padding-right:max(9px,calc(50vw - 380px));gap:6px}
+  #bottom{padding-left:max(9px,calc(50vw - 380px));padding-right:max(9px,calc(50vw - 380px))}
+  #eraBadge{font-size:15px;padding:6px 12px;gap:6px;border-radius:10px}
+  #eraBadge i{font-size:12px}
+  #dayBadge,#clock,#wxBadge{font-size:14px;gap:4px}
+  #popBadge{font-size:15px;padding:5px 9px}
+  #popBadge b{font-size:16px}
+  #fuelWrap{gap:6px}
+  .fuelTrack{height:8px}
+  #fuelText{font-size:12.5px;width:34px}
+  #speedGroup{padding:3px;gap:2px}
+  .sp{min-width:54px;min-height:46px;font-size:14px}
+  #prosperRow{font-size:12px;gap:8px;padding-bottom:7px}
+  #prosperTitle{font-size:13px}
+  #tribeNameHud{font-size:12px;max-width:130px}
+  .prosperTrack{height:5px}
+  #zoomCtl button{width:52px;height:52px;font-size:21px;border-radius:14px}
+  #hint{font-size:14px;padding:8px 16px;bottom:10px}
+  .toast{font-size:14px;max-width:min(58vw,540px);padding:8px 16px;border-radius:12px}
+  .toast.story{font-size:14px;padding:10px 18px}
+  #toasts{top:150px;gap:7px}
+  #actions{gap:8px}
+  #actions button{min-height:70px;padding:12px 6px 10px;border-radius:14px}
+  #actions button span{font-size:25px}
+  #actions button em{font-size:14px}
+  #firstFire{min-height:64px;font-size:18px}
+  #firstFire b{font-size:18px} #firstFire i{font-size:12px}
+  #sheet{max-height:min(64vh,660px);border-radius:18px}
+  .shHead{padding:12px 16px 10px;gap:10px}
+  .shTitle{font-size:19px}
+  .shSub{font-size:12px}
+  #shClose,.shClose{width:42px;height:42px;font-size:17px;border-radius:11px}
+  .shBody{padding:13px 16px 16px}
+  .sechead{font-size:13.5px;margin:14px 0 7px;gap:7px}
+  .sechead i{font-size:12px}
+  .rowBetween{font-size:13.5px;gap:10px}
+  .btn{font-size:14px;min-height:44px;padding:10px 15px;border-radius:11px}
+  .decorList{gap:6px}
+  .decorRow{font-size:14px;padding:10px 12px;min-height:48px;border-radius:11px;gap:9px}
+  .decorRow .dd{font-size:12px}
+  .decorRow .di{font-size:19px;width:24px}
+  .decorRow .dn{font-size:14px}
+  .tribeRow{font-size:14px;padding:9px 11px;gap:9px;min-height:46px}
+  .tribeRow .tn{font-size:14px;min-width:60px}
+  .tribeRow .tr{font-size:11.5px}
+  .tribeRow .tt{font-size:11.5px}
+  .miniBars i{width:30px;height:5px}
+  .stockGrid{gap:7px}
+  .stock{font-size:12.5px;padding:7px 9px}
+  .disc{font-size:12.5px;padding:6px 9px;gap:8px}
+  .disc .ic{font-size:16px;width:21px}
+  .disc .ds{font-size:11px;max-width:60%}
+  .buildGrid{gap:8px}
+  .bcard{font-size:13px;padding:10px;min-height:84px}
+  .bcard .bh{font-size:13.5px}
+  .bcard .bi{font-size:18px}
+  .bcard .bd{font-size:11px}
+  .expHint{font-size:12px;line-height:1.55}
+  .muralCap{font-size:11px}
+  .chron{font-size:12px}
+  .legendText{font-size:13.5px;line-height:1.9}
+  .legendHead{font-size:16px}
+  .cxRow{font-size:12.5px;padding:6px 9px}
+  .cxRow .cn{font-size:12.5px}
+  .cxGroup{font-size:12px;margin-top:12px}
+  .cxNextRow .cn b{font-size:12.5px}
+  .cxNextRow .cn span{font-size:10.5px}
+  .cxNextRow .cg{width:90px;height:5px}
+  .cxTop .cxBig{font-size:16px}
+  #inspector{max-width:560px;padding:14px 16px 12px;border-radius:16px}
+  .inspName{font-size:20px}
+  .inspMeta{font-size:12px}
+  .inspClose{width:40px;height:40px;font-size:16px;border-radius:10px}
+  .bars{font-size:12px;gap:5px 9px}
+  .bar{height:7px}
+  .skill{font-size:11.5px;padding:3px 8px}
+  .inspTask{font-size:13.5px}
+  .inspBtns button{font-size:13px;min-height:44px}
+  .chip{font-size:11.5px;padding:3px 8px}
+  .thought{font-size:13px;line-height:1.6}
+  .moodLog{font-size:11.5px}
+  #eventCard{max-width:560px;padding:14px 16px 13px;border-radius:17px}
+  .evIcon{font-size:26px}
+  .evTitle{font-size:19px}
+  .evTimer{font-size:11.5px}
+  .evText{font-size:14px;line-height:1.6}
+  .evChoice{font-size:14px;min-height:52px;padding:11px 13px;border-radius:12px}
+  .evChoice span{font-size:11.5px}
+  #hutModal{width:min(44vw,470px);bottom:calc(var(--safe-b) + 92px);max-height:min(68vh,660px);border-radius:19px}
+  .hmHead{padding:10px 12px 8px 14px;gap:10px}
+  .hmIcon{font-size:25px}
+  .hmWho b{font-size:16px}
+  .hmWho i{font-size:12px;margin-top:2px}
+  #hmClose{width:42px;height:42px;font-size:17px;border-radius:11px}
+  .hmSceneWrap{padding:8px 9px 0}
+  .hmLive{font-size:11.5px;padding:7px 11px 4px;gap:6px}
+  .hmLive .hmChip{padding:3px 9px}
+  .hmBody{padding:4px 11px 12px}
+  .hmGrid{gap:6px}
+  .hmSlot{min-height:46px;font-size:12.5px;padding:7px 9px;gap:7px;border-radius:10px}
+  .hmSlot .si{font-size:18px;width:22px}
+  .hmSlot .sn{font-size:10.5px}
+  .hmSlot .sv{font-size:12.5px}
+  .hmSlot .sl{font-size:11px}
+  .hmPick{gap:6px;padding:8px 0 3px}
+  .hmOpt{min-width:126px;max-width:168px;padding:8px 10px;font-size:11.5px}
+  .hmOpt b{font-size:12.5px}
+  .hmOpt i{font-size:10.5px}
+  .hmOpt .oi{font-size:16px}
+  .hmFoot{gap:6px;margin-top:8px}
+  .hmFoot button{min-height:42px;font-size:12.5px;border-radius:10px}
+  .hmHint{font-size:11px}
+  #pausedTag{font-size:13px;padding:6px 16px}
+  #rankModal{padding-left:max(14px,calc(50vw - 430px));padding-right:max(14px,calc(50vw - 430px))}
+  .rkHead{font-size:22px}
+  .rkHead button{width:52px;height:52px}
+  .rkSub{font-size:13px}
+  .rkRow{font-size:14px;padding:11px 14px}
+  .rkRow .nm i{font-size:12px}
+  .rkFoot{font-size:12px}
+}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 #tribeNameInput{margin:14px auto 0;display:block;width:min(78vw,280px);padding:11px 14px;border-radius:12px;
   background:rgba(12,10,8,.82);border:1px solid rgba(240,220,180,.28);color:var(--ink);
@@ -422,7 +641,7 @@ html[data-wide] .tTitle{font-size:48px}
       <button id="soundBtn" class="iconBtn" aria-label="소리">🔊</button>
     </div>
     <div class="trow">
-      <div id="popBadge">👥 <b id="popNow">2</b><i>명</i></div>
+      <div id="popBadge">👥 <b id="popNow">4</b><i>명</i></div>
       <div id="fuelWrap">
         <span class="fuelLabel">🔥</span>
         <div class="fuelTrack"><div id="fuelFill"></div></div>
@@ -476,8 +695,20 @@ html[data-wide] .tTitle{font-size:48px}
       <button data-panel="village"><span>🏡</span><em>마을</em></button>
       <button data-panel="tribe"><span>👥</span><em>부족</em><b class="dot" id="discDot"></b></button>
       <button data-panel="mural"><span>🎨</span><em>벽화</em><b class="dot" id="muralDot"></b></button>
+      <button data-panel="codex"><span>📖</span><em>도감</em><b class="dot" id="codexDot"></b></button>
     </div>
   </div>
+</div>
+
+<div id="hutModal" class="hide">
+  <div class="hmHead">
+    <span class="hmIcon" id="hmIcon">🛖</span>
+    <div class="hmWho"><b id="hmTitle">움막</b><i id="hmSub"></i></div>
+    <button id="hmClose" aria-label="닫기">✕</button>
+  </div>
+  <div class="hmSceneWrap" id="hmScene"></div>
+  <div class="hmLive" id="hmLive"></div>
+  <div class="hmBody" id="hmBody"></div>
 </div>
 
 <div id="rankModal" class="hide">
@@ -493,7 +724,7 @@ html[data-wide] .tTitle{font-size:48px}
   <div class="tTitle">또 하나의 <span>지구</span></div>
   <div class="tSub">석 기 부 족 의 전 설</div>
   <div class="tRule"></div>
-  <div class="tDesc">기원전 12,000년, 마지막 빙하기의 끝.<br>남자와 여자 둘이 죽은 불터 앞에 서 있습니다.<br>불씨 하나에서 시작해, 이 부족이 스스로 살아가게 하세요.</div>
+  <div class="tDesc">기원전 12,000년, 마지막 빙하기의 끝.<br>남자와 여자 몇 사람이 죽은 불터 앞에 서 있습니다.<br>불씨 하나에서 시작해, 이 부족이 스스로 살아가게 하세요.</div>
   <input id="tribeNameInput" maxlength="12" placeholder="우리 부족 이름 (비우면 자동)" autocomplete="off">
   <div class="tBtns">
     <button class="tBtn" id="btnContinue">이어하기</button>
@@ -583,7 +814,8 @@ html[data-wide] .tTitle{font-size:48px}
     sinew:    { id: 'sinew',    name: '힘줄',        icon: '🧵' },
     herb:     { id: 'herb',     name: '약초',        icon: '🌿' },
     shell:    { id: 'shell',    name: '조개껍데기',  icon: '🐚' },
-    clay:     { id: 'clay',     name: '진흙',        icon: '🟤' }
+    clay:     { id: 'clay',     name: '진흙',        icon: '🟤' },
+    ivory:    { id: 'ivory',    name: '상아',        icon: '🦷' }
   };
   EC.MAT = MAT;
 
@@ -662,6 +894,12 @@ html[data-wide] .tTitle{font-size:48px}
       desc: '토기를 한 번에 여러 개 굽고 불을 오래 지킵니다 · 연료 효율 +20%',
       learn: '불 주위를 진흙으로 둘러싸니 바람이 들어오지 않아 불이 오래갔습니다.',
       fx: { fuelSave: 0.2 }
+    },
+    {
+      id: 'bow', name: '사냥 활과 화살', icon: '🏹', day: 4,
+      desc: '나무를 휘어 힘줄로 시위를 걸고 부싯돌 화살촉을 달았습니다 · 사냥 +25% · 도망치는 짐승을 멀리서 맞힙니다',
+      learn: '돌아가는 사슴을 쫓아가다 번번이 놓쳤습니다. 나뭇가지를 휘어 시위를 걸고 화살을 날리니 멀리서도 맞았습니다.',
+      fx: { hunt: 0.25 }
     }
   ];
   EC.DISCOVERIES = DISCOVERIES;
@@ -685,6 +923,11 @@ html[data-wide] .tTitle{font-size:48px}
       costs: { wood: 7, hide: 1 },
       desc: '비를 피하고 한낮에 낮잠을 잡니다'
     },
+    fireCanopy: {
+      icon: '⛱️', name: '모닥불 비가림', size: [76, 34], order: 2, solid: false, auto: true,
+      costs: { wood: 5, hide: 1 },
+      desc: '모닥불 위에 친 가죽 지붕 · 비가 와도 불이 꺼지지 않습니다'
+    },
     dryrack: {
       icon: '🧺', name: '훈연 건조대', size: [50, 34], order: 3, solid: false,
       costs: { wood: 7, bone: 1 },
@@ -696,12 +939,12 @@ html[data-wide] .tTitle{font-size:48px}
       desc: '비가 오면 자라고, 가뭄엔 물을 길어 와야 합니다'
     },
     totem: {
-      icon: '🗿', name: '수호 토템', size: [30, 58], order: 5, solid: true, unlock: 100,
+      icon: '🗿', name: '수호 토템', size: [30, 58], order: 5, solid: true, unlock: 320,
       costs: { wood: 5, stone: 5 },
       desc: '조각된 수호신 · 밤의 두려움을 덜어 줍니다'
     },
     torch: {
-      icon: '🔥', name: '횃불 기둥', size: [18, 48], order: 6, solid: false, light: 96, unlock: 60,
+      icon: '🔥', name: '횃불 기둥', size: [18, 48], order: 6, solid: false, light: 96, unlock: 140,
       costs: { wood: 4, flint: 1 },
       desc: '밤길을 밝힙니다 · 부족민이 이 불로 모입니다'
     },
@@ -721,27 +964,27 @@ html[data-wide] .tTitle{font-size:48px}
       desc: '부족민이 이 길을 따라 걷습니다'
     },
     cache: {
-      icon: '🕳️', name: '식량 구덩이', size: [46, 38], order: 10, solid: false, unlock: 80,
+      icon: '🕳️', name: '식량 구덩이', size: [46, 38], order: 10, solid: false, unlock: 220,
       costs: { stone: 5, wood: 2 },
       desc: '식량 저장 한도 +90 · 습기와 짐승을 막습니다'
     },
     herbGarden: {
-      icon: '🌿', name: '약초 화단', size: [54, 40], order: 11, solid: false, unlock: 120,
+      icon: '🌿', name: '약초 화단', size: [54, 40], order: 11, solid: false, unlock: 380,
       costs: { wood: 3, stone: 2, herb: 1 },
       desc: '약초가 자라 다친 사람을 돌봅니다'
     },
     stoneWall: {
-      icon: '🧱', name: '돌담', size: [50, 22], order: 12, solid: false, fence: true, unlock: 180,
+      icon: '🧱', name: '돌담', size: [50, 22], order: 12, solid: false, fence: true, unlock: 460,
       costs: { stone: 6 },
       desc: '늑대를 막는 든든한 돌담입니다'
     },
     boneArch: {
-      icon: '🦴', name: '뼈 장식 문', size: [52, 56], order: 13, solid: false, unlock: 300,
+      icon: '🦴', name: '뼈 장식 문', size: [52, 56], order: 13, solid: false, unlock: 760,
       costs: { bone: 4, wood: 3, sinew: 1 },
       desc: '마을 어귀를 지키는 뼈 장식 · 모두의 기운이 오릅니다'
     },
     monument: {
-      icon: '🗿', name: '마을 조형물', size: [56, 66], order: 14, solid: false, unlock: 120,
+      icon: '🗿', name: '마을 조형물', size: [56, 66], order: 14, solid: false, unlock: 480,
       costs: { stone: 8, wood: 4 },
       desc: '예술가가 세우는 조형물 · 탭해서 모양을 바꿉니다'
     },
@@ -766,13 +1009,124 @@ html[data-wide] .tTitle{font-size:48px}
   /* Home designs open up as the world prospers. */
   EC.HUT_STYLE_DEFS = [
     { key: 'branches', name: '나뭇가지 움집', icon: '🛖', unlock: 0 },
-    { key: 'hideTent', name: '짐승 가죽 천막', icon: '⛺', unlock: 40 },
-    { key: 'mossStone', name: '이끼 돌담 오두막', icon: '🏚️', unlock: 100 },
-    { key: 'turtleShell', name: '거북 등껍질 집', icon: '🐢', unlock: 170 },
-    { key: 'boneHut', name: '매머드 두개골 집', icon: '🦣', unlock: 250 },
-    { key: 'treehouse', name: '나무 위 트리하우스', icon: '🌳', unlock: 340 },
-    { key: 'chiefHut', name: '깃털·토템 족장 대움막', icon: '👑', unlock: 440 },
-    { key: 'starHut', name: '흑요석·별빛 성소 움막', icon: '✨', unlock: 560 }
+    { key: 'hideTent', name: '짐승 가죽 천막', icon: '⛺', unlock: 190 },
+    { key: 'mossStone', name: '이끼 돌담 오두막', icon: '🏚️', unlock: 320 },
+    { key: 'turtleShell', name: '거북 등껍질 집', icon: '🐢', unlock: 560 },
+    { key: 'boneHut', name: '매머드 두개골 집', icon: '🦣', unlock: 820 },
+    { key: 'treehouse', name: '나무 위 트리하우스', icon: '🌳', unlock: 1150 },
+    { key: 'chiefHut', name: '깃털·토템 족장 대움막', icon: '👑', unlock: 1500 },
+    { key: 'starHut', name: '흑요석·별빛 성소 움막', icon: '✨', unlock: 2000 }
+  ];
+
+  /* ------------------------------------------------------------- home life
+     A hut is not a shell. Inside it there is a bed, a hearth, a rug, a place
+     for the jars, something on the wall and a corner for the children and the
+     heirlooms. Every slot takes one piece from a small ladder that opens with
+     the world itself — the days the tribe survives, what it discovers, and how
+     far the prosperity has come. Nothing is bought with coin: an unlocked piece
+     is simply carried in and set down. */
+  EC.FURN_SLOTS = [
+    { key: 'bed', name: '잠자리', icon: '🛏️', hint: '잠이 깊어지고 아침에 허리가 덜 아픕니다' },
+    { key: 'hearth', name: '화덕', icon: '🔥', hint: '집 안이 밤새 따뜻합니다' },
+    { key: 'rug', name: '바닥', icon: '🧶', hint: '맨발이 시리지 않습니다' },
+    { key: 'store', name: '수납', icon: '🏺', hint: '식량과 살림이 넉넉해 보입니다' },
+    { key: 'wall', name: '벽', icon: '🖼️', hint: '집 안이 밝고 자랑스러워집니다' },
+    { key: 'family', name: '가족 자리', icon: '🧺', hint: '아이 자리와 물려받은 보물이 놓입니다' }
+  ];
+
+  /* prosperity = 번영도, day = 살아온 날, disc = 발견, pop = 인구,
+     caveTrades = 동굴 교역, chief = 족장 선출 */
+  EC.FURNITURE = {
+    bed: [
+      { key: 'leaf', name: '풀잎 잠자리', icon: '🌿', cozy: 0, desc: '마른 풀을 모아 깐 자리 · 등이 조금 뻐근합니다' },
+      { key: 'deer', name: '사슴가죽 침대', icon: '🦌', cozy: 1, req: { prosperity: 170 }, desc: '사슴가죽을 팽팽히 당겨 깐 침대 · 잠이 깊어집니다' },
+      { key: 'fur', name: '매머드 모피 침대', icon: '🦣', cozy: 2, req: { prosperity: 420 }, desc: '두툼한 모피를 겹쳐 깐 잠자리 · 한겨울에도 등이 따뜻합니다' }
+    ],
+    hearth: [
+      { key: 'stones', name: '작은 돌 화덕', icon: '🔥', cozy: 0, desc: '돌을 둘러 피운 불 · 연기가 눈을 맵게 합니다' },
+      { key: 'clay', name: '토기 난로', icon: '🏺', cozy: 1, req: { prosperity: 260 }, desc: '진흙을 발라 만든 난로 · 불이 오래가고 연기가 적습니다' },
+      { key: 'bone', name: '뼈 장식 화로', icon: '🦴', cozy: 2, req: { prosperity: 720 }, desc: '뼈와 깃털로 꾸민 화로 · 불빛이 흔들리지 않습니다' }
+    ],
+    rug: [
+      { key: 'straw', name: '짚 깔개', icon: '🌾', cozy: 0, desc: '짚을 엮어 깐 자리 · 밟으면 바스락거립니다' },
+      { key: 'wolf', name: '늑대가죽 러그', icon: '🐺', cozy: 1, req: { prosperity: 210 }, desc: '늑대가죽을 넓게 편 러그 · 겨울 바닥이 덜 차갑습니다' },
+      { key: 'bear', name: '곰가죽 러그', icon: '🐻', cozy: 2, req: { prosperity: 560 }, desc: '곰가죽을 통째로 편 러그 · 아이들이 그 위에서 뒹굽니다' }
+    ],
+    store: [
+      { key: 'basket', name: '나무 바구니', icon: '🧺', cozy: 0, desc: '나뭇가지로 엮은 바구니 · 열매를 담아 둡니다' },
+      { key: 'jars', name: '식량 항아리', icon: '🏺', cozy: 1, req: { disc: 'pottery', prosperity: 200 }, desc: '빗살무늬 토기에 곡식과 물을 담아 둡니다' },
+      { key: 'rack', name: '뼈 살림장', icon: '🦴', cozy: 2, req: { prosperity: 480 }, desc: '뼈와 말린 고기를 매달아 둔 살림장 · 곳간이 넉넉합니다' }
+    ],
+    wall: [
+      { key: 'bare', name: '민무늬 벽', icon: '▫️', cozy: 0, desc: '손때 묻은 흙벽 · 아직 아무것도 걸지 않았습니다' },
+      { key: 'lamp', name: '나무 등불', icon: '🪔', cozy: 1, req: { day: 3, prosperity: 90 }, desc: '나뭇가지에 매단 등불 · 밤에도 집이 밝습니다' },
+      { key: 'antler', name: '뿔 트로피', icon: '🦌', cozy: 2, req: { prosperity: 340, disc: 'spear' }, desc: '큰 사냥을 해낸 증표 · 벽에 걸어 자랑합니다' },
+      { key: 'ivory', name: '매머드 상아 트로피', icon: '🦷', cozy: 3, req: { bigHunts: 1, prosperity: 950 }, desc: '매머드 원정에서 가져온 상아 · 집 안이 한눈에 보입니다' },
+      { key: 'mural', name: '손도장 벽화', icon: '🖐️', cozy: 2, req: { prosperity: 620 }, desc: '붉은 흙으로 찍은 손도장과 짐승 그림 · 집이 이야기를 품습니다' }
+    ],
+    family: [
+      { key: 'none', name: '빈 자리', icon: '▫️', cozy: 0, desc: '아직 아무것도 놓이지 않은 구석입니다' },
+      { key: 'cradle', name: '아기 요람', icon: '🧺', cozy: 1, req: { day: 5, prosperity: 200 }, desc: '가죽을 덧댄 요람 · 아이가 울어도 금세 잠듭니다' },
+      { key: 'shelf', name: '가보 선반', icon: '📿', cozy: 2, req: { prosperity: 450 }, desc: '깃털과 흑요석 목걸이를 모셔 둔 선반 · 자랑거리입니다' },
+      { key: 'star', name: '별빛 성물', icon: '✨', cozy: 3, req: { prosperity: 1100, disc: 'obsidian' }, desc: '밤에도 빛나는 검은 돌을 모신 자리 · 집이 성소가 됩니다' }
+    ]
+  };
+  EC.furnList = function (slot) { return EC.FURNITURE[slot] || []; };
+  EC.furnItem = function (slot, key) {
+    const list = EC.furnList(slot);
+    for (const f of list) if (f.key === key) return f;
+    return list[0] || null;
+  };
+  EC.furnSlotDef = function (key) {
+    for (const s of EC.FURN_SLOTS) if (s.key === key) return s;
+    return null;
+  };
+
+  /* One place that reads an unlock condition, so the codex, the huts and the
+     toast can never disagree about whether something is open. */
+  EC.reqMet = function (req, G, score) {
+    if (!req) return true;
+    const pros = score === undefined ? G.prosperity().score : score;
+    if (req.prosperity !== undefined && pros < req.prosperity) return false;
+    if (req.day !== undefined && G.day < req.day) return false;
+    if (req.disc && !(G.disc && G.disc[req.disc])) return false;
+    if (req.pop !== undefined && G.pop < req.pop) return false;
+    if (req.caveTrades !== undefined && ((G.cave && G.cave.trades) || 0) < req.caveTrades) return false;
+    if (req.chief && !G.chief) return false;
+    if (req.bigHunts !== undefined && ((G.stats && G.stats.bigHunts) || 0) < req.bigHunts) return false;
+    return true;
+  };
+  EC.reqText = function (req) {
+    if (!req) return '처음부터';
+    const parts = [];
+    if (req.prosperity !== undefined) parts.push('번영도 ' + req.prosperity);
+    if (req.day !== undefined) parts.push(req.day + '일차');
+    if (req.disc) parts.push('발견 · ' + ((EC.discovery(req.disc) || {}).name || req.disc));
+    if (req.pop !== undefined) parts.push('인구 ' + req.pop + '명');
+    if (req.caveTrades !== undefined) parts.push('동굴 교역 ' + req.caveTrades + '회');
+    if (req.chief) parts.push('족장 선출');
+    if (req.bigHunts !== undefined) parts.push('매머드 사냥 ' + req.bigHunts + '회');
+    return parts.join(' · ') || '처음부터';
+  };
+
+  /* ------------------------------------------------------- the tribe's culture
+     Small things a band of people learns to do. Each one is written into the
+     chronicle when it happens; together they are the tribe's living record. */
+  EC.CULTURE = [
+    { key: 'needle', name: '뼈 바늘', icon: '🦴', req: { day: 2 }, desc: '뼈를 갈아 바늘을 만들었습니다 · 가죽옷이 해지지 않고 오래갑니다' },
+    { key: 'ochre', name: '붉은 흙 물감', icon: '🎨', req: { prosperity: 180 }, desc: '붉은 흙과 기름을 개어 물감을 만들었습니다 · 몸과 벽에 무늬를 그립니다' },
+    { key: 'waterJar', name: '토기 물항아리', icon: '🏺', req: { disc: 'pottery', prosperity: 180 }, desc: '강물을 길어 와 항아리에 담아 둡니다 · 목마를 일이 줄었습니다' },
+    { key: 'smoked', name: '훈연 건조', icon: '🧺', req: { disc: 'smoke', prosperity: 200 }, desc: '고기를 연기 속에 매달아 오래 두는 법을 익혔습니다' },
+    { key: 'poultice', name: '약초 찜질', icon: '🌿', req: { disc: 'herbcare', prosperity: 220 }, desc: '약초를 찧어 데운 돌에 얹어 상처를 덥힙니다' },
+    { key: 'flute', name: '뼈 피리', icon: '🎵', req: { prosperity: 300 }, desc: '속이 빈 뼈에 구멍을 뚫어 부니 소리가 났습니다 · 밤이 덜 무섭습니다' },
+    { key: 'drum', name: '북과 노래', icon: '🥁', req: { prosperity: 520, day: 4 }, desc: '가죽을 팽팽히 매단 북에 맞춰 모두 노래합니다' },
+    { key: 'wolfCape', name: '늑대가죽 망토', icon: '🐺', req: { prosperity: 640, disc: 'furs' }, desc: '늑대가죽을 걸친 사냥꾼 · 밤길이 두렵지 않습니다' },
+    { key: 'bow', name: '사냥 활', icon: '🏹', req: { disc: 'bow', prosperity: 360 }, desc: '나무와 힘줄로 활을 만들었습니다 · 도망치는 짐승을 원거리에서 맞힙니다' },
+    { key: 'caveToken', name: '동굴 교역 증표', icon: '⬛', req: { caveTrades: 1, prosperity: 240 }, desc: '동굴 부족과 처음 흑요석을 나누고 증표를 받았습니다' },
+    { key: 'ivory', name: '상아 장식', icon: '🦷', req: { bigHunts: 1, prosperity: 900 }, desc: '매머드 원정에서 가져온 상아를 깎아 집과 몸을 꾸밉니다' },
+    { key: 'stars', name: '별자리 관측', icon: '✨', req: { day: 8, prosperity: 780 }, desc: '밤하늘의 별을 이어 짐승 모양을 찾습니다 · 계절을 조금 더 압니다' },
+    { key: 'crown', name: '족장 왕관', icon: '👑', req: { chief: true, prosperity: 400 }, desc: '부족이 어른을 세우고 깃털 관을 씌웠습니다 · 다툼을 중재합니다' },
+    { key: 'fishhook', name: '뼈 낚시바늘', icon: '🐟', req: { disc: 'fish', prosperity: 200 }, desc: '뼈를 갈아 낚시바늘을 만들었습니다 · 강가 살림이 늘었습니다' }
   ];
 
   /* every person looks a little different */
@@ -843,27 +1197,27 @@ html[data-wide] .tTitle{font-size:48px}
   /* Heirlooms: one small treasure a person can wear, passed down when they die. */
   EC.HEIRLOOMS = [
     { key: 'featherCrown', name: '깃털 왕관', icon: '🪶', unlock: 0, desc: '머리에 꽂은 긴 깃털 · 자존심이 세진다' },
-    { key: 'obsidianNecklace', name: '흑요석 목걸이', icon: '⬛', unlock: 120, desc: '검은 유리 구슬 목걸이 · 동굴 부족과의 교역에서 얻었다' },
-    { key: 'tuskAmulet', name: '매머드 엄니 부적', icon: '🦣', unlock: 260, desc: '작은 엄니 조각 · 큰 사냥을 해낸 이에게 어울린다' },
-    { key: 'starCharm', name: '별빛 부적', icon: '✨', unlock: 420, desc: '밤에도 빛나는 돌 · 부족의 오랜 이야기가 깃들어 있다' }
+    { key: 'obsidianNecklace', name: '흑요석 목걸이', icon: '⬛', unlock: 300, desc: '검은 유리 구슬 목걸이 · 동굴 부족과의 교역에서 얻었다' },
+    { key: 'tuskAmulet', name: '매머드 엄니 부적', icon: '🦣', unlock: 700, desc: '작은 엄니 조각 · 큰 사냥을 해낸 이에게 어울린다' },
+    { key: 'starCharm', name: '별빛 부적', icon: '✨', unlock: 1300, desc: '밤에도 빛나는 돌 · 부족의 오랜 이야기가 깃들어 있다' }
   ];
   EC.heirloomOf = function (key) { return EC.HEIRLOOMS.find(h => h.key === key) || null; };
 
   /* Lodge fire designs, opened by prosperity. */
   EC.FIRE_STYLES = [
     { name: '돌 모닥불', icon: '🔥', unlock: 0 },
-    { name: '석조 화덕', icon: '🏺', unlock: 80 },
-    { name: '뼈·깃털 제단 화로', icon: '🦴', unlock: 200 },
-    { name: '흑요석 성소 화로', icon: '⬛', unlock: 340 },
-    { name: '영원의 성화', icon: '✨', unlock: 480 }
+    { name: '석조 화덕', icon: '🏺', unlock: 180 },
+    { name: '뼈·깃털 제단 화로', icon: '🦴', unlock: 420 },
+    { name: '흑요석 성소 화로', icon: '⬛', unlock: 760 },
+    { name: '영원의 성화', icon: '✨', unlock: 1200 }
   ];
 
   /* Clothes, from a plain hide coat up to a chief's robe. */
   EC.OUTFITS = [
     { name: '가죽 외투', unlock: 0, cost: { hide: 2 } },
-    { name: '늑대 털 망토', unlock: 120, cost: { hide: 3, bone: 1 } },
-    { name: '매머드 모피 예복', unlock: 260, cost: { hide: 4, bone: 2 } },
-    { name: '깃털 부족장 예복', unlock: 420, cost: { hide: 3, shell: 3, obsidian: 1 } }
+    { name: '늑대 털 망토', unlock: 220, cost: { hide: 3, bone: 1 } },
+    { name: '매머드 모피 예복', unlock: 560, cost: { hide: 4, bone: 2 } },
+    { name: '깃털 부족장 예복', unlock: 900, cost: { hide: 3, shell: 3, obsidian: 1 } }
   ];
   EC.decorCost = function (type) { return Object.assign({}, (DECOR[type] || {}).costs || {}); };
 
@@ -1010,7 +1364,7 @@ html[data-wide] .tTitle{font-size:48px}
     { name: '봄', icon: '🌱', foodMul: 1.0, warmMul: 1.0, fuelMul: 0.8, rain: 0.42, dry: 0.10 },
     { name: '여름', icon: '☀️', foodMul: 1.25, warmMul: 0.65, fuelMul: 0.6, rain: 0.22, dry: 0.30 },
     { name: '가을', icon: '🍂', foodMul: 1.15, warmMul: 1.05, fuelMul: 1.1, rain: 0.30, dry: 0.14 },
-    { name: '겨울', icon: '❄️', foodMul: 0.45, warmMul: 2.4, fuelMul: 2.1, rain: 0.10, dry: 0.06 }
+    { name: '겨울', icon: '❄️', foodMul: 0.45, warmMul: 2.4, fuelMul: 1.7, rain: 0.10, dry: 0.06 }
   ];
   EC.DAY_LEN = 180;        // seconds per day at ×1
   EC.SEASON_DAYS = 6;      // days per season
@@ -1021,12 +1375,15 @@ html[data-wide] .tTitle{font-size:48px}
   EC.POP_CEILING = 48;
 
   /* Fire balance, in one place so the HUD text and the sim never drift apart.
-     The firebox used to empty faster than the tribe could enjoy it (and the tribe
-     spent whole days cutting wood to feed it). It now lasts well over a day on a
-     full box at ×1, burns slower in daylight and warm weather, and only growls a
-     little louder at night and in winter. */
-  EC.FUEL_BURN = 0.028;    // fuel per second at ×1, in daylight
-  EC.WOOD_FUEL = 14;       // fuel one log of firewood gives
+     Ten players in a row watched the flame die on a rainy night, so it was
+     slowed right down: a full box now lasts a long evening and more, a light
+     rain barely touches it, and a hide canopy over the fire keeps the rain off
+     entirely. The tribe tops it up from a comfortable 55, not from the last
+     ember. */
+  EC.FUEL_BURN = 0.016;    // fuel per second at ×1, in daylight
+  EC.WOOD_FUEL = 20;       // fuel one log of firewood gives
+  EC.FIRE_TOPUP = 55;      // anyone free tops the fire up below this
+  EC.FIRE_URGENT = 30;     // below this, drop what you are holding and run
   EC.START_YEAR = -12000;
 
   /* Life stages, measured in in-game days lived. The tribe lives forever:
@@ -1109,6 +1466,16 @@ html[data-wide] .tTitle{font-size:48px}
       gentle: ['옆으로 조금만 붙자. 서로 따뜻해지게.']
     },
     wake: { all: ['벌써 아침이야? 해가 떴네.', '몸이 뻐근해… 그래도 나가야지.', '어젯밤엔 잠이 깊이 들었어.'] },
+    cozy: {
+      all: ['우리 집이 점점 집 같아진다.', '이 침대는 등이 폭 들어가. 아침에 허리가 안 아파.',
+        '등불이 있어서 밤에도 집이 밝아. 좋다.', '곰가죽 위에 누우면 겨울도 두렵지 않아.',
+        '살림이 늘어난 걸 보니 우리가 여기 오래 살 모양이야.', '집 안에 냄새가 따뜻해. 이게 사는 맛이지.'],
+      gentle: ['아이 자리를 먼저 만들자. 그게 제일 급해.'],
+      sturdy: ['이 정도면 내가 들보를 더 얹어도 되겠어.'],
+      proud: ['손님을 부르고 싶은 집이야. 자랑스러워.'],
+      sly: ['이 항아리 안에 뭘 숨겨 둘까.'],
+      curious: ['이 뿔, 어디서 났는지 물어봐도 돼?']
+    },
     cold: {
       all: ['손끝이 시려… 불가에 더 가까이 가야겠어.', '몸이 자꾸 떨려. 땔감이 더 필요해.', '이 추위엔 가죽옷이 있어야 해.'],
       sturdy: ['땔감은 내가 더 모아올게. 너희는 불 곁에 있어.']
@@ -1312,7 +1679,8 @@ html[data-wide] .tTitle{font-size:48px}
     idle: ['💬', '🙂', '🤔💭'],
     wolf: ['🐺😱', '🐺⚔️', '🐕💢'],
     exploring: ['🌫️👀', '👀✨', '🧭'],
-    harvest: ['🌾🙌', '🍂🧺']
+    harvest: ['🌾🙌', '🍂🧺'],
+    cozy: ['❤️🏠', '🛏️😌', '🪔✨']
   };
   EC.emojiFor = function (ctx) { return U.pick(EMOJI[ctx] || EMOJI.idle); };
 
@@ -2125,10 +2493,10 @@ html[data-wide] .tTitle{font-size:48px}
   EC.NODE_TYPES = NODE_TYPES;
 
   const ANIMAL_TYPES = {
-    rabbit:  { key: 'rabbit',  name: '토끼',   hp: 8,  need: 1, speed: 92, r: 8,  meat: 3,  hide: 0.2, bone: 0.2, sinew: 0.2, flee: 1.0 },
-    deer:    { key: 'deer',    name: '사슴',   hp: 20, need: 2, speed: 78, r: 12, meat: 8,  hide: 1.2, bone: 1.0, sinew: 0.8, flee: 0.9 },
-    boar:    { key: 'boar',    name: '멧돼지', hp: 30, need: 2, speed: 62, r: 14, meat: 10, hide: 1.3, bone: 1.2, sinew: 0.8, flee: 0.7 },
-    mammoth: { key: 'mammoth', name: '매머드', hp: 96, need: 3, speed: 40, r: 28, meat: 36, hide: 5.0, bone: 5.0, sinew: 4.0, flee: 0.35 }
+    rabbit:  { key: 'rabbit',  name: '토끼',   hp: 8,  need: 1, speed: 56, r: 8,  meat: 3,  hide: 0.2, bone: 0.2, sinew: 0.2, flee: 1.0 },
+    deer:    { key: 'deer',    name: '사슴',   hp: 20, need: 2, speed: 50, r: 12, meat: 8,  hide: 1.2, bone: 1.0, sinew: 0.8, flee: 0.9 },
+    boar:    { key: 'boar',    name: '멧돼지', hp: 30, need: 2, speed: 46, r: 14, meat: 10, hide: 1.3, bone: 1.2, sinew: 0.8, flee: 0.7 },
+    mammoth: { key: 'mammoth', name: '매머드', hp: 96, need: 3, speed: 34, r: 28, meat: 36, hide: 5.0, bone: 5.0, sinew: 4.0, flee: 0.35 }
   };
   EC.ANIMAL_TYPES = ANIMAL_TYPES;
 
@@ -2147,6 +2515,7 @@ html[data-wide] .tTitle{font-size:48px}
       this.rng = U.mulberry32(this.seed);
       this.nodes = [];
       this.animals = [];
+      this.arrows = [];
       this.enemies = [];
       this.particles = [];
       this.floats = [];
@@ -2195,8 +2564,11 @@ html[data-wide] .tTitle{font-size:48px}
         if (x < 50 || y < 50 || x > this.w - 50 || y > this.h - 50) return null;
         if (nearWater(x, y)) return null;
         // the home glade stays open: nothing grows on top of the fire pit or in
-        // front of the two people who open the story
-        if (Math.hypot(x - this.cx, y - this.cy) < 96) return null;
+        // front of the people who open the story, and no tall tree shades the
+        // village green where the homes go up (the woods start beyond it)
+        const dHome = Math.hypot(x - this.cx, y - this.cy);
+        if (dHome < 96) return null;
+        if ((type === 'oak' || type === 'pine') && dHome < 268) return null;
         const t = NODE_TYPES[type];
         if (!free(x, y, 26)) return null;
         const n = {
@@ -2212,10 +2584,12 @@ html[data-wide] .tTitle{font-size:48px}
         return n;
       };
 
-      // the home glade: guaranteed easy food and material around the fire pit
+      // the home glade: guaranteed easy food and material around the fire pit.
+      // The timber stands just outside the open green, so the village reads at a
+      // glance and the first wood is still a short walk away.
       const starters = [
-        ['oak', -160, -70], ['oak', 178, -120], ['oak', -215, 138], ['pine', 128, 214],
-        ['oak', -96, 266], ['pine', 254, 64],
+        ['oak', -292, -118], ['oak', 300, -172], ['oak', -246, 238], ['pine', 132, 296],
+        ['oak', -330, 64], ['pine', 336, 128],
         ['stone', -128, 152], ['stone', 196, 142], ['stone', 62, -222], ['stone', -262, -46],
         ['berry', -62, -172], ['berry', 224, -192], ['berry', -232, 24], ['herb', 96, -130]
       ];
@@ -2340,6 +2714,7 @@ html[data-wide] .tTitle{font-size:48px}
       this.enemies = [];
       this.particles = [];
       this.floats = [];
+      this.arrows = [];
       this.rally = null;
       this.focusNode = null;
       this.focusUntil = 0;
@@ -2589,11 +2964,22 @@ html[data-wide] .tTitle{font-size:48px}
 
     /* ------------------------------------------------------------------ update */
     update(dt, G) {
-      // resource regrowth
+      // resource regrowth: a cut tree leaves a stump, then a sprout, then a tree
+      const regrowMul = 0.8 + G.season * 0.12;   // spring grows fastest
       for (const n of this.nodes) {
+        const t = NODE_TYPES[n.type];
         if (n.depleted) {
-          n.respawn -= dt;
-          if (n.respawn <= 0) { n.depleted = false; n.amount = n.max * 0.75; }
+          n.respawn -= dt * regrowMul;
+          if (n.respawn <= 0) {
+            n.depleted = false;
+            n.amount = n.max * 0.1;          // a young shoot, easy to see
+            n.respawn = 0;
+          }
+          continue;
+        }
+        if (n.amount < n.max) {
+          const secs = Math.max(30, t.respawn * 1.8);
+          n.amount = Math.min(n.max, n.amount + (n.max / secs) * dt * regrowMul);
         }
       }
 
@@ -2607,6 +2993,7 @@ html[data-wide] .tTitle{font-size:48px}
         a.huntedBy = hunters;
         if (hunters.length) {
           a.state = 'flee';
+          a.run = (a.run || 0) + dt;
           // run away from the nearest hunter, but not off the map
           let hx = 0, hy = 0;
           for (const id of hunters) {
@@ -2618,17 +3005,21 @@ html[data-wide] .tTitle{font-size:48px}
           a.aim = Math.atan2(a.y - hy, a.x - hx) + U.rand(-0.25, 0.25);
           // a beast that has left its pursuers far behind goes back to grazing —
           // otherwise it ran for ever and the hunters chased it for ever
-          if (Math.hypot(a.x - hx, a.y - hy) > 300) {
+          if (Math.hypot(a.x - hx, a.y - hy) > 420) {
             a.huntedBy = [];
             a.state = 'graze';
+            a.run = 0;
             a.t = U.rand(1.2, 3);
           }
         } else if (a.t <= 0) {
           a.t = U.rand(1.6, 4.8);
           if (a.state === 'flee') a.state = 'graze';
+          a.run = 0;
           a.aim = Math.random() * Math.PI * 2;
         }
-        const spd = a.state === 'flee' ? t.speed : 13;
+        // even a scared animal tires: sprinting for ever made every hunt a joke
+        const tired = (a.state === 'flee' && a.run > 3.5) ? Math.max(0.55, 1 - (a.run - 3.5) * 0.12) : 1;
+        const spd = a.state === 'flee' ? t.speed * tired : 13;
         let nx = a.x + Math.cos(a.aim) * spd * dt;
         let ny = a.y + Math.sin(a.aim) * spd * dt * 0.85;
         if (nx < 60 || nx > this.w - 60) { a.aim = Math.PI - a.aim; nx = a.x; }
@@ -2759,6 +3150,49 @@ html[data-wide] .tTitle{font-size:48px}
       for (const f of this.floats) { f.life -= dt; f.y += f.vy * dt; f.vy *= 1 - 1.2 * dt; }
       this.floats = this.floats.filter(f => f.life > 0);
       if (this.floats.length > 60) this.floats.splice(0, this.floats.length - 60);
+
+      // arrows in the air: they fly at what was aimed at, and stick where it was
+      this.updateArrows(dt, G);
+    }
+
+    /* a bow hunter lets an arrow go — it flies, it lands, it draws blood */
+    shootArrow(from, animal) {
+      if (!from || !animal || animal.hp <= 0) return null;
+      const ang = Math.atan2(animal.y - (from.y - 12), animal.x - from.x);
+      const arrow = {
+        kind: 'arrow', x: from.x + Math.cos(ang) * 8, y: from.y - 12 + Math.sin(ang) * 6,
+        aim: ang, speed: 330, life: 1.4, target: animal, dmg: 0, from: from.id, hit: false
+      };
+      this.arrows.push(arrow);
+      if (this.arrows.length > 24) this.arrows.shift();
+      return arrow;
+    }
+
+    updateArrows(dt, G) {
+      for (const ar of this.arrows) {
+        ar.life -= dt;
+        ar.x += Math.cos(ar.aim) * ar.speed * dt;
+        ar.y += Math.sin(ar.aim) * ar.speed * dt;
+        const a = ar.target;
+        if (!ar.hit && a && a.hp > 0 && Math.hypot(a.x - ar.x, a.y - ar.y) < (EC.ANIMAL_TYPES[a.type] ? EC.ANIMAL_TYPES[a.type].r : 10) + 7) {
+          ar.hit = true;
+          ar.life = 0;
+          a.hp -= Math.max(4, ar.dmg || 4);
+          a.hurtT = 0.3;
+          this.burst(a.x, a.y - 6, 4, '#d8b0a0', 14, 22);
+          if (a.hp <= 0 && G && G.colony) {
+            const shooter = G.colony.villagers.find(v => v.id === ar.from && !v.dead);
+            G.colony.onKill(a, shooter ? [shooter] : []);
+          } else {
+            this.addFloat(a.x, a.y - 30, '-' + Math.round(ar.dmg || 4), '#ffd0a0');
+          }
+          continue;
+        }
+        // an arrow that misses sticks in the ground and stays a moment
+        if (!ar.hit && ar.life < 1.1) { ar.hit = true; ar.stuck = true; }
+        if (ar.stuck) { ar.life = Math.min(ar.life, 0.5); }
+      }
+      this.arrows = this.arrows.filter(ar => ar.life > 0);
     }
 
     pickEnemyTarget(e, G) {
@@ -2814,11 +3248,15 @@ html[data-wide] .tTitle{font-size:48px}
   const WATCH_TASKS = ['gather', 'haul', 'forageHome', 'tendFire', 'build', 'buildHome', 'join',
     'hunt', 'explore', 'fetchWater', 'water', 'smoke', 'tan', 'cook', 'pot', 'field', 'craft',
     'herbCare', 'hobby', 'meet', 'visit', 'graveVisit', 'sleep', 'patrol', 'helpFood',
-    'barterMeet', 'dress', 'showoff'];
+    'dress', 'showoff'];
   // work already in their hands: a new thought must not wipe the progress of it
   // (re-picking a gather task every second meant nobody ever finished a swing)
   const KEEP_GOING = ['gather', 'haul', 'pot', 'craft', 'cook', 'smoke', 'tendFire', 'herbCare',
-    'field', 'water', 'fetchWater', 'explore', 'hunt', 'forageHome'];
+    'field', 'water', 'fetchWater', 'explore', 'hunt', 'forageHome', 'build', 'buildHome',
+    'rest', 'nap'];
+  // a builder sees a wall through to the roof: only hunger, a dead fire or real
+  // danger is allowed to pull them off a half-raised hut
+  const SITE_WORK = ['build', 'buildHome'];
 
   class Colony {
     constructor(G) {
@@ -2904,7 +3342,7 @@ html[data-wide] .tTitle{font-size:48px}
         emotion: 'content', lastEmotion: 'content', thought: '', thoughtT: U.rand(4, 12),
         moodLog: [], emoji: null, emojiT: 0, line: null, lineT: 0,
         sayCd: U.rand(9, 24), favorite: null, workKey: null,
-        coat: false, coatStyle: 0, hasSpear: false,
+        coat: false, coatStyle: 0, hasSpear: false, hasBow: false, bowShots: 0,
         bonds: {}, grudge: {}, respect: 0, deeds: [],
         familyId: 0, pairId: 0, nickname: '',
         loveUntil: 0, annoyedUntil: 0, griefUntil: 0, boostKind: null,
@@ -2933,19 +3371,75 @@ html[data-wide] .tTitle{font-size:48px}
 
     spawnOpening(G) {
       const w = G.world;
-      // the two of them stand in the open on either side of the dead fire, a
-      // step apart and facing each other, so the first frame of the story
-      // shows both — never one figure lost behind the other or in the trees
-      const m = this.addVillager({ gender: 'M', name: '바람', x: w.cx - 62, y: w.cy + 50, warmth: 58, hunger: 74, ageDays: 17, lifeSpan: 40 });
-      const f = this.addVillager({ gender: 'F', name: '여울', x: w.cx + 62, y: w.cy + 62, warmth: 55, hunger: 70, ageDays: 16, lifeSpan: 38 });
-      m.dir = 1; f.dir = -1;
-      m.task = { type: 'huddle', t: 0, dur: 9 };
-      f.task = { type: 'huddle', t: 0, dur: 9 };
-      m.thinkT = 1.4; f.thinkT = 1.4;
-      return [m, f];
+      /* A band, not a couple: four or five people step up to the dead fire so the
+         first minutes already hunt, gather, build and argue. Their personalities,
+         faces, hobbies and leanings are rolled fresh every game — never the same
+         two names or the same little group twice. */
+      const total = Math.random() < 0.5 ? 4 : 5;
+      const heavySide = Math.random() < 0.5 ? 'M' : 'F';
+      const genders = [];
+      for (let i = 0; i < total; i++) genders.push(i % 2 === 0 ? heavySide : (heavySide === 'M' ? 'F' : 'M'));
+      if (total === 5) genders.push(heavySide);   // 3-2 split, never one lone side
+      genders.sort(() => Math.random() - 0.5);
+
+      const traits = Object.keys(EC.TRAITS).slice().sort(() => Math.random() - 0.5);
+      const hobbies = EC.HOBBIES.map(h => h.key).sort(() => Math.random() - 0.5);
+      const favorites = ['wood', 'food', 'field', 'craft', 'hunt', 'stone', 'fire', 'build']
+        .sort(() => Math.random() - 0.5);
+      const skins = EC.SKINS.map((_, i) => i).sort(() => Math.random() - 0.5);
+      const hairs = EC.HAIR_COLORS.map((_, i) => i).sort(() => Math.random() - 0.5);
+      // ages roll from young adults to grey-haired, so the band has its own shape
+      const ages = total === 5 ? [18, 21, 15, 12, 24] : [19, 16, 22, 13];
+      ages.sort(() => Math.random() - 0.5);
+
+      const out = [];
+      const baseA = -Math.PI * 0.92;
+      for (let i = 0; i < total; i++) {
+        const gender = genders[i];
+        // spread evenly in a ring around the fire: nobody stands on anybody
+        const a = baseA + (i / total) * Math.PI * 2 + U.rand(-0.12, 0.12);
+        const rad = U.rand(66, 84);
+        let x = w.cx + Math.cos(a) * rad;
+        let y = w.cy + Math.sin(a) * rad * 0.78 + 8;
+        if (w.inPond && w.inPond(x, y)) { x = w.cx + Math.cos(a) * 54; y = w.cy + Math.sin(a) * 54 * 0.78 + 6; }
+        const look = EC.lookOf(gender);
+        look.skin = skins[i % skins.length];
+        look.hairColor = hairs[i % hairs.length];
+        if (i > 0) look.h = U.rand(0.9, 1.1);
+        const ageDays = Math.max(6, Math.round(ages[i % ages.length] + U.rand(-2, 2)));
+        const v = this.addVillager({
+          gender, ageDays, x, y,
+          warmth: U.rand(50, 62), hunger: U.rand(62, 78), energy: U.rand(65, 90),
+          trait: traits[i % traits.length],
+          hobby: hobbies[i % hobbies.length],
+          favorite: favorites[i % favorites.length],
+          look,
+          lifeSpan: U.rand(32, 44) + Math.max(0, 22 - ageDays) * 0.5
+        });
+        v.dir = x < w.cx ? 1 : -1;
+        v.task = { type: 'huddle', t: 0, dur: U.rand(6, 11) };
+        v.thinkT = U.rand(0.8, 2.2);
+        out.push(v);
+      }
+      // the band did not meet this morning: two of them already know each other
+      // well enough to build a life together, so the first home goes up early
+      const men = out.filter(v => v.gender === 'M');
+      const women = out.filter(v => v.gender === 'F');
+      for (let i = 0; i < Math.min(men.length, women.length, 2); i++) {
+        const a = men[i], b = women[i];
+        a.bonds[b.id] = 3; b.bonds[a.id] = 3;
+        a.favorite = a.favorite || 'build';
+      }
+      return out;
     }
 
     /* ------------------------------------------------------------------ decor */
+    defaultFurn() {
+      const f = {};
+      for (const slot of EC.FURN_SLOTS) f[slot.key] = EC.furnList(slot.key)[0].key;
+      return f;
+    }
+
     addDecor(type, x, y, opts) {
       const G = this.G, def = EC.DECOR[type];
       if (!def) return null;
@@ -2954,13 +3448,19 @@ html[data-wide] .tTitle{font-size:48px}
         id: this.nextId++, kind: 'decor', type, x, y,
         w: def.size[0], h: def.size[1],
         built: o.instant !== false, progress: o.instant === false ? 0 : 1,
+        startedAt: o.instant === false ? (this.G ? this.G.simT : 0) : 0,
         hp: 36, destroyed: false, anim: Math.random() * 6.28,
-        style: o.style !== undefined ? o.style : Math.floor(Math.random() * 4),
+        style: o.style !== undefined ? o.style : 0,
         familyId: o.familyId || 0,
         seatUser: 0, crop: 0, planted: false, water: 0,
         name: o.name || '',
         resTag: o.resTag || ''
       };
+      if (type === 'hut') {
+        // a home keeps what was carried into it; a fresh hut starts with what the
+        // first family could gather — leaves, a stone ring, straw, a basket
+        d.furn = Object.assign(this.defaultFurn(), o.furn || {});
+      }
       if (type === 'field') { d.crop = o.crop !== undefined ? o.crop : 0.05; d.planted = o.planted !== false; }
       this.decor.push(d);
       return d;
@@ -3000,7 +3500,7 @@ html[data-wide] .tTitle{font-size:48px}
     }
 
     villageRadius() {
-      return Math.min(980, 340 + this.pop * 26 + this.decor.length * 6);
+      return Math.min(1400, 430 + this.pop * 34 + this.decor.length * 8);
     }
 
     canPlace(x, y, type, ignore) {
@@ -3009,6 +3509,12 @@ html[data-wide] .tTitle{font-size:48px}
       if (w.inPond(x, y)) return false;
       if (Math.hypot(x - w.cx, y - w.cy) > this.villageRadius()) return false;
       const def = EC.DECOR[type] || { size: [30, 30] };
+      // no roof under a tree: homes and works stand in the open green
+      for (const n of w.nodes) {
+        if (n.depleted) continue;
+        if (n.type !== 'oak' && n.type !== 'pine') continue;
+        if (Math.hypot(n.x - x, n.y - y) < 44 + def.size[0] * 0.3) return false;
+      }
       for (const d of this.decor) {
         if (d.destroyed || d === ignore) continue;
         const minD = (d.w + def.size[0]) * 0.34 + (d.h + def.size[1]) * 0.18;
@@ -3073,6 +3579,34 @@ html[data-wide] .tTitle{font-size:48px}
     }
 
     familyOf(v) { return this.families.find(f => f.id === v.familyId) || null; }
+
+    /* ------------------------------------------------------------- home life */
+    /* What stands inside one hut. Older saves (and huts raised before the rooms
+       were furnished) fall back to what a first family would have had. */
+    hutFurn(hut) {
+      if (!hut || hut.type !== 'hut') return null;
+      if (!hut.furn) hut.furn = this.defaultFurn();
+      for (const slot of EC.FURN_SLOTS) {
+        if (!hut.furn[slot.key] || !EC.furnItem(slot.key, hut.furn[slot.key])) {
+          hut.furn[slot.key] = EC.furnList(slot.key)[0].key;
+        }
+      }
+      return hut.furn;
+    }
+
+    /* how much warmth and small comfort the room holds — one number the sleep,
+       the renderer and the hut card all read the same way */
+    hutComfort(hut) {
+      const f = this.hutFurn(hut);
+      if (!f) return 0;
+      let n = 0;
+      for (const slot of EC.FURN_SLOTS) {
+        const item = EC.furnItem(slot.key, f[slot.key]);
+        if (item) n += item.cozy || 0;
+      }
+      return n;
+    }
+
     familyHut(v) {
       const f = this.familyOf(v);
       if (!f || !f.hutId) return null;
@@ -3080,20 +3614,68 @@ html[data-wide] .tTitle{font-size:48px}
       return hut || null;
     }
 
+    /* who actually lives here — only the one family the hut belongs to */
+    hutResidents(hut) {
+      if (!hut) return [];
+      const fam = this.families.find(f => f.hutId === hut.id);
+      if (!fam) return [];
+      return fam.members.map(id => this.villagers.find(v => v.id === id && !v.dead)).filter(Boolean);
+    }
+
+    /* place a piece the player has unlocked. Returns the piece that went in, or
+       null when the slot/key is unknown, the hut is still going up, or the world
+       has not opened it yet. */
+    setFurniture(hut, slot, key) {
+      const G = this.G;
+      if (!hut || hut.type !== 'hut' || !hut.built || hut.destroyed) return null;
+      const item = EC.furnList(slot).find(f => f.key === key);
+      if (!item) return null;
+      if (!G.isUnlocked('furn', slot + ':' + key)) return null;
+      const f = this.hutFurn(hut);
+      if (!f) return null;
+      const prev = EC.furnItem(slot, f[slot]);
+      f[slot] = key;
+      // life answers at once: the people under this roof warm up, straighten
+      // their backs, and remember it in their own small log
+      const folk = this.hutResidents(hut);
+      const up = (item.cozy || 0) > ((prev && prev.cozy) || 0);
+      for (const v of folk) {
+        if (up) {
+          v.warmth = Math.min(100, v.warmth + 5);
+          v.energy = Math.min(100, v.energy + 4);
+          v.emotionBoostUntil = G.simT + 70;
+          v.boostKind = 'happy';
+          v.moodLog.unshift({ emoji: item.icon, label: '살림', text: (item.name || '새 살림') + '이(가) 들어왔다. ' + (item.desc || ''), day: G.day + '일차' });
+          if (v.moodLog.length > 6) v.moodLog.pop();
+        }
+        if (G.simT - (v.lastVoiceAt || -99) > 6 && Math.random() < 0.7) {
+          v.lastVoiceAt = G.simT;
+          this.speak(v, 'cozy');
+        }
+      }
+      return { item, prev, up, folk };
+    }
+
     familyName(f) {
       const names = f.members
         .map(id => (this.villagers.find(v => v.id === id && !v.dead) || {}).name)
         .filter(Boolean);
-      return (names.length ? names.join('·') : f.name) + ' 가족';
+      // a long household is still "A·B 가족": the children do not stretch every
+      // header and toast into a paragraph of names
+      const head = names.slice(0, 2).join('·') || f.name;
+      return head + (names.length > 2 ? ' 외 ' + (names.length - 2) + '명' : '') + ' 가족';
     }
 
     startHomeBuild(f) {
       const G = this.G;
       if (!f || f.hutId) return null;
+      // one site at a time for the whole village
+      if (this.buildingSites().length) return null;
       if (this.decor.some(d => d.type === 'hut' && !d.built && d.familyId === f.id && !d.destroyed)) return null;
-      const spot = this.findSpot('hut', { home: true, minR: 130, maxR: Math.min(420, this.villageRadius() * 0.72) });
+      const spot = this.findSpot('hut', { home: true, minR: 160, maxR: Math.min(680, this.villageRadius() * 0.9) });
       if (!spot) return null;
-      const hut = this.addDecor('hut', spot.x, spot.y, { instant: false, familyId: f.id, style: Math.floor(Math.random() * 4) });
+      // the tribe raises the plain frame; the design is the player's to choose
+      const hut = this.addDecor('hut', spot.x, spot.y, { instant: false, familyId: f.id, style: 0 });
       const members = f.members.map(id => this.villagers.find(v => v.id === id && !v.dead)).filter(Boolean);
       for (const v of members) {
         v.task = { type: 'buildHome', hut, t: 0 };
@@ -3354,6 +3936,8 @@ html[data-wide] .tTitle{font-size:48px}
       const hut = this.familyHut(v);
       const sheltered = (v.task && (v.task.type === 'sleep' || v.task.type === 'nap'));
       const child = v.age === 'child';
+      // a furnished room is not a stat: it is why the sleepers get up straighter
+      const cozy = (sheltered && hut) ? this.hutComfort(hut) : 0;
 
       // needs
       v.hunger = Math.max(0, v.hunger - HUNGER_RATE * (child ? 0.75 : 1) * dt);
@@ -3362,7 +3946,7 @@ html[data-wide] .tTitle{font-size:48px}
       if (nearFire && !(v.task && v.task.type === 'sleep')) {
         v.warmth = Math.min(100, v.warmth + 3.2 * dt * (1 + G.fx.warmth));
       } else if (sheltered) {
-        v.warmth = Math.min(100, v.warmth + 0.9 * dt * (1 + G.fx.warmth));
+        v.warmth = Math.min(100, v.warmth + (0.9 + Math.min(0.7, cozy * 0.06)) * dt * (1 + G.fx.warmth));
       } else {
         const rainChill = G.weather.rain > 0.3 ? 0.08 : 0;
         const drain = (0.028 + G.nightAmt() * 0.12 + rainChill) * season.warmMul * coat * (1 - Math.min(0.62, G.fx.warmth));
@@ -3380,8 +3964,9 @@ html[data-wide] .tTitle{font-size:48px}
         v.energy = Math.max(0, v.energy - 0.55 * dt);
         v.hp = Math.max(0, v.hp - 0.05 * dt);
       } else if (sheltered) {
-        v.energy = Math.min(100, v.energy + (v.task.type === 'sleep' ? 3.4 : 1.8) * dt);
-        v.hp = Math.min(v.hpMax, v.hp + (v.task.type === 'sleep' ? 1.5 : 1.1) * dt * (1 + G.fx.heal));
+        const rest = v.task.type === 'sleep' ? 3.4 + Math.min(1.6, cozy * 0.14) : 1.8 + Math.min(0.5, cozy * 0.05);
+        v.energy = Math.min(100, v.energy + rest * dt);
+        v.hp = Math.min(v.hpMax, v.hp + (v.task.type === 'sleep' ? 1.5 + Math.min(0.6, cozy * 0.05) : 1.1) * dt * (1 + G.fx.heal));
       } else if (v.task && v.task.type === 'rest') {
         v.energy = Math.min(100, v.energy + 1.6 * dt);
         v.hp = Math.min(v.hpMax, v.hp + 1.4 * dt * (1 + G.fx.heal));
@@ -3482,10 +4067,11 @@ html[data-wide] .tTitle{font-size:48px}
       if (v.task && (v.task.type === 'sleep')) { v.task = null; this.speak(v, 'wake'); }
 
       // free time — rain, or a quiet moment: everybody has their own small habit
+      // (never in the middle of raising a wall)
       v.hobbyCd -= (dt || 0.033);
-      if (v.hobbyCd <= 0) {
-        v.hobbyCd = U.rand(30, 70);
-        if (v.energy > 25 && v.hunger > 30 && (G.weather.rain > 0.35 || Math.random() < 0.3) &&
+      if (v.hobbyCd <= 0 && !(v.task && SITE_WORK.indexOf(v.task.type) >= 0)) {
+        v.hobbyCd = U.rand(50, 110);
+        if (v.energy > 25 && v.hunger > 30 && (G.weather.rain > 0.42 || (G.nightAmt() > 0.1 && Math.random() < 0.25)) &&
             !(v.task && v.task.type === 'hunt')) {
           v.task = { type: 'hobby', t: 0, dur: U.rand(6, 11) };
           return;
@@ -3510,9 +4096,10 @@ html[data-wide] .tTitle{font-size:48px}
       if (v.carry.amt > 0) { this.assignTask(v, { type: 'haul' }); return; }
 
       // dusk: the light is failing — the tribe drifts back to the fire to eat and
-      // sit together instead of starting something new out in the dark
+      // sit together instead of starting something new out in the dark. A builder
+      // with a wall half up finishes it first.
       const dusk = G.nightAmt();
-      if (G.core.lit && dusk > 0.18 && dusk <= 0.62) {
+      if (G.core.lit && dusk > 0.18 && dusk <= 0.62 && !(v.task && SITE_WORK.indexOf(v.task.type) >= 0)) {
         if (v.hunger < 74 && (G.res.food >= 1 || G.res.meat >= 1)) {
           this.assignTask(v, { type: 'eat' });
           return;
@@ -3596,15 +4183,18 @@ html[data-wide] .tTitle{font-size:48px}
       const put = (key, score, make, opt) => { if (score > 0) items.push(Object.assign({ key, score, make }, opt || {})); };
       const atFire = { x: G.world.cx, y: G.world.cy };
 
-      // the flame: only worth a body when it is actually running low
+      // the flame: a little low is worth a hand, and 30 is an emergency
+      const FUEL_TOP = EC.FIRE_TOPUP || 55;
+      const FUEL_URG = EC.FIRE_URGENT || 30;
       if (G.core.lit) {
         const fuel = G.core.fuel;
-        if (fuel < 50 && (G.res.wood || 0) >= 1) {
-          put('fire', fuel < 15 ? 9 : fuel < 30 ? 5 : 1.6,
+        if (fuel < FUEL_TOP && (G.res.wood || 0) >= 1) {
+          put('fire', fuel < FUEL_URG ? 10 : fuel < 45 ? 6 : 3.2,
             () => ({ type: 'tendFire', t: 0 }), { skill: 'gather', at: atFire });
         }
-      } else if ((G.res.wood || 0) >= 1 && this.adults >= 2) {
-        put('fire', 7.5, () => ({ type: 'rubFire', t: 0 }), { at: atFire });
+      } else if ((G.res.wood || 0) >= 1) {
+        // a dead fire is the whole village's business, not a two-person ritual
+        put('fire', 14, () => ({ type: 'tendFire', t: 0 }), { at: atFire });
       }
 
       // the fields: bring in the ripe, water the dry, plant the bare
@@ -3612,21 +4202,21 @@ html[data-wide] .tTitle{font-size:48px}
         if (f.destroyed) continue;
         const key = 'field:' + f.id;
         if (f.crop >= 0.98) {
-          put(key, 2.6, () => ({ type: 'field', field: f, mode: 'harvest', t: 0 }), { skill: 'gather', at: f });
+          put(key, 4.2, () => ({ type: 'field', field: f, mode: 'harvest', t: 0 }), { skill: 'gather', at: f, cover: 0.7 });
           continue;
         }
         if (!f.planted) {
-          put(key, 1.1, () => ({ type: 'field', field: f, mode: 'plant', t: 0 }), { skill: 'gather', at: f });
+          put(key, 3.0, () => ({ type: 'field', field: f, mode: 'plant', t: 0 }), { skill: 'gather', at: f, cover: 0.7 });
           continue;
         }
-        const dryF = f.water < 0.9 && w.rain < 0.22;
+        const dryF = f.water < 1.05 && w.rain < 0.3;
         if (dryF) {
-          const s = 1.9 + Math.min(3.4, (w.dryDays || 0) * 1.05) + (f.water <= 0 ? 0.8 : 0);
+          const s = 3.0 + Math.min(3.4, (w.dryDays || 0) * 1.05) + (f.water <= 0 ? 1.0 : 0);
           const reach = (v) => (G.world.otherBank(v.x, v.y, f.x, f.y) ? null : 1);
           if ((G.res.water || 0) >= 1) put(key, s, (v) => (reach(v) ? { type: 'water', field: f, t: 0 } : null), { skill: 'gather', at: f });
           else put(key, s, (v) => (reach(v) ? { type: 'fetchWater', field: f, t: 0 } : null), { skill: 'gather', at: f });
         } else {
-          put(key, 0.5, () => ({ type: 'field', field: f, mode: 'tend', t: 0 }), { skill: 'gather', at: f });
+          put(key, 1.6, () => ({ type: 'field', field: f, mode: 'tend', t: 0 }), { skill: 'gather', at: f, cover: 0.8 });
         }
       }
 
@@ -3661,15 +4251,36 @@ html[data-wide] .tTitle{font-size:48px}
         put('flint', 0.55, (v) => { const n = this.pickNode('flint', v); return n ? { type: 'gather', node: n, t: 0 } : null; }, { skill: 'gather', cover: 0.6 });
       }
 
-      // roofs and workshops: a site is the whole village's business
+      // roofs and workshops: a site is the whole village's business, and a
+      // family's home comes before every pretty thing they might raise instead
       for (const site of this.buildingSites()) {
-        put('build:' + site.id, 2.4,
+        const isHome = site.type === 'hut';
+        put('build:' + site.id, isHome ? 7.6 : 4.6,
           (v) => (G.world.otherBank(v.x, v.y, site.x, site.y) ? null : { type: 'build', site, t: 0 }),
-          { skill: 'build', at: site, cover: 0.55 });
+          { skill: 'build', at: site, cover: isHome ? 0.25 : 0.55 });
+      }
+      // a couple without a roof: somebody walks over and starts the first wall
+      const homeless = this.families.filter(f => {
+        if (f.hutId) return false;
+        const alive = f.members.filter(id => this.villagers.some(v => v.id === id && !v.dead));
+        return alive.length >= 2 && !this.decor.some(d => d.type === 'hut' && d.familyId === f.id && !d.destroyed);
+      });
+      if (homeless.length && (G.res.wood || 0) >= 8 && !this.buildingSites().length) {
+        put('home', 9,
+          () => { const hut = this.startHomeBuild(homeless[0]); return hut ? { type: 'build', site: hut, t: 0 } : null; },
+          { skill: 'build', at: atFire, cover: 0.2 });
       }
 
-      // the small crafts that keep a tribe going (coats, spears, pots, herbs)
-      put('craft', 0.8, (v) => this.craftTask(v), { skill: 'craft', cover: 0.7 });
+      // the small crafts that keep a tribe going (coats, spears, bows, pots, herbs)
+      put('craft', 1.3, (v) => this.craftTask(v), { skill: 'craft', cover: 0.7 });
+      // the far treeline: fog to walk, flint and herbs to find — two roam at a time
+      const roaming = this.villagers.filter(v => !v.dead && v.task && v.task.type === 'explore').length;
+      if (roaming < 2 && this.pop >= 4) {
+        put('explore', 1.45, (v) => this.makeExplore(v), { at: atFire, cover: 1.3 });
+      }
+      // surplus stores: even a full woodpile gets a little farther stack, and a
+      // far bush or flint seam is worth the walk
+      put('forage', 1.05, (v) => this.farForage(v), { skill: 'gather', cover: 0.9 });
 
       this.boardCache = items;
       this.boardAt = G.simT;
@@ -3731,10 +4342,15 @@ html[data-wide] .tTitle{font-size:48px}
       // nothing on the board is within reach: do the small nearby useful thing
       const spare = this.craftTask(v) || this.fieldTask(v);
       if (spare) { v.workKey = 'odd'; return spare; }
-      for (const k of ['wood', 'berry', 'stone', 'herb']) {
+      for (const k of ['wood', 'berry', 'stone', 'herb', 'flint']) {
         const n = this.pickNode(k, v);
         if (n) { v.workKey = k === 'berry' ? 'food' : k; return { type: 'gather', node: n, t: 0 }; }
       }
+      // nothing near: walk to the far treeline rather than stand about
+      const far = this.farForage(v);
+      if (far) { v.workKey = 'forage'; return far; }
+      const roam = this.makeExplore(v);
+      if (roam) { v.workKey = 'explore'; return roam; }
       v.workKey = null;
       return null;
     }
@@ -3743,11 +4359,21 @@ html[data-wide] .tTitle{font-size:48px}
     urgentNeed(v) {
       const G = this.G;
       if (!G.started) return null;
+      const FUEL_URG = EC.FIRE_URGENT || 30;
+      const wood = Math.floor(G.res.wood || 0);
+      const anyTending = this.villagers.some(o => o !== v && !o.dead && o.task &&
+        (o.task.type === 'tendFire' || o.task.type === 'rubFire'));
+      // a dead fire is the first thing anyone does, day or night
+      if (!G.core.lit && wood >= 1 && !anyTending) return { type: 'tendFire', t: 0 };
+      // …and with no firewood at all, someone goes for dry kindling at once
+      if (!G.core.lit && wood < 1 && !anyTending &&
+          !(v.task && (v.task.type === 'forageHome' || v.task.type === 'gather'))) {
+        return { type: 'forageHome' };
+      }
       // at night only the fire is worth getting up for; the rest waits for light
-      if (G.nightAmt() > 0.58 && !(G.core.lit && G.core.fuel < 15)) return null;
-      if (G.core.lit && G.core.fuel < 15 && (G.res.wood || 0) >= 1) {
-        const busy = (v.task && v.task.type === 'tendFire') ||
-          this.villagers.some(o => o !== v && !o.dead && o.task && o.task.type === 'tendFire');
+      if (G.nightAmt() > 0.58 && !(G.core.lit && G.core.fuel < FUEL_URG)) return null;
+      if (G.core.lit && G.core.fuel < FUEL_URG && wood >= 1) {
+        const busy = (v.task && v.task.type === 'tendFire') || anyTending;
         if (!busy) return { type: 'tendFire', t: 0 };
       }
       if ((G.weather.rain || 0) < 0.15 && (G.weather.dryDays || 0) > 1.5) {
@@ -3807,12 +4433,12 @@ html[data-wide] .tTitle{font-size:48px}
       if (G.disc.furs && G.res.hide >= 1 && !v.outfit) {
         return { type: 'tan', t: 0 };
       }
-      // they need a hide for a coat: go swap for one with a neighbour
-      if (G.disc.furs && !v.coat && G.res.hide < 1 && this.pouchOf(v).hide < 1) {
-        if (this.seekBarter(v, 'hide')) return v.task;
-      }
       if (G.disc.spear && !v.hasSpear && G.res.bone >= 1 && G.res.sinew >= 1) {
         return { type: 'craft', t: 0, what: 'spear' };
+      }
+      // a hunter's bow: bent wood, a sinew string and a flint tip
+      if (G.disc.bow && !v.hasBow && G.res.wood >= 2 && (G.res.sinew >= 1 || G.res.hide >= 1)) {
+        return { type: 'craft', t: 0, what: 'bow' };
       }
       if (G.disc.pottery && G.res.clay >= 1) {
         return { type: 'pot', t: 0 };
@@ -3897,6 +4523,10 @@ html[data-wide] .tTitle{font-size:48px}
       }
       const free = this.villagers.filter(v => !v.dead && v.age !== 'child' && this.canHunt(v));
       if (!free.length) return false;
+      // a stocked larder does not need another deer: the tribe stays home and
+      // builds, farms and crafts instead of hunting from dawn to dusk
+      if (G.simT < (this.nextHuntAt || 0)) return false;
+      if (larder > this.pop * 5) { this.nextHuntAt = G.simT + 40; return false; }
       // when the larder runs low the tribe goes out together: two or three hunters
       // walk to the far meadow and bring a whole animal back, instead of each one
       // chasing a rabbit alone by the fire
@@ -3915,13 +4545,20 @@ html[data-wide] .tTitle{font-size:48px}
       for (const o of cands) {
         const t = EC.ANIMAL_TYPES[o.a.type];
         // a rabbit still takes two hands when everyone is hungry
-        const need = scarce && t.need < 2 ? Math.min(2, free.length) : t.need;
+        let need = scarce && t.need < 2 ? Math.min(2, free.length) : t.need;
+        // a wall going up keeps a hand at home: the hunt takes one fewer
+        if (this.buildingSites().length && free.length > need) need = Math.max(1, need - 1);
         if (need > free.length) continue;
         if (t.need <= 1 && fullLarder) continue;      // small game only feeds a hungry tribe
-        if (o.a.type === 'mammoth' && (G.day < 5 || this.adults < 3)) continue;
-        // form the party
-        const party = free.slice(0, Math.max(need, Math.min(free.length, need + 1)));
+        if (o.a.type === 'mammoth' && (G.day < 3 || this.adults < 3 || free.length < 3)) continue;
+        // a mammoth expedition takes the armed hands first: spears and bows
+        const pool = o.a.type === 'mammoth'
+          ? free.slice().sort((a, b) => ((b.hasBow ? 2 : 0) + (b.hasSpear ? 1 : 0)) -
+                                        ((a.hasBow ? 2 : 0) + (a.hasSpear ? 1 : 0)))
+          : free;
+        const party = pool.slice(0, Math.max(need, Math.min(pool.length, need + 1)));
         G.hunt = { animal: o.a, hunters: party.map(v => v.id), started: G.simT, warned: false, partyNeed: need };
+        this.nextHuntAt = G.simT + (scarce ? 25 : 70);
         o.a.huntedBy = party.map(v => v.id);
         for (const v of party) {
           v.task = { type: 'hunt', t: 0 };
@@ -3980,7 +4617,9 @@ html[data-wide] .tTitle{font-size:48px}
         G.res.hide += t.hide;
         G.res.bone += t.bone;
         G.res.sinew += t.sinew;
-        w.addFloat(carrier.x, carrier.y - 40, '🟫+' + t.hide.toFixed(1) + ' 🦴+' + Math.round(t.bone), '#e8d0a8');
+        if (a.type === 'mammoth') G.res.ivory = (G.res.ivory || 0) + 3;
+        w.addFloat(carrier.x, carrier.y - 40, '🟫+' + t.hide.toFixed(1) + ' 🦴+' + Math.round(t.bone) +
+          (a.type === 'mammoth' ? ' 🦷+3' : ''), '#e8d0a8');
         if (t.hide >= 1) G.experience('hide', t.hide);
         G.experience('bone', 1);
       }
@@ -3989,7 +4628,8 @@ html[data-wide] .tTitle{font-size:48px}
       G.killLog.unshift({ type: a.type, names, day: G.day });
       if (G.killLog.length > 20) G.killLog.pop();
       if (t.need > 1) {
-        G.toast('🎯 ' + names.join(', ') + '이(가) ' + t.name + '을(를) 쓰러뜨렸습니다! 고기 ' + totalMeat + '을(를) 나눠 나릅니다.', 'good', 5200);
+        G.toast('🎯 ' + names.join(', ') + '이(가) ' + t.name + '을(를) 쓰러뜨렸습니다! 고기 ' + totalMeat + '을(를) 나눠 나릅니다.' +
+          (a.type === 'mammoth' ? ' 상아 3과 두꺼운 모피도 함께 실어 옵니다.' : ''), 'good', 5200);
         if (a.type === 'mammoth') {
           if (!leader.nickname) leader.nickname = '매머드를 쓰러뜨린 ' + leader.name;
           leader.deeds.push('매머드 몰이 사냥');
@@ -4063,6 +4703,9 @@ html[data-wide] .tTitle{font-size:48px}
     autoProjects() {
       const G = this.G;
       if (!G.core.lit || this.G.simT < 20) return;
+      // one site at a time, for the whole village. Piling up three half-dug
+      // foundations around a handful of people was why nothing ever finished.
+      if (this.buildingSites().length) return;
       // one home per couple, chosen by the couple themselves
       for (const f of this.families) {
         if (f.hutId) continue;
@@ -4084,12 +4727,37 @@ html[data-wide] .tTitle{font-size:48px}
         // a couple raises a new home (widowed families were building huts for ever)
         if (alive.length < 2) continue;
         if (this.decor.some(d => d.type === 'hut' && d.familyId === f.id && !d.destroyed)) continue;
-        if (G.res.wood < 14) continue;
+        if (G.res.wood < 8) continue;
         // a home is only raised while the village still has room for the family it
         // is meant for: past the ceiling, more homes would only raise the ceiling
         if (this.pop + 4 > (EC.POP_CEILING || 48)) continue;
         const hut = this.startHomeBuild(f);
         if (hut) break;
+      }
+      // a home going up is the only project until it is finished: no monument,
+      // no awning, no field — the family gets its roof first
+      if (this.decor.some(d => d.type === 'hut' && !d.built && !d.destroyed)) return;
+      // rain over the fire: a hide canopy on four sticks keeps the flame alive
+      if (G.core.lit && !this.decorOf('fireCanopy').length &&
+          (G.weather.rain > 0.15 || G.weather.state === 'rain' || G.weather.state === 'snow') &&
+          G.res.wood >= 3 && G.res.hide >= 1) {
+        const d = this.addDecor('fireCanopy', G.world.cx, G.world.cy - 14, { instant: false });
+        G.res.wood -= 3;
+        G.res.hide -= 1;
+        const builder = this.villagers.filter(v => !v.dead && v.age !== 'child')
+          .sort((a, b) => Math.hypot(a.x - d.x, a.y - d.y) - Math.hypot(b.x - d.x, b.y - d.y))[0];
+        if (builder) { builder.task = { type: 'build', site: d, t: 0 }; builder.thinkT = 0; }
+        G.toast('⛱️ 비가 오자 부족민이 모닥불 위에 가죽 지붕을 치기 시작했습니다.', 'info', 4200);
+      }
+      // farmland: once the band is settled they break ground for more than the
+      // next meal — a real field for every two mouths, spread out toward the
+      // river flats instead of crowding the fire
+      const fields = this.decorOf('field').length;
+      const fieldTarget = Math.min(9, Math.max(2, Math.ceil(this.pop / 2)));
+      if (G.day >= 2 && fields < fieldTarget && G.res.wood >= 6 && G.res.stone >= 2) {
+        if (G.res.meat + G.res.food < this.pop * 5.5 || fields < Math.ceil(this.pop / 2)) {
+          this.autoStart('field', { minR: 170, maxR: 620 });
+        }
       }
       // a dryrack as soon as they understand smoking
       if (G.disc.smoke && !this.decorOf('dryrack').length && G.res.wood >= 7) {
@@ -4106,17 +4774,11 @@ html[data-wide] .tTitle{font-size:48px}
         if (artist) {
           const d = this.autoStart('monument', { minR: 150, maxR: 340 });
           if (d) {
-            d.style = Math.floor(Math.random() * 4);
             artist.task = { type: 'build', site: d, t: 0 };
             artist.thinkT = 0;
             G.toast('🗿 ' + artist.name + '이(가) 마을에 ' + ['수호 토템', '거석상', '뼈 아치', '돌 연못'][d.style] + '을(를) 세우기 시작했습니다.', 'info', 4200);
           }
         }
-      }
-      // a field when meat and berries are getting thin
-      const fields = this.decorOf('field').length;
-      if (G.day >= 3 && fields < Math.ceil(Math.min(6, this.pop / 4)) && G.res.wood >= 6) {
-        if (G.res.meat + G.res.food < this.pop * 2.4) this.autoStart('field', { minR: 120, maxR: 300 });
       }
       // a cache when food stores overflow
       if (!this.decorOf('cache').length && G.res.food > 70 && G.res.stone >= 5) this.autoStart('cache', { minR: 100 });
@@ -4149,6 +4811,9 @@ html[data-wide] .tTitle{font-size:48px}
 
     autoStart(type, opts) {
       const G = this.G;
+      // the village builds one thing at a time; a second foundation only means
+      // nobody finishes the first
+      if (this.buildingSites().length) return null;
       // the village ground has a size: past a point the tribe stops cluttering it
       if (this.decor.length > 160 && type !== 'hut' && type !== 'grave') return null;
       const cost = EC.decorCost(type);
@@ -4173,8 +4838,13 @@ html[data-wide] .tTitle{font-size:48px}
         const f = this.families.find(f => f.id === d.familyId);
         if (f) {
           f.hutId = d.id;
-          G.toast('🛖 ' + this.familyName(f) + '의 움막이 완성되었습니다. 오늘 밤부터 가족이 함께 잡니다.', 'story', 4800);
+          G.toast('🛖 ' + this.familyName(f) + '의 움막이 완성되었습니다. 오늘 밤부터 이 가족만 함께 잡니다.', 'story', 4800);
+          G.addMural('home', { who: this.familyName(f) });
+          G.audio.play('chime');
         }
+      } else if (d.type === 'fireCanopy') {
+        G.toast('⛱️ 모닥불 위에 비가림 지붕이 완성되었습니다. 이제 비가 와도 불이 꺼지지 않습니다.', 'good', 5000);
+        G.audio.play('chime');
       } else if (d.type === 'field') {
         G.toast('🌾 밭이 만들어졌습니다. 비가 오면 자랍니다.', 'info');
       } else if (d.type === 'dryrack') {
@@ -4216,7 +4886,6 @@ html[data-wide] .tTitle{font-size:48px}
       let ctx = 'chat';
       if (grudge > 0 && a.warmth > 35 && b.warmth > 35 && Math.random() < 0.55) ctx = 'reconcile';
       else if (grudge > 0 && (a.hunger < 35 || b.hunger < 35)) ctx = 'quarrel';
-      else if (rel >= 3 && this.canBarter(a, b) && Math.random() < 0.30) ctx = 'barter';
       else if (rel >= 5 && single && a.gender !== b.gender && Math.random() < 0.35) ctx = 'confess';
       else if (a.hunger < 26 || a.warmth < 26 || a.energy < 20) ctx = Math.random() < 0.45 ? 'quarrel' : 'chat';
       else if (rel >= 3 && Math.random() < 0.3) ctx = 'encourage';
@@ -4232,10 +4901,10 @@ html[data-wide] .tTitle{font-size:48px}
         v.socialT = dur + 1;
       }
       const E = {
-        greet: '🙂', chat: '💬', encourage: '❤️', quarrel: '💢', reconcile: '🤝', confess: '💘', barter: '🤝'
+        greet: '🙂', chat: '💬', encourage: '❤️', quarrel: '💢', reconcile: '🤝', confess: '💘'
       }[ctx];
       for (const [v, o] of [[a, b], [b, a]]) {
-        v.emoji = ctx === 'quarrel' ? U.pick(['💢😤', '🗣️💢', '😤💬']) : ctx === 'barter' ? U.pick(['🤝🍖↔🪨', '🤝🐚↔🦴', '🤝🟫↔💧']) : EC.emojiFor(ctx === 'chat' || ctx === 'greet' ? 'social' : ctx);
+        v.emoji = ctx === 'quarrel' ? U.pick(['💢😤', '🗣️💢', '😤💬']) : EC.emojiFor(ctx === 'chat' || ctx === 'greet' ? 'social' : ctx);
         v.emojiT = U.rand(6, 9);
         const line = EC.voiceLine(ctx === 'confess' ? 'confess' : ctx, v) || '';
         if (line) v.line = line;
@@ -4263,8 +4932,6 @@ html[data-wide] .tTitle{font-size:48px}
         G.world.addFloat((a.x + b.x) / 2, Math.min(a.y, b.y) - 40, '🤝', '#f0d0a0');
       } else if (ctx === 'confess') {
         this.createFamily(a, b);
-      } else if (ctx === 'barter') {
-        this.doBarter(a, b);
       } else {
         a.emotionBoostUntil = G.simT + 22; b.emotionBoostUntil = G.simT + 22;
       }
@@ -4318,44 +4985,6 @@ html[data-wide] .tTitle{font-size:48px}
       for (const k in p) n += p[k];
       return n;
     }
-    canBarter(a, b) {
-      if (a.age === 'child' || b.age === 'child') return false;
-      if (!this.pouchTotal(a) || !this.pouchTotal(b)) return false;
-      if (a.task && ['sleep', 'fight', 'flee', 'hunt'].indexOf(a.task.type) >= 0) return false;
-      if (b.task && ['sleep', 'fight', 'flee', 'hunt'].indexOf(b.task.type) >= 0) return false;
-      return Math.random() < 0.4;
-    }
-
-    doBarter(a, b) {
-      const G = this.G, pa = this.pouchOf(a), pb = this.pouchOf(b);
-      const give = ['meat', 'wood', 'stone', 'hide', 'shell'].filter(k => pa[k] >= 1)[0];
-      const get = ['meat', 'wood', 'stone', 'hide', 'shell'].filter(k => pb[k] >= 1 && k !== give)[0];
-      if (!give || !get) return false;
-      pa[give] -= 1; pb[give] = (pb[give] || 0) + 1;
-      pb[get] -= 1; pa[get] = (pa[get] || 0) + 1;
-      a.bonds[b.id] = (a.bonds[b.id] || 0) + 1;
-      b.bonds[a.id] = (b.bonds[a.id] || 0) + 1;
-      a.emotionBoostUntil = G.simT + 20; b.emotionBoostUntil = G.simT + 20;
-      const A = EC.MAT[give] || { icon: '•' }, Bm = EC.MAT[get] || { icon: '•' };
-      const text = b.name + '과 ' + A.icon + ' ' + A.name + ' ↔ ' + Bm.icon + ' ' + Bm.name + '을(를) 서로 바꿨다. 둘 다 웃었다.';
-      for (const [v] of [[a], [b]]) {
-        v.moodLog.unshift({ emoji: '🤝' + A.icon + '↔' + Bm.icon, label: '나눔', text, day: G.day + '일차' });
-        if (v.moodLog.length > 6) v.moodLog.pop();
-      }
-      G.world.addFloat((a.x + b.x) / 2, Math.min(a.y, b.y) - 44, '🤝 ' + A.icon + '↔' + Bm.icon, '#f0d8a0');
-      G.barterCount = (G.barterCount || 0) + 1;
-      return true;
-    }
-
-    seekBarter(v, need) {
-      const pal = this.villagers.find(o => !o.dead && o !== v && o.age !== 'child' &&
-        this.pouchOf(o)[need] >= 1 && Math.hypot(o.x - v.x, o.y - v.y) < 420 &&
-        !(o.task && ['sleep', 'fight', 'flee', 'hunt'].indexOf(o.task.type) >= 0));
-      if (!pal) return false;
-      v.task = { type: 'barterMeet', other: pal.id, want: need, t: 0 };
-      return true;
-    }
-
     helpNeedy() {
       for (const v of this.villagers) {
         if (v.dead || v.age === 'child' || !v.pouch || !v.pouch.meat) continue;
@@ -4504,7 +5133,6 @@ html[data-wide] .tTitle{font-size:48px}
         l.bonds[teller.id] = (l.bonds[teller.id] || 0) + 1;
       }
       G.toast('🔥 밤 모닥불 앞에서 ' + teller.name + '이(가) 사냥 이야기를 풀어놓습니다.', 'info', 4200);
-      G.addMural('story', { who: teller.name });
     }
 
     /* ------------------------------------------------------------------- pet */
@@ -4707,6 +5335,55 @@ html[data-wide] .tTitle{font-size:48px}
     }
 
     /* ---------------------------------------------------------------- scouting */
+    /* a far node worth the walk: the outer woods, the flint seams, the berry
+       thickets beyond the near ground. Keeps hands busy without crowding the
+       two trees beside the fire. */
+    farForage(v) {
+      const G = this.G, w = G.world;
+      let best = null, bs = -1e9;
+      for (const n of w.nodes) {
+        if (n.depleted) continue;
+        const d = Math.hypot(n.x - v.x, n.y - v.y);
+        if (d < 300 || d > 1500) continue;
+        if (w.otherBank(v.x, v.y, n.x, n.y)) continue;
+        let occ = 0;
+        for (const o of this.villagers) {
+          if (o === v || o.dead || !o.task) continue;
+          if (o.task.type === 'gather' && o.task.node === n) occ++;
+        }
+        const s = (n.amount / Math.max(1, n.max)) * 7 - d / 420 - occ * 1.6;
+        if (s > bs) { bs = s; best = n; }
+      }
+      return best ? { type: 'gather', node: best, t: 0 } : null;
+    }
+
+    /* the same walk tryExplore takes, but as a task the work board can hand out */
+    makeExplore(v) {
+      const G = this.G, w = G.world;
+      if (!G.started || !G.core.lit || G.nightAmt() > 0.35) return null;
+      if (this.villagers.filter(o => !o.dead && o.task && o.task.type === 'explore').length >= 2) return null;
+      let tx = 0, ty = 0, ok = false;
+      const riverSpot = w.nearestWater(w.cx, w.cy) || { x: w.cx + 300, y: w.cy };
+      const targets = [
+        { x: w.cave.x - 140, y: w.cave.y + 120 }, { x: 2450, y: 720 },
+        { x: riverSpot.x, y: riverSpot.y }
+      ];
+      if (Math.random() < 0.55) {
+        const t = U.pick(targets);
+        tx = U.clamp(t.x + U.rand(-60, 60), 80, w.w - 80);
+        ty = U.clamp(t.y + U.rand(-60, 60), 80, w.h - 80);
+        ok = !w.inPond(tx, ty) && !w.otherBank(v.x, v.y, tx, ty);
+      }
+      for (let i = 0; i < 16 && !ok; i++) {
+        const a = Math.random() * Math.PI * 2, d = U.rand(480, 1100);
+        tx = U.clamp(w.cx + Math.cos(a) * d, 80, w.w - 80);
+        ty = U.clamp(w.cy + Math.sin(a) * d, 80, w.h - 80);
+        ok = !w.inPond(tx, ty) && !w.otherBank(v.x, v.y, tx, ty);
+      }
+      if (!ok) return null;
+      return { type: 'explore', tx, ty, t: 0 };
+    }
+
     tryExplore() {
       const G = this.G, w = G.world;
       if (!G.started || !G.core.lit || G.simT < 40 || G.nightAmt() > 0.35) return;
@@ -4988,6 +5665,26 @@ html[data-wide] .tTitle{font-size:48px}
           t.target = a;
           if (!a.huntedBy) a.huntedBy = [];
           if (a.huntedBy.indexOf(v.id) < 0) a.huntedBy.push(v.id);
+          // a bow hunter does not run the ring: he keeps his distance and shoots
+          if (v.hasBow) {
+            const bowDist = Math.hypot(v.x - a.x, v.y - a.y);
+            if (bowDist > 290) { this.moveTo(v, a.x, a.y, dt, 1.15); break; }
+            v.moving = false;
+            v.dir = a.x >= v.x ? 1 : -1;
+            t.shot = (t.shot || 0) - dt;
+            if (t.shot <= 0) {
+              t.shot = U.rand(1.05, 1.6);
+              const dmg = 7 + v.skills.hunt * 1.6 + (G.disc.obsidian ? 2 : 0) + G.fx.hunt * 8;
+              const arrow = w.shootArrow(v, a);
+              if (arrow) arrow.dmg = dmg;
+              v.xp.hunt += 2.2; this.checkLevel(v, 'hunt');
+              v.bowShots = (v.bowShots || 0) + 1;
+              G.experience('hunt', 1);
+              w.addFloat(v.x, v.y - 40, '🏹', '#f0e0b0');
+              v.phase += dt * 9;
+            }
+            break;
+          }
           // a chase that never closes is a day lost: give the beast up and go home
           t.chaseT = (t.chaseT || 0) + dt;
           if (t.chaseT > 45) {
@@ -5030,6 +5727,7 @@ html[data-wide] .tTitle{font-size:48px}
             a.hp -= dmg;
             a.hurtT = 0.25;
             v.xp.hunt += 2.4; this.checkLevel(v, 'hunt');
+            G.experience('hunt', 1);
             w.burst(a.x + U.rand(-6, 6), a.y - 6, 3, '#e0906a', 12, 22);
             w.addFloat(a.x, a.y - t2.r - 6, '-' + Math.round(dmg), '#ffd0a0');
             if (a.hp <= 0) {
@@ -5165,6 +5863,14 @@ html[data-wide] .tTitle{font-size:48px}
               v.moodLog.unshift({ emoji: '🗡️', label: '뿌듯함', text: '뼈와 힘줄로 창을 만들었다. 손에 쥐니 든든하다.', day: G.day + '일차' });
               if (v.moodLog.length > 6) v.moodLog.pop();
               G.toast('🗡️ ' + v.name + '이(가) 뼈창을 들었습니다.', 'info');
+            }
+            if (t.what === 'bow' && !v.hasBow && G.res.wood >= 2) {
+              G.res.wood -= 2;
+              if (G.res.sinew >= 1) G.res.sinew -= 1; else G.res.hide = Math.max(0, G.res.hide - 1);
+              v.hasBow = true;
+              v.moodLog.unshift({ emoji: '🏹', label: '뿌듯함', text: '나뭇가지를 휘어 시위를 걸었다. 멀리서도 맞힐 수 있을 것 같다.', day: G.day + '일차' });
+              if (v.moodLog.length > 6) v.moodLog.pop();
+              G.toast('🏹 ' + v.name + '이(가) 활을 만들었습니다. 이제 도망치는 짐승을 멀리서 맞힐 수 있습니다.', 'good', 4600);
             }
             v.task = null;
           }
@@ -5395,6 +6101,7 @@ html[data-wide] .tTitle{font-size:48px}
             v.x += (hut.x - v.x) * Math.min(1, dt * 2);
             v.y += (hut.y + 6 - v.y) * Math.min(1, dt * 2);
             if (Math.random() < dt * 0.3) { v.emoji = '💤'; v.emojiT = 3; }
+            if (this.hutComfort(hut) >= 3 && Math.random() < dt * 0.1) { v.emoji = '❤️'; v.emojiT = 2.6; }
           } else {
             // no home of their own: they doze by the fire, never where they stood
             const fx = w.cx + (v.gender === 'F' ? 1 : -1) * U.rand(20, 34), fy = w.cy + U.rand(44, 60);
@@ -5404,7 +6111,11 @@ html[data-wide] .tTitle{font-size:48px}
             v.phase += dt * 0.8;
             if (Math.random() < dt * 0.2) { v.emoji = '💤'; v.emojiT = 3; }
           }
-          if (G.nightAmt() < 0.35) { v.sleeping = false; v.task = null; v.thinkT = 0; this.speak(v, 'wake'); }
+          if (G.nightAmt() < 0.35) {
+            v.sleeping = false; v.task = null; v.thinkT = 0; this.speak(v, 'wake');
+            // a warm, furnished room is worth a word on the way out
+            if (hut && this.hutComfort(hut) >= 4 && Math.random() < 0.5) this.speak(v, 'cozy');
+          }
           break;
         }
         case 'rest':
@@ -5415,20 +6126,30 @@ html[data-wide] .tTitle{font-size:48px}
           t.spot = (t.spot || 0) - dt;
           if (t.spot <= 0 || t.tx === undefined) {
             t.spot = U.rand(3, 5.5);
-            const resters = this.villagers.filter(o => !o.dead && o.task && (o.task.type === 'rest' || o.task.type === 'nap'));
-            const idx = Math.max(0, resters.indexOf(v));
-            const ang = idx * 1.6 + 0.4 + U.rand(-0.4, 0.4);
-            const shelter = this.decorOf('shelter')[0];
-            const base = G.nightAmt() > 0.5 ? 30 : (shelter ? 0 : 64);
-            t.tx = (shelter && Math.random() < 0.4 ? shelter.x : w.cx) + Math.cos(ang) * U.rand(base, base + 22);
-            t.ty = (shelter && Math.random() < 0.4 ? shelter.y + 12 : w.cy + 16) + Math.sin(ang) * U.rand(18, 28);
+            // a finished stone chair by the fire is for sitting, not decoration
+            let chair = v.chairId ? this.decor.find(d => d.id === v.chairId && !d.destroyed) : null;
+            if (!chair && !t.doze) chair = this.freeChair(v, w.cx, w.cy);
+            if (chair && Math.hypot(chair.x - w.cx, chair.y - w.cy) < 180) {
+              if (v.chairId && v.chairId !== chair.id) this.releaseChair(v);
+              v.chairId = chair.id; chair.seatUser = v.id;
+              t.tx = chair.x; t.ty = chair.y - 2;
+            } else {
+              if (v.chairId) this.releaseChair(v);
+              const resters = this.villagers.filter(o => !o.dead && o.task && (o.task.type === 'rest' || o.task.type === 'nap'));
+              const idx = Math.max(0, resters.indexOf(v));
+              const ang = idx * 1.6 + 0.4 + U.rand(-0.4, 0.4);
+              const shelter = this.decorOf('shelter')[0];
+              const base = G.nightAmt() > 0.5 ? 30 : (shelter ? 0 : 64);
+              t.tx = (shelter && Math.random() < 0.4 ? shelter.x : w.cx) + Math.cos(ang) * U.rand(base, base + 22);
+              t.ty = (shelter && Math.random() < 0.4 ? shelter.y + 12 : w.cy + 16) + Math.sin(ang) * U.rand(18, 28);
+            }
           }
           if (Math.hypot(t.tx - v.x, t.ty - v.y) > 8) { this.moveTo(v, t.tx, t.ty, dt, 0.6); break; }
           v.moving = false;
           v.phase += dt * 1.5;
           const recovered = v.warmth > 76 && v.energy > 60 && v.hp > v.hpMax * 0.78;
-          if (!t.doze && (t.t > t.dur || (recovered && t.t > 4))) { v.sleeping = false; v.task = null; }
-          if (t.doze && G.nightAmt() < 0.4) { v.sleeping = false; v.task = null; }
+          if (!t.doze && (t.t > t.dur || (recovered && t.t > 4))) { v.sleeping = false; v.task = null; this.releaseChair(v); }
+          if (t.doze && G.nightAmt() < 0.4) { v.sleeping = false; v.task = null; this.releaseChair(v); }
           break;
         }
         case 'watch': {
@@ -5465,6 +6186,15 @@ html[data-wide] .tTitle{font-size:48px}
         case 'story': {
           const o = this.villagers.find(x => x.id === (t.other || 0) && !x.dead);
           t.t = (t.t || 0) + dt;
+          // by the night fire, a listener settles onto a free stone chair
+          if (!v.chairId && (t.type === 'listen' || t.type === 'story')) {
+            const c = this.freeChair(v, v.x, v.y);
+            if (c && Math.hypot(c.x - v.x, c.y - v.y) < 90) { v.chairId = c.id; c.seatUser = v.id; }
+          }
+          if (v.chairId) {
+            const c = this.decor.find(d => d.id === v.chairId && !d.destroyed);
+            if (c && Math.hypot(c.x - v.x, c.y - (v.y + 2)) > 8) { this.moveTo(v, c.x, c.y - 2, dt, 0.8); break; }
+          }
           v.moving = false;
           v.phase += dt * 2.2;
           if (!v.emojiT) {
@@ -5481,8 +6211,8 @@ html[data-wide] .tTitle{font-size:48px}
             w.burst(px + U.rand(-5, 5), py, 1, '#f0a0b0', 8, 14);
           }
           if (t.type === 'story') {
-            if (G.nightAmt() < 0.35) v.task = null;
-          } else if (t.t > (t.dur || 4)) { v.task = null; v.socialT = 0; }
+            if (G.nightAmt() < 0.35) { v.task = null; this.releaseChair(v); }
+          } else if (t.t > (t.dur || 4)) { v.task = null; v.socialT = 0; this.releaseChair(v); }
           break;
         }
         case 'mourn': {
@@ -5542,8 +6272,8 @@ html[data-wide] .tTitle{font-size:48px}
             if (w.nearRiver(v.x, v.y, 90)) G.discoverRiver(v);
             if (Math.hypot(v.x - w.cave.x, v.y - w.cave.y) < 360) G.meetCave(v);
             else {
-              const k = U.pick(['berry', 'oak', 'herb', 'flint']);
-              const amt = U.irand(2, 5);
+              const k = U.pick(['berry', 'oak', 'herb', 'flint', 'berry', 'oak']);
+              const amt = U.irand(3, 8);
               G.addRes(EC.NODE_TYPES[k].res, amt, true);
               w.addFloat(v.x, v.y - 30, '+' + amt, '#f0e0a8');
               w.burst(v.x, v.y - 4, 6, '#cfe6b0', 16, 22);
@@ -5611,7 +6341,7 @@ html[data-wide] .tTitle{font-size:48px}
             v.hobbyCount = (v.hobbyCount || 0) + 1;
             if (v.hobby === 'shell') { G.res.shell = (G.res.shell || 0) + 1; w.addFloat(v.x, v.y - 34, '🐚 +1', '#f0e0b0'); }
             if (v.hobby === 'fossil') { G.addRes('stone', 1, true); w.addFloat(v.x, v.y - 34, '🪨 +1', '#e0d8c0'); }
-            if (v.hobby === 'paint' && Math.random() < 0.4) G.addMural('paint', { who: v.name });
+
             if (v.hobby === 'flute' || v.hobby === 'song') {
               for (const o of this.villagers) {
                 if (o.dead || o === v) continue;
@@ -5625,37 +6355,6 @@ html[data-wide] .tTitle{font-size:48px}
             v.emotionBoostUntil = G.simT + 30; v.boostKind = 'happy';
           }
           if (t.here > (t.dur || 8)) v.task = null;
-          break;
-        }
-        case 'barterMeet': {
-          const o = this.villagers.find(x => x.id === t.other && !x.dead);
-          if (!o) { v.task = null; break; }
-          t.wait = (t.wait || 0) + dt;
-          if (t.wait > 10) { v.task = null; v.thinkT = 0; break; }
-          if (Math.hypot(o.x - v.x, o.y - v.y) > 30) { this.moveTo(v, o.x, o.y + 6, dt, 1); break; }
-          v.moving = false;
-          v.dir = o.x >= v.x ? 1 : -1;
-          v.phase += dt * 2.2;
-          const pv = this.pouchOf(v), po = this.pouchOf(o);
-          const want = t.want || 'wood';
-          t.t = (t.t || 0) + dt;
-          if (t.t > 0.8) {
-            t.t = 0;
-            if (po[want] >= 1) {
-              const give = Object.keys(pv).filter(k => pv[k] >= 1).sort((a, b) => pv[b] - pv[a])[0];
-              po[want] -= 1; pv[want] = (pv[want] || 0) + 1;
-              if (give) { pv[give] -= 1; po[give] = (po[give] || 0) + 1; }
-              v.bonds[o.id] = (v.bonds[o.id] || 0) + 1;
-              o.bonds[v.id] = (o.bonds[v.id] || 0) + 1;
-              v.emoji = U.pick(['🪵↔🪨', '🤝🪨↔🪵', '🤝🍖↔🪨']); v.emojiT = 6;
-              o.emoji = v.emoji; o.emojiT = 6;
-              v.moodLog.unshift({ emoji: '🤝', label: '나눔', text: o.name + '과 ' + (EC.MAT[want] ? EC.MAT[want].name : '물건') + '을(를) 서로 바꿨다. 필요한 걸 얻었다.', day: this.G.day + '일차' });
-              if (v.moodLog.length > 6) v.moodLog.pop();
-              this.G.world.addFloat((v.x + o.x) / 2, Math.min(v.y, o.y) - 42, '🤝 ' + (EC.MAT[want] ? EC.MAT[want].icon : ''), '#f0d8a0');
-              this.G.barterCount = (this.G.barterCount || 0) + 1;
-            }
-            v.task = null;
-          }
           break;
         }
         case 'helpFood': {
@@ -6159,7 +6858,7 @@ html[data-wide] .tTitle{font-size:48px}
           skills: v.skills, xp: v.xp, x: Math.round(v.x), y: Math.round(v.y),
           trait: v.trait, trait2: v.trait2, emotion: v.emotion, thought: v.thought,
           moodLog: (v.moodLog || []).slice(0, 3), line: v.line, work: v.workKey || null,
-          coat: v.coat, coatStyle: v.coatStyle, hasSpear: v.hasSpear,
+          coat: v.coat, coatStyle: v.coatStyle, hasSpear: v.hasSpear, hasBow: !!v.hasBow,
           familyId: v.familyId, pairId: v.pairId, nickname: v.nickname, deeds: v.deeds || [],
           bonds: v.bonds, grudge: v.grudge, respect: v.respect, seed: v.seed,
           hobby: v.hobby, hobbyCount: v.hobbyCount || 0, pouch: v.pouch || null, campId: v.campId || 0,
@@ -6168,7 +6867,8 @@ html[data-wide] .tTitle{font-size:48px}
         })),
         decor: this.decor.filter(d => !d.destroyed).map(d => ({
           type: d.type, x: d.x, y: d.y, built: d.built, progress: d.progress, style: d.style,
-          familyId: d.familyId, crop: d.crop, planted: d.planted, water: d.water, name: d.name, id: d.id
+          familyId: d.familyId, crop: d.crop, planted: d.planted, water: d.water, name: d.name, id: d.id,
+          furn: d.furn || null
         })),
         families: this.families.map(f => ({ id: f.id, members: f.members, hutId: f.hutId, name: f.name, campId: f.campId || 0 })),
         graves: this.graves.slice(-40),
@@ -6207,6 +6907,7 @@ html[data-wide] .tTitle{font-size:48px}
         v.favorite = sv.favorite || null;
         v.coatStyle = sv.coatStyle || 0;
         v.hasSpear = !!sv.hasSpear;
+        v.hasBow = !!sv.hasBow;
         v.nickname = sv.nickname || '';
         v.deeds = sv.deeds || [];
         v.bonds = sv.bonds || {};
@@ -6245,7 +6946,7 @@ html[data-wide] .tTitle{font-size:48px}
       for (const b of (d.decor || [])) {
         const dd = this.addDecor(b.type, b.x, b.y, {
           instant: b.built !== false, familyId: b.familyId || 0, style: b.style,
-          crop: b.crop, planted: b.planted, name: b.name
+          crop: b.crop, planted: b.planted, name: b.name, furn: b.furn || null
         });
         dd.progress = b.progress || (b.built ? 1 : 0);
         dd.built = !!b.built;
@@ -6481,6 +7182,7 @@ html[data-wide] .tTitle{font-size:48px}
       for (const n of G.world.nodes) if (inView(n.x, n.y, 50)) items.push(n);
       for (const d of G.colony.decor) if (!d.destroyed && inView(d.x, d.y, 110)) items.push(d);
       for (const a of G.world.animals) if (inView(a.x, a.y, 60)) items.push(a);
+      for (const ar of (G.world.arrows || [])) if (inView(ar.x, ar.y, 30)) items.push(ar);
       for (const e of G.world.enemies) if (e.hp > 0 && inView(e.x, e.y, 40)) items.push(e);
       for (const v of G.colony.villagers) if (!v.dead && inView(v.x, v.y, 40)) items.push(v);
       for (const c of G.colony.caveFolk) if (inView(c.x, c.y, 40)) items.push({ kind: 'caveFolk', x: c.x, y: c.y, folk: c });
@@ -6496,6 +7198,7 @@ html[data-wide] .tTitle{font-size:48px}
         else if (it.kind === 'pet') this.drawPet(ctx, G, it.pet, z);
         else if (it.kind === 'boarComp') this.drawBoarComp(ctx, G, it.b);
         else if (it.kind === 'animal') this.drawAnimal(ctx, G, it);
+        else if (it.kind === 'arrow') this.drawArrow(ctx, G, it);
         else if (it.kind === 'enemy') this.drawEnemy(ctx, G, it);
         else if (it.kind === 'caveFolk') this.drawCaveFolk(ctx, G, it.folk);
         else this.drawNode(ctx, G, it);
@@ -6925,7 +7628,15 @@ html[data-wide] .tTitle{font-size:48px}
 
       if (n.depleted) {
         if (n.type === 'oak' || n.type === 'pine') {
-          ctx.drawImage(this.atlas.deadTree, n.x - 26, n.y - 62, 52, 66);
+          // only a stump is left where the tree stood; a green shoot will come
+          ctx.fillStyle = '#4a3320';
+          ctx.beginPath(); ctx.ellipse(n.x, n.y - 1, 10, 4.6, 0, 0, TAU); ctx.fill();
+          ctx.fillStyle = '#6b4a2c';
+          ctx.beginPath(); ctx.ellipse(n.x, n.y - 5, 8.4, 4, 0, 0, TAU); ctx.fill();
+          ctx.fillStyle = '#a8865a';
+          ctx.beginPath(); ctx.ellipse(n.x, n.y - 7.4, 6.2, 2.6, 0, 0, TAU); ctx.fill();
+          ctx.fillStyle = '#7c9a4a';
+          ctx.beginPath(); ctx.ellipse(n.x + 6, n.y - 9, 2.6, 1.3, -0.5, 0, TAU); ctx.fill();
         } else {
           ctx.globalAlpha = 0.5;
           ctx.drawImage(this.atlas.pebble, n.x - 14, n.y - 10, 28, 22);
@@ -6934,8 +7645,10 @@ html[data-wide] .tTitle{font-size:48px}
         return;
       }
       const snow = G.season === 3;
+      const growth = U.clamp(n.amount / Math.max(1, n.max), 0, 1);
+      const sc = 0.34 + growth * 0.66;   // a sapling grows into a full tree
       if (n.type === 'oak') {
-        const h = 1 + (n.amount / Math.max(1, n.max)) * 0.12;
+        const h = (1 + growth * 0.12) * sc;
         ctx.save();
         ctx.translate(n.x + sway * 0.6, n.y);
         ctx.drawImage(this.atlas.oak, -60 * h, -156 * h, 120 * h, 158 * h);
@@ -6949,12 +7662,12 @@ html[data-wide] .tTitle{font-size:48px}
       } else if (n.type === 'pine') {
         ctx.save();
         ctx.translate(n.x + sway * 0.4, n.y);
-        ctx.drawImage(this.atlas.pine, -52, -168, 104, 172);
+        ctx.drawImage(this.atlas.pine, -52 * sc, -168 * sc, 104 * sc, 172 * sc);
         if (snow) {
           ctx.globalCompositeOperation = 'source-atop';
           ctx.fillStyle = 'rgba(240,246,255,0.5)';
           for (let i = 0; i < 3; i++) {
-            ctx.beginPath(); ctx.ellipse(-8 + i * 9, -140 + i * 22, 26 - i * 5, 6, 0, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.ellipse((-8 + i * 9) * sc, (-140 + i * 22) * sc, (26 - i * 5) * sc, 6 * sc, 0, 0, TAU); ctx.fill();
           }
           ctx.globalCompositeOperation = 'source-over';
         }
@@ -7046,6 +7759,7 @@ html[data-wide] .tTitle{font-size:48px}
         case 'boneArch': this.drawBoneArch(ctx, G, d, t); break;
         case 'monument': this.drawMonument(ctx, G, d, t); break;
         case 'workshop': this.drawWorkshop(ctx, G, d, t); break;
+        case 'fireCanopy': this.drawFireCanopy(ctx, G, d, t); break;
       }
       if (G.selectedDecor === d) {
         ctx.strokeStyle = 'rgba(255,232,184,0.85)';
@@ -7432,6 +8146,23 @@ html[data-wide] .tTitle{font-size:48px}
         ctx.beginPath(); ctx.moveTo(x, y - h * 0.6); ctx.lineTo(x, y - h * 0.76); ctx.stroke();
         ctx.fillStyle = '#c9a86a';
         ctx.beginPath(); ctx.ellipse(x + 2, y - h * 0.78, 4, 9, 0.5, 0, TAU); ctx.fill();
+      }
+      // a well-kept room shows from outside: warm light in the doorway, a thin
+      // smoke from the roof hole
+      const cozy = G.colony.hutComfort ? G.colony.hutComfort(d) : 0;
+      if (cozy >= 3) {
+        const gl = ctx.createRadialGradient(x, y + h * 0.16, 1, x, y + h * 0.16, 30);
+        gl.addColorStop(0, 'rgba(255,190,110,' + (0.16 + Math.min(0.16, cozy * 0.012)).toFixed(3) + ')');
+        gl.addColorStop(1, 'rgba(255,190,110,0)');
+        ctx.fillStyle = gl;
+        ctx.beginPath(); ctx.arc(x, y + h * 0.16, 30, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(210,205,190,0.16)';
+        for (let i = 0; i < 2; i++) {
+          const ph = (t * 0.25 + i * 0.5) % 1;
+          ctx.beginPath();
+          ctx.arc(x + Math.sin(t + i) * 3, y - h * 0.62 - ph * 22, 3 + ph * 4, 0, TAU);
+          ctx.fill();
+        }
       }
       // family warmth: 💤 over the hut while the family sleeps inside
       const fam = G.colony.families.find(f => f.id === d.familyId);
@@ -8666,6 +9397,50 @@ html[data-wide] .tTitle{font-size:48px}
     }
 
     /* ------------------------------------------------------------------ animals */
+    drawFireCanopy(ctx, G, d, t) {
+      const x = d.x, y = d.y, w = d.w, h = d.h;
+      const hidePat = this.pattern('hide');
+      // four forked sticks
+      ctx.strokeStyle = '#4a3320'; ctx.lineWidth = 2.8; ctx.lineCap = 'round';
+      for (const s of [-1, 1]) {
+        ctx.beginPath(); ctx.moveTo(x + s * w * 0.42, y + h * 0.36); ctx.lineTo(x + s * w * 0.34, y - h * 0.56); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x + s * w * 0.2, y + h * 0.3); ctx.lineTo(x + s * w * 0.24, y - h * 0.5); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.moveTo(x - w * 0.46, y - h * 0.5); ctx.lineTo(x + w * 0.46, y - h * 0.5); ctx.stroke();
+      ctx.lineCap = 'butt';
+      // a hide sheet draped over the crossbar
+      ctx.fillStyle = hidePat || '#9a7248';
+      ctx.beginPath();
+      ctx.moveTo(x - w * 0.52, y - h * 0.44);
+      ctx.quadraticCurveTo(x - w * 0.2, y - h * 0.98, x, y - h * 0.86);
+      ctx.quadraticCurveTo(x + w * 0.22, y - h * 0.98, x + w * 0.52, y - h * 0.44);
+      ctx.quadraticCurveTo(x, y - h * 0.6, x - w * 0.52, y - h * 0.44);
+      ctx.closePath();
+      ctx.globalAlpha = 0.94; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = 'rgba(70,48,28,0.5)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(x - w * 0.4, y - h * 0.5); ctx.quadraticCurveTo(x, y - h * 0.66, x + w * 0.4, y - h * 0.5); ctx.stroke();
+      // rain running off the edge in thin drops
+      if (G.weather.rain > 0.3) {
+        ctx.strokeStyle = 'rgba(160,200,220,0.4)'; ctx.lineWidth = 1;
+        for (let i = 0; i < 4; i++) {
+          const px = x - w * 0.44 + i * (w * 0.29);
+          const ph = (t * 1.6 + i * 0.4) % 1;
+          ctx.beginPath(); ctx.moveTo(px, y - h * 0.44 + ph * 4); ctx.lineTo(px, y - h * 0.44 + ph * 4 + 5); ctx.stroke();
+        }
+      }
+    }
+
+    drawArrow(ctx, G, ar) {
+      const bx = ar.x - Math.cos(ar.aim) * 10, by = ar.y - Math.sin(ar.aim) * 10;
+      ctx.strokeStyle = '#e8dcc0'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ar.x, ar.y); ctx.stroke();
+      ctx.lineCap = 'butt';
+      ctx.fillStyle = '#8d8d7c';
+      ctx.beginPath(); ctx.arc(ar.x, ar.y, 1.9, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(198,110,86,0.9)';
+      ctx.beginPath(); ctx.arc(bx, by, 1.4, 0, TAU); ctx.fill();
+    }
+
     drawAnimal(ctx, G, a) {
       const t = EC.ANIMAL_TYPES[a.type];
       const t2 = G.animT;
@@ -9243,7 +10018,7 @@ html[data-wide] .tTitle{font-size:48px}
     mourn: '돌무덤을 지키는 중', farewell: '마지막 곁을 지키는 중', fight: '싸우는 중',
     flee: '도망치는 중', explore: '너머를 살피는 중', play: '뛰노는 중', huddle: '불씨를 지키는 중',
     forageHome: '불 피울 나뭇가지를 줍는 중', join: '합류하는 중', idle: '둘러보는 중',
-    hobby: '여유를 즐기는 중', barterMeet: '동료와 물물교환하는 중', helpFood: '고기를 나눠 주는 중',
+    hobby: '여유를 즐기는 중', helpFood: '고기를 나눠 주는 중',
     meet: '약속한 자리에서 만나는 중', visit: '이웃 움막에 마실 간 중', graveVisit: '돌무덤을 찾아가 추모하는 중'
   };
 
@@ -9268,6 +10043,197 @@ html[data-wide] .tTitle{font-size:48px}
     { id: 'water', icon: '💧', label: '물', keys: ['water', 'pottery'] },
     { id: 'obsidian', icon: '⬛', label: '흑요석', keys: ['obsidian'] }
   ];
+
+  /* ------------------------------------------------------------------ home art
+     The inside of a hut, drawn as a small cut-away room. Every piece of
+     furniture has its own little drawing, so swapping a straw mat for a bear
+     rug really changes the room the family sleeps in. */
+  const HM_W = 340, HM_H = 196;
+
+  function furnArt(slot, key) {
+    const flame = (x, y, s, c1, c2) => `
+      <path d="M${x} ${y} c${-4 * s} ${-5 * s} ${-3 * s} ${-9 * s} 0 ${-13 * s} c${4 * s} ${4 * s} ${5 * s} ${8 * s} 0 ${13 * s} z" fill="${c1 || '#e89040'}"/>
+      <path d="M${x} ${y - 2} c${-2 * s} ${-3 * s} ${-1 * s} ${-5 * s} 0 ${-7 * s} c${2 * s} ${2 * s} ${3 * s} ${4 * s} 0 ${7 * s} z" fill="${c2 || '#ffd88a'}"/>`;
+    switch (slot + ':' + key) {
+      case 'bed:leaf': return `
+        <ellipse cx="64" cy="160" rx="44" ry="7" fill="#15100b" opacity=".55"/>
+        <path d="M22 154 q5 -15 21 -15 h38 q13 0 17 13 l2 5 q-40 8 -78 0 z" fill="#6d8a45"/>
+        <path d="M28 150 q34 -9 66 0" stroke="#89a85a" stroke-width="1.2" fill="none"/>
+        <path d="M34 144 l-4 -8 M48 141 l-2 -8 M92 144 l4 -8" stroke="#89a85a" stroke-width="1.3" stroke-linecap="round"/>
+        <ellipse cx="40" cy="148" rx="10" ry="4.6" fill="#c8b080"/>`;
+      case 'bed:deer': return `
+        <ellipse cx="64" cy="160" rx="44" ry="7" fill="#15100b" opacity=".55"/>
+        <rect x="22" y="139" width="84" height="19" rx="7" fill="#8a5a34"/>
+        <rect x="22" y="139" width="84" height="19" rx="7" fill="none" stroke="#d8b07a" stroke-width="1" stroke-dasharray="2 3"/>
+        <path d="M26 145 h76" stroke="#6b4326" stroke-width="1" opacity=".7"/>
+        <ellipse cx="40" cy="144" rx="11" ry="5" fill="#e8dcc0"/>
+        <path d="M22 152 l-5 6 M106 152 l5 6" stroke="#6b4326" stroke-width="1.4" stroke-linecap="round"/>`;
+      case 'bed:fur': return `
+        <ellipse cx="64" cy="162" rx="46" ry="8" fill="#15100b" opacity=".6"/>
+        <rect x="18" y="134" width="92" height="26" rx="10" fill="#5a3b24"/>
+        ${Array.from({ length: 11 }, (_, i) => `<path d="M${22 + i * 8} 134 l3 -5 l3 5" fill="#6e4a2c"/>`).join('')}
+        ${Array.from({ length: 11 }, (_, i) => `<path d="M${22 + i * 8} 160 l3 5 l3 -5" fill="#4a301c"/>`).join('')}
+        <path d="M24 146 h80" stroke="#3f2a18" stroke-width="1" opacity=".6"/>
+        <ellipse cx="40" cy="143" rx="12" ry="5.4" fill="#e8dcc0"/>
+        <circle cx="98" cy="147" r="1.4" fill="#e8dcc0"/><circle cx="92" cy="152" r="1.2" fill="#e8dcc0"/>`;
+      case 'hearth:stones': return `
+        <ellipse cx="170" cy="164" rx="34" ry="8" fill="#15100b" opacity=".55"/>
+        ${[[146, 160], [158, 166], [172, 168], [186, 165], [196, 159], [140, 153], [200, 152]].map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="7" ry="4.4" fill="${i % 2 ? '#6a685c' : '#565448'}"/>`).join('')}
+        <path d="M152 156 l16 -6 M186 154 l12 5" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>
+        ${flame(170, 154, 1.15)}`;
+      case 'hearth:clay': return `
+        <ellipse cx="170" cy="164" rx="32" ry="7" fill="#15100b" opacity=".55"/>
+        <path d="M142 158 q-2 -36 28 -36 q30 0 28 36 z" fill="#a06a42"/>
+        <path d="M142 158 q-2 -36 28 -36 q30 0 28 36" fill="none" stroke="#7a4d2e" stroke-width="1.4"/>
+        <ellipse cx="170" cy="123" rx="12" ry="3.6" fill="#8a5734"/>
+        <path d="M158 158 q0 -18 12 -18 q12 0 12 18 z" fill="#2a1a10"/>
+        ${flame(170, 156, 0.85)}
+        <path d="M176 114 q10 -10 2 -20 q-8 -8 2 -16" stroke="#c8bfae" stroke-width="1.6" fill="none" opacity=".4"/>`;
+      case 'hearth:bone': return `
+        <ellipse cx="170" cy="166" rx="38" ry="8" fill="#15100b" opacity=".6"/>
+        ${[[142, 160], [156, 167], [172, 169], [188, 166], [200, 159]].map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="7.5" ry="4.6" fill="${i % 2 ? '#6a685c' : '#54524a'}"/>`).join('')}
+        <path d="M146 158 q-10 -20 2 -30 M194 158 q10 -20 -2 -30" stroke="#e8dcc0" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="M138 152 q-6 -6 -3 -12 M202 152 q6 -6 3 -12" stroke="#e8dcc0" stroke-width="2" fill="none" stroke-linecap="round"/>
+        ${flame(170, 158, 1.5, '#f0a04a', '#fff0c0')}
+        <circle cx="182" cy="150" r="1.6" fill="#ffd88a"/><circle cx="158" cy="146" r="1.3" fill="#ffd88a"/>`;
+      case 'rug:straw': return `
+        <ellipse cx="170" cy="178" rx="78" ry="13" fill="#8a7a3e" opacity=".55"/>
+        ${Array.from({ length: 9 }, (_, i) => `<path d="M${100 + i * 17} 170 q4 8 0 16" stroke="#c8b070" stroke-width="1" opacity=".6" fill="none"/>`).join('')}
+        <ellipse cx="170" cy="178" rx="78" ry="13" fill="none" stroke="#a8934e" stroke-width="1" opacity=".5"/>`;
+      case 'rug:wolf': return `
+        <path d="M96 178 q-4 -14 12 -16 q22 -3 50 -1 q30 2 34 12 q2 8 -12 10 q-40 5 -72 1 q-10 -1 -12 -6 z" fill="#6b6b66"/>
+        <path d="M96 176 q30 6 96 0 q-10 8 -46 8 q-36 0 -50 -8 z" fill="#a9a9a0"/>
+        <ellipse cx="104" cy="168" rx="10" ry="7" fill="#77776f"/>
+        <path d="M96 162 l-2 -7 l6 4 M112 162 l3 -7 l3 6" fill="#5c5c56"/>
+        <circle cx="101" cy="167" r="1.3" fill="#c25a3c"/>
+        <path d="M188 176 q12 2 14 -6 q1 -4 -4 -5" stroke="#5c5c56" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+      case 'rug:bear': return `
+        <path d="M92 180 q-6 -18 16 -21 q30 -4 56 -1 q34 3 38 14 q3 9 -14 11 q-44 6 -80 2 q-14 -1 -16 -5 z" fill="#6b4a2e"/>
+        <ellipse cx="108" cy="166" rx="13" ry="9" fill="#7a5636"/>
+        <circle cx="99" cy="157" r="4" fill="#7a5636"/><circle cx="117" cy="157" r="4" fill="#7a5636"/>
+        <circle cx="104" cy="165" r="1.4" fill="#2a1a10"/><circle cx="113" cy="165" r="1.4" fill="#2a1a10"/>
+        <ellipse cx="108" cy="169" rx="3" ry="2" fill="#3f2a18"/>
+        <path d="M92 178 q30 5 96 -1" stroke="#d8c0a0" stroke-width="1" stroke-dasharray="2 3" opacity=".5" fill="none"/>`;
+      case 'store:basket': return `
+        <ellipse cx="272" cy="170" rx="24" ry="6" fill="#15100b" opacity=".5"/>
+        <path d="M252 142 h40 l-4 26 h-32 z" fill="#a8865a"/>
+        <path d="M252 142 h40 l-1 5 h-38 z" fill="#c8a46a"/>
+        ${[0, 1, 2, 3].map(i => `<path d="M${254 + i * 2} ${150 + i * 5} h${36 - i * 4}" stroke="#7a5c36" stroke-width="1" opacity=".7"/>`).join('')}
+        <path d="M256 142 q16 -12 32 0" stroke="#7a5c36" stroke-width="1.6" fill="none"/>
+        <circle cx="266" cy="139" r="3" fill="#b8462e"/><circle cx="276" cy="137" r="3" fill="#8a3a6a"/><circle cx="284" cy="140" r="2.6" fill="#b8462e"/>`;
+      case 'store:jars': return `
+        <ellipse cx="272" cy="172" rx="26" ry="6" fill="#15100b" opacity=".5"/>
+        <path d="M250 172 q-6 -22 8 -26 h12 q14 4 8 26 z" fill="#b07040"/>
+        <ellipse cx="264" cy="146" rx="7" ry="3" fill="#8a4f26"/>
+        <path d="M282 172 q-4 -16 6 -19 h8 q10 3 6 19 z" fill="#c07c48"/>
+        <ellipse cx="290" cy="153" rx="5" ry="2.4" fill="#8a4f26"/>
+        ${Array.from({ length: 7 }, (_, i) => `<circle cx="${258 + i * 2.4}" cy="166" r="0.9" fill="#e8d6b0" opacity=".7"/>`).join('')}
+        <path d="M256 158 q6 -2 8 0" stroke="#7a4520" stroke-width="1" fill="none"/>`;
+      case 'store:rack': return `
+        <ellipse cx="272" cy="172" rx="24" ry="5" fill="#15100b" opacity=".45"/>
+        <path d="M256 170 V136 M288 170 V136 M252 136 h40" stroke="#5a432c" stroke-width="2.6" stroke-linecap="round"/>
+        ${[0, 1, 2].map(i => `<path d="M${262 + i * 10} 137 v6" stroke="#c8b090" stroke-width="1"/><path d="M${259 + i * 10} 143 h6 l-1.5 13 h-3 z" fill="${i % 2 ? '#a8503c' : '#b85c42'}"/>`).join('')}
+        <path d="M256 152 q-4 4 0 8 q4 -4 0 -8 z" fill="#e8dcc0"/>`;
+      case 'wall:bare': return `
+        <path d="M150 48 q10 6 4 14 M188 54 q-8 5 -2 11" stroke="#3a2a1c" stroke-width="1.4" fill="none" opacity=".7"/>
+        <ellipse cx="168" cy="60" rx="14" ry="7" fill="#3f2d1e" opacity=".35"/>`;
+      case 'wall:lamp': return `
+        <path d="M170 20 v22" stroke="#5a432c" stroke-width="2"/>
+        <circle cx="170" cy="50" r="26" fill="url(#hmGlow)" opacity=".8"/>
+        <path d="M160 44 h20 l-3 7 q-7 4 -14 0 z" fill="#a8865a"/>
+        <path d="M170 44 q-4 -8 0 -12 q4 5 0 12 z" fill="#ffd88a"/>
+        <path d="M170 40 q-2 -4 0 -6 q2 3 0 6 z" fill="#fff0c0"/>`;
+      case 'wall:antler': return `
+        <circle cx="170" cy="58" r="7" fill="#e8dcc0"/>
+        <circle cx="167" cy="57" r="1.2" fill="#3a2a1c"/><circle cx="173" cy="57" r="1.2" fill="#3a2a1c"/>
+        <path d="M165 63 q5 3 10 0" stroke="#a89a80" stroke-width="1" fill="none"/>
+        <path d="M164 53 q-10 -8 -10 -18 M154 35 q-7 -2 -10 -8 M152 40 q-8 2 -12 -2" stroke="#d8c8a8" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <path d="M176 53 q10 -8 10 -18 M186 35 q7 -2 10 -8 M188 40 q8 2 12 -2" stroke="#d8c8a8" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+      case 'wall:ivory': return `
+        <path d="M162 48 q8 -10 16 0 q4 8 -2 12 h-12 q-6 -4 -2 -12 z" fill="#e8dcc0"/>
+        <circle cx="166" cy="51" r="1.4" fill="#3a2a1c"/><circle cx="174" cy="51" r="1.4" fill="#3a2a1c"/>
+        <path d="M162 58 q-14 4 -18 18 q10 -4 16 -2 M178 58 q14 4 18 18 q-10 -4 -16 -2" stroke="#f4ecd8" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M150 72 q10 2 14 -4 M190 72 q-10 2 -14 -4" stroke="#d8c8a8" stroke-width="1.2" fill="none"/>
+        <circle cx="170" cy="44" r="18" fill="none" stroke="rgba(232,163,74,.35)" stroke-width="1"/>`;
+      case 'wall:mural': return `
+        <circle cx="170" cy="52" r="15" fill="none" stroke="#c9803f" stroke-width="1.4" opacity=".7"/>
+        <path d="M160 56 q10 -8 20 0" stroke="#c9803f" stroke-width="1.4" fill="none" opacity=".8"/>
+        ${[[152, 42], [188, 46], [156, 68], [184, 66]].map(([x, y]) => `<g fill="#c9803f" opacity=".75"><circle cx="${x}" cy="${y}" r="2.6"/><path d="M${x - 2} ${y} l-2 -3 M${x} ${y - 2} l0 -4 M${x + 2} ${y} l2 -3" stroke="#c9803f" stroke-width="1.1"/></g>`).join('')}
+        <path d="M146 72 l4 -6 l2 4 l5 -2 l1 5" stroke="#8a4f26" stroke-width="1.4" fill="none"/>`;
+      case 'family:none': return `
+        <circle cx="272" cy="64" r="11" fill="none" stroke="rgba(240,220,180,.18)" stroke-width="1.2" stroke-dasharray="3 4"/>
+        <text x="272" y="68" font-size="10" fill="rgba(240,220,180,.28)" text-anchor="middle">·</text>`;
+      case 'family:cradle': return `
+        <path d="M254 62 h36 q-2 18 -18 18 q-16 0 -18 -18 z" fill="#8a5a34"/>
+        <path d="M252 62 h40" stroke="#c8a46a" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M256 80 q16 6 32 0" stroke="#5a3b24" stroke-width="2" fill="none"/>
+        <path d="M260 64 q12 8 24 0 q-2 10 -12 10 q-10 0 -12 -10 z" fill="#d8c0a0"/>
+        <circle cx="272" cy="56" r="4.4" fill="#f2caa2"/>
+        <path d="M268 54 q4 -4 8 0" stroke="#33200f" stroke-width="2" fill="none"/>`;
+      case 'family:shelf': return `
+        <path d="M250 70 h44 M252 70 v8 M292 70 v8" stroke="#6b4a2c" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M270 52 q-4 -10 2 -18 q2 8 4 18 z" fill="#c9a86a"/>
+        <path d="M258 70 q-6 -6 0 -12 q6 6 0 12 z" fill="#e8dcc0"/>
+        <path d="M284 62 q-10 0 -10 8 q10 0 10 -8 z" fill="#b07040"/>
+        <path d="M262 62 q10 4 20 0" stroke="#3a2a1c" stroke-width="1.2" fill="none"/>`;
+      case 'family:star': return `
+        <circle cx="272" cy="64" r="24" fill="rgba(150,230,255,.12)"/>
+        <path d="M258 76 h28 l-3 -8 h-22 z" fill="#6a685c"/>
+        <path d="M272 38 l3.4 8.6 l9 1 l-7 6 l2.2 9 l-7.6 -4.8 l-7.6 4.8 l2.2 -9 l-7 -6 l9 -1 z" fill="#bfe8ff"/>
+        <path d="M264 60 l-4 -4 M280 60 l4 -4" stroke="#9fd0e8" stroke-width="1.4" opacity=".7"/>`;
+      default: return '';
+    }
+  }
+
+  function hutScene(hut, G) {
+    const C = G.colony;
+    const f = C.hutFurn(hut) || C.defaultFurn();
+    const folk = C.hutResidents(hut);
+    const sleeping = folk.filter(v => v.task && (v.task.type === 'sleep' || v.task.type === 'nap' || v.sleeping)).slice(0, 3);
+    const awake = folk.filter(v => sleeping.indexOf(v) < 0).slice(0, 3);
+    const skin = (v) => (EC.SKINS[(v.look && v.look.skin) || 0] || '#e0b184');
+    const hair = (v) => (EC.HAIR_COLORS[(v.look && v.look.hairColor) || 0] || '#33200f');
+    const person = (v, x, y, s) => `<g opacity=".95">
+      <circle cx="${x}" cy="${y - 12 * s}" r="${3.6 * s}" fill="${skin(v)}"/>
+      <path d="M${x - 3.6 * s} ${y - 12 * s} q${3.6 * s} ${-3.4 * s} ${7.2 * s} 0" stroke="${hair(v)}" stroke-width="${2 * s}" fill="none"/>
+      <path d="M${x} ${y - 8 * s} q${-4 * s} ${4 * s} ${-3 * s} ${9 * s} l${6 * s} 0 q${1 * s} ${-5 * s} ${-3 * s} ${-9 * s} z" fill="${v.gender === 'F' ? '#8a4c42' : '#6b5233'}"/>
+    </g>`;
+    const sleeper = (v, x, y) => `<g>
+      <rect x="${x - 10}" y="${y - 3}" width="20" height="6" rx="3" fill="${v.gender === 'F' ? '#8a4c42' : '#6b5233'}"/>
+      <circle cx="${x + 11}" cy="${y}" r="3.2" fill="${skin(v)}"/>
+      <path d="M${x - 6} ${y - 3} h12" stroke="#d8c0a0" stroke-width="2" stroke-linecap="round"/>
+      <text x="${x + 15}" y="${y - 6}" font-size="7" fill="rgba(240,230,210,.8)">💤</text>
+    </g>`;
+    return `<svg viewBox="0 0 ${HM_W} ${HM_H}" role="img" aria-label="움막 안">
+      <defs>
+        <linearGradient id="hmW" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#4a382a"/><stop offset="1" stop-color="#2c2016"/>
+        </linearGradient>
+        <linearGradient id="hmF" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#33261a"/><stop offset="1" stop-color="#1b130d"/>
+        </linearGradient>
+        <radialGradient id="hmGlow" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="rgba(255,170,80,.55)"/><stop offset="1" stop-color="rgba(255,170,80,0)"/>
+        </radialGradient>
+      </defs>
+      <rect x="6" y="8" width="328" height="180" rx="14" fill="url(#hmW)"/>
+      <rect x="6" y="126" width="328" height="62" fill="url(#hmF)"/>
+      <path d="M6 126 H334" stroke="rgba(240,220,180,.14)" stroke-width="1"/>
+      ${Array.from({ length: 9 }, (_, i) => `<path d="M${20 + i * 38} 20 q6 50 0 100" stroke="rgba(20,14,9,.35)" stroke-width="2" fill="none"/>`).join('')}
+      <path d="M14 16 H326" stroke="rgba(20,14,9,.45)" stroke-width="5"/>
+      <ellipse cx="170" cy="150" rx="132" ry="54" fill="url(#hmGlow)"/>
+      <ellipse cx="170" cy="188" rx="150" ry="9" fill="#120c08" opacity=".5"/>
+      ${furnArt('rug', f.rug)}
+      ${furnArt('bed', f.bed)}
+      ${furnArt('store', f.store)}
+      ${furnArt('hearth', f.hearth)}
+      ${furnArt('wall', f.wall)}
+      ${furnArt('family', f.family)}
+      ${sleeping.map((v, i) => sleeper(v, 132 + i * 34, 182)).join('')}
+      ${awake.map((v, i) => person(v, 198 + i * 20, 172, 1)).join('')}
+      <path d="M6 8 q164 -6 328 0" stroke="rgba(232,163,74,.18)" stroke-width="1" fill="none"/>
+    </svg>`;
+  }
 
   class UI {
     constructor(G) {
@@ -9299,7 +10265,6 @@ html[data-wide] .tTitle{font-size:48px}
 
     bind() {
       const G = this.G;
-      $('shClose').addEventListener('click', () => this.closePanel());
       document.querySelectorAll('#actions button').forEach(b => {
         b.addEventListener('click', () => {
           const p = b.dataset.panel;
@@ -9320,13 +10285,32 @@ html[data-wide] .tTitle{font-size:48px}
       $('placeCancel').addEventListener('click', () => G.cancelPlacement());
       $('btnNew').addEventListener('click', () => G.startNew());
       $('btnRank').addEventListener('click', () => this.openRank());
-      $('rkClose').addEventListener('click', () => $('rankModal').classList.add('hide'));
       $('btnContinue').addEventListener('click', () => G.continueGame());
+      /* One close path for every layer: pointerdown on the × (or the inspector's
+         own close) never has to survive a re-render, and one press is enough. */
+      document.addEventListener('pointerdown', (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest('#shClose,#hmClose,#rkClose,.inspClose') : null;
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.closeLayer(btn.id || '');
+      }, { passive: false });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); this.closeLayer('escape'); }
+      });
       $('shBody').addEventListener('click', (e) => {
         const el = e.target.closest('[data-act]');
         if (!el) return;
         this.onSheetAction(el.dataset.act, el.dataset, e);
       });
+      const hm = $('hutModal');
+      if (hm) {
+        hm.addEventListener('click', (e) => {
+          const el = e.target.closest('[data-hact]');
+          if (!el) return;
+          this.onHutAction(el.dataset.hact, el.dataset);
+        });
+      }
       $('inspector').addEventListener('click', (e) => {
         const el = e.target.closest('[data-iact]');
         if (!el) return;
@@ -9510,6 +10494,7 @@ html[data-wide] .tTitle{font-size:48px}
       $('hud').classList.remove('sheetOpen');
       $('inspector').classList.add('hide');
       $('eventCard').classList.add('hide');
+      this.closeHut && this.closeHut();
       const wrap = $('toasts');
       if (wrap) wrap.innerHTML = '';
       document.querySelectorAll('#actions button').forEach(b => b.classList.remove('on'));
@@ -9573,6 +10558,8 @@ html[data-wide] .tTitle{font-size:48px}
       this.panelDecor = dec || null;
       if (p === 'tribe') this.G.discNew = false;
       if (p === 'mural') this.muralNew = false;
+      if (p === 'codex') this.G.codexNew = false;
+      if (this.hutOpen) this.closeHut();
       const sheet = $('sheet');
       sheet.classList.remove('hide');
       $('hud').classList.add('sheetOpen');
@@ -9593,12 +10580,120 @@ html[data-wide] .tTitle{font-size:48px}
       document.querySelectorAll('#actions button').forEach(b => b.classList.remove('on'));
     }
 
+    /* every layer that can be on top, closed by one press */
+    closeLayer(which) {
+      const rank = $('rankModal');
+      if (which === 'rkClose' && rank) { rank.classList.add('hide'); return; }
+      if (which === 'hmClose') { this.closeHut(); return; }
+      if (which === 'shClose') { this.closePanel(); return; }
+      if (which === 'inspClose') { this.hideInspector(); return; }
+      if (which !== 'escape') return;
+      // Escape closes the topmost thing; nothing is left needing a second key
+      if (rank && !rank.classList.contains('hide')) { rank.classList.add('hide'); return; }
+      if (this.hutOpen) { this.closeHut(); return; }
+      if (this.panel) { this.closePanel(); return; }
+      if (this.inspectorOpen) { this.hideInspector(); return; }
+      if (this.G.event && !$('eventCard').classList.contains('hide')) { $('eventCard').classList.add('hide'); this.eventHidden = true; }
+    }
+
+    /* ------------------------------------------------------------- hut room */
+    /* A finished hut opens as a small card, not a screen: the room inside, the
+       family sleeping in it and a grid of what can stand in each corner. */
+    openHut(hut) {
+      if (!hut || hut.type !== 'hut' || !hut.built) return;
+      this.closePanel();
+      this.hideInspector();
+      this.hutOpen = true;
+      this.hutId = hut.id;
+      if (!this.hutSlot) this.hutSlot = 'bed';
+      const el = $('hutModal');
+      if (el) el.classList.remove('hide');
+      this.renderHut();
+      this.G.audio.play('tap');
+    }
+
+    closeHut() {
+      this.hutOpen = false;
+      this.hutId = 0;
+      const el = $('hutModal');
+      if (el) el.classList.add('hide');
+    }
+
+    hutRef() {
+      return this.G.colony.decor.find(d => d.id === this.hutId && !d.destroyed) || null;
+    }
+
+    renderHut() {
+      if (!this.hutOpen) return;
+      const G = this.G, hut = this.hutRef();
+      if (!hut || !hut.built) { this.closeHut(); return; }
+      const C = G.colony;
+      const fam = C.families.find(f => f.hutId === hut.id) || C.families.find(f => f.id === hut.familyId);
+      const folk = C.hutResidents(hut);
+      const comfort = C.hutComfort(hut);
+      const style = EC.HUT_STYLE_DEFS[(hut.style || 0) % EC.HUT_STYLE_DEFS.length];
+      const sleeping = folk.filter(v => v.task && (v.task.type === 'sleep' || v.task.type === 'nap')).length;
+      $('hmIcon').textContent = style.icon || '🛖';
+      $('hmTitle').textContent = fam ? C.familyName(fam) + '의 움막' : '빈 움막';
+      $('hmSub').textContent = style.name + ' · ' + (folk.length ? '거주 ' + folk.length + '명' + (sleeping ? ' · 💤' + sleeping : '') : '아직 사는 사람 없음');
+      $('hmScene').innerHTML = hutScene(hut, G);
+      let live = `<span class="hmChip warm">🔥 살림 온기 ${comfort}</span>`;
+      for (const v of folk.slice(0, 4)) {
+        live += `<span class="hmChip">${v.gender === 'F' ? '♀' : '♂'} ${v.name}${v.task && v.task.type === 'sleep' ? ' 💤' : ''}</span>`;
+      }
+      if (!folk.length) live += `<span class="hmChip">불을 피우면 가족이 들어옵니다</span>`;
+      $('hmLive').innerHTML = live;
+
+      const body = $('hmBody');
+      const keep = body.scrollTop;
+      const f = C.hutFurn(hut) || C.defaultFurn();
+      let html = `<div class="hmGrid">`;
+      for (const slot of EC.FURN_SLOTS) {
+        const item = EC.furnItem(slot.key, f[slot.key]);
+        html += `<button class="hmSlot ${this.hutSlot === slot.key ? 'on' : ''}" data-hact="slot" data-slot="${slot.key}">
+          <span class="si">${item ? item.icon : slot.icon}</span>
+          <span><span class="sn">${slot.name}</span><span class="sv">${item ? item.name : '—'}</span></span></button>`;
+      }
+      html += `</div><div class="hmHint">🍃 살림이 늘면 밤잠이 깊어지고 아침 체온이 오릅니다 · 해금은 번영도·날짜·발견으로 열립니다</div>`;
+      const slotDef = EC.furnSlotDef(this.hutSlot) || EC.FURN_SLOTS[0];
+      html += `<div class="sechead" style="margin:7px 0 2px">${slotDef.icon} ${slotDef.name} <i>— ${slotDef.hint}</i></div><div class="hmPick">`;
+      for (const item of EC.furnList(this.hutSlot)) {
+        const locked = !G.isUnlocked('furn', this.hutSlot + ':' + item.key);
+        const on = f[this.hutSlot] === item.key;
+        const tot = on && !locked;
+        html += `<button class="hmOpt ${tot ? 'on' : ''} ${locked ? 'lock' : ''}" data-hact="place" data-slot="${this.hutSlot}" data-key="${item.key}" ${locked ? 'disabled' : ''}>
+          <b><span class="oi">${locked ? '🔒' : item.icon}</span>${item.name}</b>
+          <i>${locked ? EC.reqText(item.req) : tot ? '지금 여기 있음' : item.desc}</i></button>`;
+      }
+      html += `</div><div class="hmFoot">
+        <button data-hact="style">🛖 지붕 모양</button>
+        <button data-hact="move">↔ 옮기기</button>
+        <button class="gold" data-hact="close">닫기</button>
+      </div>`;
+      body.innerHTML = html;
+      if (keep) body.scrollTop = keep;
+    }
+
+    onHutAction(act, data) {
+      if (act === 'close') { this.closeHut(); return; }
+      if (act === 'slot') { this.hutSlot = data.slot; this.renderHut(); return; }
+      if (act === 'place') {
+        if (this.G.setFurniture(this.hutId, data.slot, data.key)) this.renderHut();
+        return;
+      }
+      const hut = this.hutRef();
+      if (!hut) return;
+      if (act === 'style') { this.closeHut(); this.G.selectedDecor = hut; this.openPanel('decor', hut); }
+      else if (act === 'move') { this.closeHut(); this.G.beginMove(hut); }
+    }
+
     renderPanel() {
       if (!this.panel) return;
       const G = this.G;
       const body = $('shBody');
       const title = $('shTitle');
       const sub = $('shSub');
+      const keepScroll = body.scrollTop;
       if (this.panel === 'fire') {
         title.textContent = '불과 잿더미';
         sub.textContent = G.phaseName() + ' · ' + G.clock().text;
@@ -9612,14 +10707,21 @@ html[data-wide] .tTitle{font-size:48px}
         sub.textContent = '인구 ' + G.pop + ' / ' + G.popCap();
         body.innerHTML = this.tribeHTML();
       } else if (this.panel === 'mural') {
-        title.textContent = (G.tribeName || '부족') + '의 동굴 벽화';
-        sub.textContent = G.murals.length + '칸 · 계속 쌓이는 기록';
+        title.textContent = (G.tribeName || '부족') + '의 전설';
+        sub.textContent = '굵직한 장면만 새기는 하나의 이야기';
         body.innerHTML = this.muralHTML();
+      } else if (this.panel === 'codex') {
+        const st = G.unlockStats();
+        title.textContent = '해금 도감';
+        sub.textContent = '해금 ' + st.got + ' / ' + st.total;
+        body.innerHTML = this.codexHTML();
       } else if (this.panel === 'decor') {
         title.textContent = '놓인 것';
         sub.textContent = '옮기고 치울 수 있습니다';
         body.innerHTML = this.decorHTML(this.panelDecor);
       }
+      // re-rendering every second must not throw the reader back to the top
+      if (keepScroll && body.scrollTop === 0) body.scrollTop = keepScroll;
     }
 
     costRows(cost, moving) {
@@ -9656,11 +10758,8 @@ html[data-wide] .tTitle{font-size:48px}
         </div>
       </div>
       <div class="rowBetween"><span>🔥 연료</span><span>${fuel} / 100</span></div>
-      <div class="gauge" style="margin:3px 0 7px"><i style="width:${fuel}%"></i></div>
-      <div class="rowBetween">
-        <span>🪵 땔감 2 → 연료 +${EC.WOOD_FUEL * 2}</span>
-        <button class="btn" data-act="fuel" ${G.res.wood < 2 ? 'disabled' : ''}>땔감 넣기</button>
-      </div>
+      <div class="gauge" style="margin:3px 0 6px"><i style="width:${fuel}%"></i></div>
+      <div class="expHint">🪵 땔감은 부족민이 스스로 넣습니다 — 연료가 55 아래로 내려가면 누군가 나무를 패 오고, 30 아래면 손에 든 일을 놓고 달려옵니다. 불이 꺼지면 부싯돌을 쳐 다시 살립니다.</div>
       <div class="sechead">화로 디자인 <i>— 번영도가 오르면 열립니다</i></div>
       <div class="buildGrid">
         ${EC.FIRE_STYLES.map((f, i) => {
@@ -9713,7 +10812,22 @@ html[data-wide] .tTitle{font-size:48px}
         { type: 'shelter', name: '가죽 그늘막', icon: '⛺' },
         { type: 'boneArch', name: '뼈 장식 문', icon: '🦴' }
       ];
-      let html = `<div class="expHint">🛖 부족이 스스로 살림을 늘립니다 — 곳간이 비면 밭을 일고, 비가 오면 그늘막을 세우고, 번영도가 오르면 새 것을 깨우칩니다. 당신은 지켜보고, 가족의 집 모양만 골라 주면 됩니다.</div>`;
+      let html = `<div class="expHint">🛖 부족이 스스로 살림을 늘립니다 — 곳간이 비면 밭을 일고, 비가 오면 그늘막을 세우고, 번영도가 오르면 새 것을 깨우칩니다. 당신은 지켜보고, 가족의 집 안을 꾸며 주면 됩니다.</div>`;
+      // the next doors the world is about to open: the "just a little more" line
+      const stats = G.unlockStats();
+      const nexts = G.nextUnlocks(3);
+      html += `<div class="cxTop" style="margin-bottom:4px">
+        <div class="cxBig"><span>📖</span>해금 도감<b>${stats.got} / ${stats.total}</b></div>
+        <div class="gauge" style="margin-top:5px"><i style="width:${Math.round(stats.total ? stats.got / stats.total * 100 : 0)}%"></i></div>
+        <div class="cxNext" style="margin-top:6px">`;
+      for (const u of nexts) {
+        html += `<div class="cxNextRow"><span class="ci">🔒</span>
+          <span class="cn"><b>${u.icon} ${u.name}</b><span>${EC.reqText(u.req)} · ${u.group}</span></span>
+          <span class="cg"><i style="width:${Math.round(u.pct * 100)}%"></i></span></div>`;
+      }
+      html += `</div>
+        <button class="btn gold block" data-act="codex" style="margin-top:7px">📖 해금 도감 전체 보기</button>
+      </div>`;
       html += `<div class="sechead">부족이 세운 것 <i>— 저절로 자랍니다</i></div><div class="decorList">`;
       const standing = HOMES.filter(h => G.colony.decorOf(h.type).length);
       if (!standing.length) html += `<div class="disc locked">아직 지은 것이 없습니다. 불을 피우면 부족이 움막부터 세웁니다.</div>`;
@@ -9732,20 +10846,23 @@ html[data-wide] .tTitle{font-size:48px}
       }).sort((a, b) => EC.DECOR[a.type].unlock - EC.DECOR[b.type].unlock)[0];
       if (next) {
         const at = EC.DECOR[next.type].unlock;
-        html += `<div class="sechead">다음 해금 <i>번영도 ${score} / ${at}</i></div>
+        html += `<div class="sechead">다음 시설 <i>번영도 ${score} / ${at}</i></div>
           <div class="disc locked"><span class="ic">🔒</span><span class="nm">${next.icon} ${next.name}</span>
           <span class="ds">번영도 ${at}에서 부족이 스스로 깨웁니다</span></div>`;
       }
-      // list each hut by family for quick access
+      // list each hut by family for quick access — a tap opens the room inside
       const huts = G.colony.decorOf('hut');
       if (huts.length) {
-        html += `<div class="sechead">가족의 집</div><div class="decorList">`;
+        html += `<div class="sechead">가족의 집 <i>— 탭하면 집 안을 들여다봅니다</i></div><div class="decorList">`;
         for (const h of huts) {
           const f = G.colony.families.find(f => f.hutId === h.id);
           const nm = f ? G.colony.familyName(f) + '의 움막' : (h.built ? '빈 움막' : '짓는 중인 움막');
-          html += `<button class="decorRow" data-act="pick" data-id="${h.id}">
+          const st = EC.HUT_STYLE_DEFS[(h.style || 0) % EC.HUT_STYLE_DEFS.length];
+          const cozy = h.built ? G.colony.hutComfort(h) : 0;
+          const live = h.built ? G.colony.hutResidents(h).filter(v => v.task && v.task.type === 'sleep').length : 0;
+          html += `<button class="decorRow" data-act="hut" data-id="${h.id}">
             <span class="di">🛖</span><span class="dn">${nm}</span>
-            <span class="dd">${EC.HUT_STYLES[(h.style || 0) % 4]} · ${h.built ? '완성' : Math.round(h.progress * 100) + '%'}</span></button>`;
+            <span class="dd">${st.name} · ${h.built ? '살림 ' + cozy + (live ? ' · 💤' + live : '') : Math.round(h.progress * 100) + '%'}</span></button>`;
         }
         html += `</div>`;
       }
@@ -9755,7 +10872,7 @@ html[data-wide] .tTitle{font-size:48px}
     tribeHTML() {
       const G = this.G;
       const pros = G.prosperity();
-      const order = ['wood', 'stone', 'flint', 'meat', 'food', 'hide', 'water', 'pottery', 'obsidian', 'bone', 'sinew', 'herb', 'shell', 'clay'];
+      const order = ['wood', 'stone', 'flint', 'meat', 'food', 'hide', 'water', 'pottery', 'obsidian', 'bone', 'sinew', 'ivory', 'herb', 'shell', 'clay'];
       let html = `<div class="expBox" style="background:linear-gradient(160deg,rgba(232,163,74,.16),rgba(255,255,255,.04));border-color:rgba(232,163,74,.35)">
         <div class="expTitle"><span>🌍</span><b>지구 번영도</b><span style="margin-left:auto">${pros.score}</span></div>
         <div class="gauge" style="margin-top:5px"><i style="width:${Math.round(pros.pct * 100)}%"></i></div>
@@ -9804,8 +10921,7 @@ html[data-wide] .tTitle{font-size:48px}
       html += `<div class="sechead">이웃 · 동굴 부족</div>
       <div class="rowBetween" style="font-size:10.5px;display:block;line-height:1.7">
         <div>${G.cave.met ? '🕳️ 만났습니다 · 사이 ' + Math.round(G.cave.relation) + ' / 100 · 교역 ' + G.cave.trades + '번' : '🕳️ 아직 만나지 못했습니다. 바위산 너머를 살펴보세요.'}</div>
-        <div>${G.cave.allied ? '🤝 동맹을 맺었습니다.' : G.cave.met ? '물물교환을 하면 사이가 가까워집니다.' : ''}</div>
-        ${G.barterCount ? `<div>🤝 지금까지 물물교환 ${G.barterCount}번</div>` : ''}
+        <div>${G.cave.allied ? '🤝 동맹을 맺었습니다.' : G.cave.met ? '흑요석을 나누면 사이가 가까워집니다.' : ''}</div>
       </div>`;
       return html;
     }
@@ -9847,6 +10963,12 @@ html[data-wide] .tTitle{font-size:48px}
         case 'birth': art = fig(50, 62, 1.35) + fig(70, 66, 0.7) + `<path d="M40 40 q20 -10 40 0" stroke="${cream}" stroke-width="1.2" fill="none"/>`; break;
         case 'death': art = `<path d="M40 62 q20 -18 40 0z" fill="${dark}" opacity="0.8"/><path d="M60 40 l0 -12" stroke="${cream}" stroke-width="2"/>` + fig(30, 58, 0.85); break;
         case 'pair': art = fig(48, 60, 1.1) + fig(72, 60, 1.1) + `<path d="M54 48 q6 -6 12 0" stroke="${ochre}" stroke-width="2" fill="none"/>`; break;
+        case 'home': art = `<path d="M34 68 q0 -30 26 -30 q26 0 26 30z" fill="${dark}" opacity="0.85"/>` +
+          `<path d="M46 68 q0 -14 14 -14 q14 0 14 14z" fill="${ochre}" opacity="0.6"/>` +
+          fig(24, 64, 0.85) + fig(96, 64, 0.85) + `<path d="M60 32 l3 -9" stroke="${cream}" stroke-width="1.4"/>`;
+          break;
+        case 'culture': art = `<path d="M52 62 q-6 -18 8 -20 q14 2 8 20z" fill="${ochre}" opacity="0.7"/>` +
+          `<ellipse cx="60" cy="42" rx="7" ry="3" fill="${dark}"/>` + hands(); break;
         case 'rain': art = `<path d="M34 26 q10 -12 24 -6 q12 -6 22 6 q-22 6 -46 0z" fill="${dark}" opacity="0.5"/>` +
           [0, 1, 2, 3].map(i => `<path d="M42 34 l-3 14 M60 32 l-3 16 M78 34 l-3 14 M92 30 l-2 12" stroke="${ochre}" stroke-width="1.6"/>`).join('') +
           `<path d="M60 66 l0 -12 m-6 6 l6 6 6 -6" stroke="${cream}" stroke-width="1.4" fill="none"/>`; break;
@@ -9886,27 +11008,91 @@ html[data-wide] .tTitle{font-size:48px}
 
     muralHTML() {
       const G = this.G;
-      const list = G.murals;
-      let html = `<div class="muralWall"><div class="muralGrid">`;
-      if (!list.length) {
-        html += `<div class="muralCell locked"><div class="muralCap">아직 벽이 비어 있습니다</div></div>`;
+      // One story, told in a few big scenes. The chatty nights (a story by the
+      // fire, a handprint in the mud) belong to daily life, not to the wall.
+      const ORDER = ['fire', 'pair', 'home', 'birth', 'cloak', 'hunt', 'harvest', 'cave', 'alliance',
+        'chief', 'winter', 'discover', 'culture', 'camp', 'fish', 'totem', 'death'];
+      const first = {};
+      for (const m of G.murals) {
+        if (m.kind === 'story' || m.kind === 'paint') continue;
+        if (!first[m.kind]) first[m.kind] = m;
       }
-      list.forEach((m, i) => {
-        html += `<div class="muralCell" data-mural="${i}">
-          <span class="muralNum">${i + 1}</span>
-          ${this.muralSVG(m.kind, i)}
-          <div class="muralCap">${m.title}</div>
+      const scenes = ORDER.map(k => first[k]).filter(Boolean)
+        .concat(G.murals.filter(m => !first[m.kind] && ORDER.indexOf(m.kind) < 0 && m.kind !== 'story' && m.kind !== 'paint'))
+        .sort((a, b) => a.day - b.day);
+      const shown = scenes.slice(0, 6);
+      let html = '';
+      if (!shown.length) {
+        html += `<div class="muralWall" style="text-align:center;padding:22px 12px;color:var(--dim);font-size:11.5px">
+          아직 벽이 비어 있습니다.<br>첫 불을 피우면 첫 장면이 새겨집니다.</div>`;
+      } else {
+        const legend = shown.map(m => `<span class="legendStep"><b>${m.day}일</b>${m.text}</span>`).join('');
+        html += `<div class="legendBox">
+          <div class="legendHead"><span>📜</span>${G.tribeName || '우리 부족'}의 전설</div>
+          <p class="legendText">${legend}</p>
+          <div class="legendFoot">지금까지 ${scenes.length}장면 · 계속 이어집니다</div>
         </div>`;
-      });
-      html += `</div></div>`;
-      html += `<div class="expHint">이 벽화는 끝나지 않습니다. 부족이 살아가는 동안 한 칸씩 계속 늘어납니다.</div>`;
-      html += `<div class="sechead">연대기 <i>${list.length}칸</i></div><div class="chronicle">`;
-      for (let i = list.length - 1; i >= 0; i--) {
-        const m = list[i];
-        html += `<div class="chron"><b>${m.day}일</b><span>${m.title} — ${m.text}</span></div>`;
+        html += `<div class="sechead">벽에 새겨진 장면 <i>${shown.length}장면</i></div><div class="muralGrid">`;
+        shown.forEach((m, i) => {
+          html += `<div class="muralCell" data-mural="${i}">
+            <span class="muralNum">${m.day}일</span>
+            ${this.muralSVG(m.kind, i)}
+            <div class="muralCap">${m.title}</div>
+          </div>`;
+        });
+        html += `</div>`;
       }
-      if (!list.length) html += `<div class="chron"><b>—</b><span>첫 불을 피우면 첫 칸이 새겨집니다.</span></div>`;
+      html += `<div class="expHint" style="margin-top:8px">🖼️ 벽화는 굵직한 장면만 새깁니다. 밤이야기·손도장 같은 자잘한 하루와 해금 목록은 📖 도감과 부족 탭에 남습니다.</div>`;
+      if (scenes.length) {
+        html += `<div class="sechead">이야기의 순서</div><div class="chronicle">`;
+        for (const m of scenes.slice(0, 8)) {
+          html += `<div class="chron"><b>${m.day}일</b><span>${m.title}</span></div>`;
+        }
+        html += `</div>`;
+      }
+      return html;
+    }
+
+    /* ----------------------------------------------------------------- codex */
+    /* Everything the world has opened, or is about to: one clean board with the
+       next three within reach at the top. */
+    codexHTML() {
+      const G = this.G;
+      const score = G.prosperity().score;
+      const st = G.unlockStats();
+      let html = `<div class="cxTop">
+        <div class="cxBig"><span>📖</span>해금 도감<b>${st.got} / ${st.total}</b></div>
+        <div class="gauge" style="margin-top:5px"><i style="width:${Math.round(st.total ? st.got / st.total * 100 : 0)}%"></i></div>
+        <div class="rowBetween" style="margin-top:4px;font-size:9.5px"><span>🌍 번영도 ${score}</span><span>${G.prosperity().title}</span></div>
+      </div>`;
+      const nexts = G.nextUnlocks(4);
+      html += `<div class="sechead">다음 해금 <i>조금만 더 키우면</i></div><div class="cxNext">`;
+      if (!nexts.length) html += `<div class="disc">모든 해금을 열었습니다. 이제 이 세계는 당신의 것입니다.</div>`;
+      for (const u of nexts) {
+        html += `<div class="cxNextRow"><span class="ci">${u.icon}</span>
+          <span class="cn"><b>${u.name}</b><span>${EC.reqText(u.req)} · ${u.group}</span></span>
+          <span class="cg"><i style="width:${Math.round(u.pct * 100)}%"></i></span></div>`;
+      }
       html += `</div>`;
+      const all = G.unlockList();
+      const groupOrder = EC.FURN_SLOTS.map(s => '집 안 살림 · ' + s.name)
+        .concat(['생활·문화', '움막 모양', '화로', '가보', '마을 시설']);
+      const groups = [];
+      for (const g of groupOrder) if (all.some(u => u.group === g)) groups.push(g);
+      for (const u of all) if (groups.indexOf(u.group) < 0) groups.push(u.group);
+      for (const g of groups) {
+        const rows = all.filter(u => u.group === g);
+        const got = rows.filter(u => G.unlockMet(u)).length;
+        html += `<div class="cxGroup">${g}<i>${got} / ${rows.length}</i></div>`;
+        for (const u of rows) {
+          const met = G.unlockMet(u);
+          html += `<div class="cxRow ${met ? '' : 'locked'}">
+            <span class="ci">${met ? u.icon : '🔒'}</span>
+            <span class="cn">${u.name}</span>
+            ${met ? '<span class="ok">해금 ✓</span>' : `<span class="cc">${EC.reqText(u.req)}</span>`}
+          </div>`;
+        }
+      }
       return html;
     }
 
@@ -9956,8 +11142,7 @@ html[data-wide] .tTitle{font-size:48px}
 
     onSheetAction(act, data, ev) {
       const G = this.G;
-      if (act === 'fuel') { G.addFuelFromWood(); this.renderPanel(); }
-      else if (act === 'firestyle') { G.setFireStyle(Number(data.i)); this.renderPanel(); }
+      if (act === 'firestyle') { G.setFireStyle(Number(data.i)); this.renderPanel(); }
       else if (act === 'mstyle') {
         const d = G.colony.decor.find(x => x.id === Number(data.id));
         if (d) G.setMonumentStyle(d, Number(data.s));
@@ -9972,6 +11157,11 @@ html[data-wide] .tTitle{font-size:48px}
       } else if (act === 'pickv') {
         const v = G.colony.villagers.find(x => x.id === Number(data.id));
         if (v) this.showInspector(v);
+      } else if (act === 'codex') {
+        this.openPanel('codex');
+      } else if (act === 'hut' || act === 'openHut') {
+        const d = G.colony.decor.find(x => x.id === Number(data.id));
+        if (d) this.openHut(d);
       } else if (act === 'move') {
         const d = G.colony.decor.find(x => x.id === Number(data.id));
         if (d) G.beginMove(d);
@@ -10243,6 +11433,7 @@ html[data-wide] .tTitle{font-size:48px}
           if (this.inspectorOpen) { if (this.animalSel) this.renderAnimalInspector(); else this.renderInspector(); }
           if (this.eventOpen) this.updateEventTimer();
         }
+        if (this.hutOpen && this.refreshT > 0.8) this.renderHut();
         if (this.refreshT > 1.1) this.refreshT = 0;
       }
     }
@@ -10301,6 +11492,8 @@ html[data-wide] .tTitle{font-size:48px}
       if (pt) pt.classList.toggle('on', !!G.paused);
       $('discDot').classList.toggle('on', !!G.discNew);
       $('muralDot').classList.toggle('on', !!this.muralNew);
+      const cd = $('codexDot');
+      if (cd) cd.classList.toggle('on', !!G.codexNew);
       // first fire button
       const ffBtn = $('firstFire');
       ffBtn.classList.toggle('show', !G.core.lit && G.started && !G.ghost);
@@ -10323,7 +11516,7 @@ html[data-wide] .tTitle{font-size:48px}
 
   const BASE_RES = {
     wood: 6, stone: 3, flint: 2, meat: 0, food: 0, hide: 0, water: 0,
-    pottery: 0, obsidian: 0, bone: 0, sinew: 0, herb: 0, shell: 0, clay: 0
+    pottery: 0, obsidian: 0, bone: 0, sinew: 0, herb: 0, shell: 0, clay: 0, ivory: 0
   };
 
   class Game {
@@ -10364,6 +11557,7 @@ html[data-wide] .tTitle{font-size:48px}
       this.discNew = false;
       this.exp = {};
       this.murals = [];
+      this.muralSeen = [];
       this.ancestors = [];
       this.colony.graves = [];
       this.graves = this.colony.graves;
@@ -10378,8 +11572,6 @@ html[data-wide] .tTitle{font-size:48px}
       this.event = null;
       this.nextEvent = 0;
       this.nextCave = 0;
-      this.nextTrader = 0;
-      this.trader = null;
       // every countdown starts as a number — one left undefined turns NaN on its
       // first subtraction and never fires again (the night wolves never came for
       // exactly this reason)
@@ -10399,13 +11591,12 @@ html[data-wide] .tTitle{font-size:48px}
       this.ghost = null;
       this.killLog = [];
       this.lastKillAt = 0;
-      this.stats = { maxPop: 2, births: 0, kills: 0, bigHunts: 0, deaths: 0, naturalDeaths: 0, days: 1, barter: 0 };
+      this.stats = { maxPop: 2, births: 0, kills: 0, bigHunts: 0, deaths: 0, naturalDeaths: 0, days: 1 };
       this.fx = {};
       this.companions = { hawk: null, boar: null };
       this.cave = { met: false, relation: 0, trades: 0, allied: false, tension: 0 };
       this.riverFound = false;
       this.gameOver = false;
-      this.barterCount = 0;
       this.legendTold = false;
       this.notifiedUnlocks = [];
       this.maxGeneration = 1;
@@ -10422,7 +11613,6 @@ html[data-wide] .tTitle{font-size:48px}
       this.colony.decor = [];
       this.colony.families = [];
       this.colony.spawnOpening(this);
-      this.colony.usedNames = new Set(['바람', '여울']);
       this.world.revealAt(this.world.cx, this.world.cy, 300);
       this.cam.x = this.world.cx;
       this.cam.y = this.world.cy + 20;
@@ -10481,10 +11671,13 @@ html[data-wide] .tTitle{font-size:48px}
       this.cam.x = this.world.cx;
       this.cam.y = this.world.cy + 20;
       this.fitZoom();
-      this.toast('🌍 기원전 12,000년 — 마지막 빙하기의 끝. 남자와 여자가 죽은 불터 앞에 몸을 웅크리고 있습니다.', 'story', 5600);
+      const n = this.colony.villagers.length;
+      const men = this.colony.villagers.filter(v => v.gender === 'M').length;
+      const band = men + '명의 남자와 ' + (n - men) + '명의 여자';
+      this.toast('🌍 기원전 12,000년 — 마지막 빙하기의 끝. ' + band + ', 모두 ' + n + '명이 죽은 불터 앞에 모여 있습니다.', 'story', 5600);
       setTimeout(() => {
         if (this.started && !this.core.lit) {
-          this.toast('🔥 두 사람이 마른 나뭇가지를 모으고 있습니다. 불씨를 살려 주세요.', 'info', 4400);
+          this.toast('🔥 ' + n + '명이 마른 나뭇가지를 모으고 있습니다. 불씨를 살려 주세요.', 'info', 4400);
         }
       }, 3200);
       this.save(true);
@@ -10511,7 +11704,18 @@ html[data-wide] .tTitle{font-size:48px}
       this.res = Object.assign({}, BASE_RES, d.res || {});
       this.disc = d.disc || {};
       this.exp = d.exp || {};
-      this.murals = d.murals || [];
+      // old saves carried a wall full of the same nightly story: keep only the
+      // milestones, and remember every key so nothing repeats
+      this.murals = (d.murals || []).filter(m => m.kind !== 'story' && m.kind !== 'paint');
+      const seen = [];
+      const uniq = [];
+      for (const m of this.murals) {
+        const k = this.muralKey(m.kind, { name: m.title, beast: m.beast, item: m.title });
+        if (seen.indexOf(k) >= 0) continue;
+        seen.push(k); uniq.push(m);
+      }
+      this.murals = uniq;
+      this.muralSeen = Array.isArray(d.muralSeen) ? d.muralSeen.slice() : seen;
       this.ancestors = d.ancestors || [];
       this.colony.graves = this.graves = d.graves || [];
       this.camps = d.camps || [];
@@ -10552,7 +11756,7 @@ html[data-wide] .tTitle{font-size:48px}
         const num = (v, d) => (Number.isFinite(v) ? v : d);
         const d = {
           v: 3, t: Date.now(), day: num(this.day, 1), dayT: num(this.dayT, 0.01), simT: num(this.simT, 0),
-          res: this.res, disc: this.disc, exp: this.exp, murals: this.murals,
+          res: this.res, disc: this.disc, exp: this.exp, murals: this.murals, muralSeen: this.muralSeen || [],
           ancestors: this.ancestors, graves: this.graves, camps: this.camps,
           core: { lit: this.core.lit, fuel: num(this.core.fuel, 0), ember: this.core.ember },
           weather: this.weather, stats: this.stats, cave: this.cave,
@@ -10668,6 +11872,8 @@ html[data-wide] .tTitle{font-size:48px}
       tryD('stew', !!this.disc.pottery && !!this.disc.cook && this.res.meat >= 2 && this.res.herb >= 1);
       tryD('fish', !!this.riverFound && this.day >= 3 && (e.fish || 0) >= 1);
       tryD('clayoven', !!this.disc.pottery && this.core.lit && this.day >= 5);
+      // a bow is learned after the first real hunt: chasing made it obvious
+      tryD('bow', !!this.disc.spear && (this.stats.kills || 0) >= 1 && this.day >= 3);
     }
 
     discover(id, by) {
@@ -10691,8 +11897,27 @@ html[data-wide] .tTitle{font-size:48px}
     }
 
     /* ------------------------------------------------------------------ murals */
+    /* Every frame on the wall is a first. Once a milestone is written it is
+       never written again, so the panel stays a clean chronicle instead of a
+       feed of the same night over and over. */
+    muralKey(kind, d) {
+      const x = d || {};
+      if (kind === 'discover') return 'discover:' + (x.name || '?');
+      if (kind === 'culture') return 'culture:' + (x.name || '?');
+      if (kind === 'hunt') return 'hunt:' + (x.beast || '?');
+      if (kind === 'heirloom') return 'heirloom:' + (x.item || '?');
+      return kind;
+    }
+
     addMural(kind, data) {
       const d = data || {};
+      // daily life never becomes a wall painting: a story by the fire, a handprint
+      // in the mud — those live in the villagers' own words and nowhere else
+      if (kind === 'story' || kind === 'paint') return false;
+      if (!this.muralSeen) this.muralSeen = [];
+      const key = this.muralKey(kind, d);
+      if (this.muralSeen.indexOf(key) >= 0) return false;
+      this.muralSeen.push(key);
       const text = this.muralText(kind, d);
       this.murals.push({
         id: this.murals.length + 1, kind, day: this.day,
@@ -10702,9 +11927,10 @@ html[data-wide] .tTitle{font-size:48px}
       this.ui.muralNew = true;
       if (!this.legendTold && this.murals.length >= 10) {
         this.legendTold = true;
-        setTimeout(() => this.toast('🎨 동굴 벽화가 열 칸을 넘었습니다. 부족의 이야기가 전설이 되고 있습니다. 이제 멈추지 않고 계속 이어집니다.', 'story', 6000), 1200);
+        setTimeout(() => this.toast('🎨 동굴 벽화가 열 칸을 넘었습니다. 부족의 이야기가 전설이 되고 있습니다.', 'story', 6000), 1200);
       }
       this.save(true);
+      return true;
     }
 
     muralCount(kind) { return this.murals.filter(m => m.kind === kind).length; }
@@ -10719,6 +11945,7 @@ html[data-wide] .tTitle{font-size:48px}
         case 'birth': return { title: who + '의 탄생', text: '불빛 아래에서 ' + who + '이(가) 태어났다. 부족이 한 사람 늘었다.' };
         case 'death': return { title: who + '의 무덤', text: who + '이(가) ' + (d.days || 30) + '일을 살고 눈을 감았다. 돌무덤을 세우고 이름을 새겼다.' };
         case 'pair': return { title: who + '의 짝맺음', text: who + '이(가) 조개 목걸이를 나누고 한 가족이 되었다.' };
+        case 'home': return { title: who + '의 움막', text: who + '을(를) 위해 부족이 모여 기둥을 세우고 가죽을 덮었다. 이제 그 가족만의 집이 생겼다.' };
         case 'rain': return { title: '비가 오다', text: '오랜 가뭄 끝에 비가 내렸다. 밭이 살아나고 강이 다시 불었다.' };
         case 'winter': return { title: '첫 겨울을 견디다', text: '눈보라 속에서 불을 지키고 고기를 나눠 먹으며 겨울을 넘겼다.' };
         case 'cave': return { title: '동굴 부족과 만나다', text: who + '이(가) 바위산 너머 동굴 부족과 처음 손짓을 나눴다. 흑요석과 가죽을 바꿨다.' };
@@ -10727,6 +11954,7 @@ html[data-wide] .tTitle{font-size:48px}
         case 'harvest': return { title: '첫 수확', text: who + '이(가) 밭에서 곡식을 거뒀다. 겨울 양식이 창고에 쌓였다.' };
         case 'camp': return { title: '보조 불터', text: who + '이(가) 마을 외곽에 작은 불을 옮겨 피웠다. 부족의 땅이 넓어졌다.' };
         case 'story': return { title: '불가의 이야기', text: who + '이(가) 밤 모닥불 앞에서 사냥 이야기를 풀어놓았다. 아이들이 눈을 반짝였다.' };
+        case 'culture': return { title: d.name || '새 살림', text: '부족이 ' + (d.name || '새 살림') + '을(를) 손에 넣었다. ' + (d.desc || '') };
         case 'paint': return { title: '동굴 벽의 손도장', text: who + '이(가) 비 오는 날 동굴 벽에 붉은 손도장과 짐승을 그렸다.' };
         case 'totem': return { title: '수호 토템', text: '나무를 깎아 수호신을 세웠다. 밤의 두려움이 조금 가셨다.' };
         case 'drought': return { title: '가뭄', text: '해가 이어져 흙이 갈라졌다. 부족이 강에서 물을 길어 밭을 살렸다.' };
@@ -10845,8 +12073,8 @@ html[data-wide] .tTitle{font-size:48px}
       this.world.burst(this.world.cx, this.world.cy - 6, 36, '#f0b060', 46, 66);
       this.world.addFloat(this.world.cx, this.world.cy - 46, '불', '#ffe0a8');
       this.audio.play('fire');
-      this.toast('✨ 불을 피웠습니다. 어둠이 물러나고, 두 사람이 서로를 바라봅니다.', 'story', 5400);
-      this.addMural('fire', { who: '바람과 여울' });
+      this.toast('✨ 불을 피웠습니다. 어둠이 물러나고, 불 앞에 모인 사람들이 서로를 바라봅니다.', 'story', 5400);
+      this.addMural('fire', { who: this.colony.villagers.filter(v => !v.dead).slice(0, 3).map(v => v.name).join('·') || '부족' });
       for (const v of this.colony.villagers) {
         v.task = null; v.thinkT = 0; v.stuckT = 0; v.bubble = null; v.bubbleT = 0;
         v.warmth = Math.min(100, v.warmth + 24); v.emojiT = 0;
@@ -10854,7 +12082,6 @@ html[data-wide] .tTitle{font-size:48px}
       this.ui.setHint(null);
       this.nextEvent = this.simT + 90;
       this.nextCave = this.simT + 260;
-      this.nextTrader = this.simT + 160;
       this.colony.lastFireT = this.simT;
       this.voiceEvent('fire', 2);
       setTimeout(() => {
@@ -10878,13 +12105,20 @@ html[data-wide] .tTitle{font-size:48px}
     }
 
     /* how fast the flame eats fuel right now: the hot part of the day is lazy,
-       the cold night asks for more, and rain drinks a little of its own */
+       the cold night asks for a little more, and rain is a whisper — not a
+       bucket. A hide canopy over the fire takes even that away. */
     fuelUseRate() {
-      const seasonMul = EC.SEASONS[this.season].fuelMul;
+      const seasonMul = Math.min(1.7, EC.SEASONS[this.season].fuelMul);
       const night = this.nightAmt();
-      const dayFactor = 0.72 + night * 0.6;
-      const rainFactor = this.weather && this.weather.rain > 0.5 ? 1.12 : 1;
+      const dayFactor = 0.78 + night * 0.42;
+      const sheltered = this.fireShelter();
+      const rainFactor = sheltered ? 1 : (this.weather && this.weather.rain > 0.5 ? 1.04 : 1);
       return EC.FUEL_BURN * seasonMul * (1 - Math.min(0.6, this.fx.fuelSave || 0)) * dayFactor * rainFactor;
+    }
+
+    /* a hide roof on four sticks over the fire pit */
+    fireShelter() {
+      return this.colony.decorOf('fireCanopy').some(d => d.built);
     }
 
     lightTarget() {
@@ -10944,7 +12178,7 @@ html[data-wide] .tTitle{font-size:48px}
       }
       const cost = EC.decorCost(type);
       this.payCost(cost);
-      const d = this.colony.addDecor(type, x, y, { instant: true, style: Math.floor(Math.random() * 4) });
+      const d = this.colony.addDecor(type, x, y, { instant: true, style: 0 });
       this.ghost = null;
       this.ui.showPlaceBar && this.ui.showPlaceBar();
       this.audio.play('build');
@@ -11007,9 +12241,33 @@ html[data-wide] .tTitle{font-size:48px}
       }
       d.style = style;
       this.audio.play('tap');
-      this.toast('🛖 움막을 ' + EC.HUT_STYLES[style] + ' 모양으로 바꿨습니다.', 'info');
+      this.toast('🛖 움막을 ' + EC.HUT_STYLE_DEFS[style].name + ' 모양으로 바꿨습니다.', 'info');
       this.save(true);
       this.ui.renderPanel();
+      this.ui.renderHut();
+    }
+
+    /* Carry a piece of furniture into a home. It costs nothing but the world has
+       to have opened it first — the days lived, the prosperity, a discovery. */
+    setFurniture(hutId, slot, key) {
+      const hut = this.colony.decor.find(d => d.id === Number(hutId) && !d.destroyed);
+      if (!hut || hut.type !== 'hut') return false;
+      const item = EC.furnList(slot).find(f => f.key === key);
+      if (!item) return false;
+      if (!this.isUnlocked('furn', slot + ':' + key)) {
+        this.toast('🔒 ' + item.name + '은(는) ' + EC.reqText(item.req) + '에서 해금됩니다.', 'warn');
+        return false;
+      }
+      const res = this.colony.setFurniture(hut, slot, key);
+      if (!res) return false;
+      const fam = this.colony.families.find(f => f.hutId === hut.id);
+      const where = fam ? this.colony.familyName(fam) : '움막';
+      this.toast(res.up
+        ? '🪵 ' + where + '에 ' + item.icon + ' ' + item.name + '을(를) 들였습니다. 집 안이 한결 살림집 같아집니다.'
+        : '🪵 ' + where + '의 ' + item.name + '을(를) 내려놓았습니다.', 'good', 4200);
+      this.audio.play('chime');
+      this.save(true);
+      return true;
     }
 
     /* ------------------------------------------------------------ map gestures */
@@ -11068,6 +12326,8 @@ html[data-wide] .tTitle{font-size:48px}
 
     tapWorld(wx, wy, sx, sy) {
       if (!this.started) return;
+      // a tap on the map outside the little room card puts it away again
+      if (this.ui.hutOpen) this.ui.closeHut();
       const z = this.cam.zoom;
       const vHit = Math.max(34, 26 / z);
       const dFire = Math.hypot(wx - this.world.cx, wy - this.world.cy);
@@ -11123,6 +12383,12 @@ html[data-wide] .tTitle{font-size:48px}
       const dec = this.colony.decorAt(wx, wy, 4);
       if (dec) {
         this.selectedDecor = dec;
+        // a finished home opens: the room inside, its people and its furniture
+        if (dec.type === 'hut' && dec.built) {
+          this.ui.openHut(dec);
+          this.audio.play('tap');
+          return;
+        }
         this.ui.openPanel('decor', dec);
         this.audio.play('tap');
         return;
@@ -11269,11 +12535,6 @@ html[data-wide] .tTitle{font-size:48px}
         this.nextCave = this.simT + U.rand(EC.DAY_LEN * 1.6, EC.DAY_LEN * 2.6);
         if (!this.event) this.startCaveTrade();
       }
-      // wandering traders visit the fire regularly — barter is the whole economy
-      if (this.nextTrader && this.simT > this.nextTrader) {
-        this.nextTrader = this.simT + U.rand(EC.DAY_LEN * 1.4, EC.DAY_LEN * 2.2);
-        if (!this.event && this.colony.pop >= 2) this.startTraderVisit();
-      }
     }
 
     fireEventDef(def) {
@@ -11290,15 +12551,14 @@ html[data-wide] .tTitle{font-size:48px}
       const give = 3;
       const getN = 4 + (this.cave.trades > 2 ? 1 : 0);
       const wName = EC.MAT[want] ? EC.MAT[want].name : want;
-      this.trader = { x: this.world.cx + 110, y: this.world.cy - 40, t: 40 };
       this.startEvent({
-        id: 'caveTrader', icon: '🕳️', title: '동굴 부족의 교역꾼',
-        text: '바위산 너머 동굴 부족의 사냥꾼이 가죽 자루를 메고 왔습니다. 검은 흑요석을 내밀며 ' + wName + '을(를) 달라고 합니다.',
+        id: 'caveVisitor', icon: '🕳️', title: '동굴 부족의 사냥꾼',
+        text: '바위산 너머 동굴 부족의 사냥꾼이 가죽 자루를 메고 왔습니다. 검은 흑요석을 내밀며 ' + wName + '을(를) 나누자고 손짓합니다.',
         trade: '🟫 ' + wName + ' ' + give + ' ↔ ⬛ 흑요석 ' + getN,
         timer: 40,
         choices: [
           {
-            label: '바꾼다', sub: wName + ' -' + give + ' · 흑요석 +' + getN,
+            label: '나눠 준다', sub: wName + ' -' + give + ' · 흑요석 +' + getN,
             act: (G) => {
               if ((G.res[want] || 0) < give) { G.toast('가진 것이 부족해 교환이 성사되지 않았습니다.', 'warn'); return; }
               G.res[want] -= give;
@@ -11306,44 +12566,13 @@ html[data-wide] .tTitle{font-size:48px}
               G.cave.relation = Math.min(100, G.cave.relation + 10);
               G.cave.trades++;
               G.experience('obsidian', getN);
-              G.barterCount = (G.barterCount || 0) + 1;
               G.world.addFloat(G.world.cx, G.world.cy - 40, '⬛ +' + getN, '#e0e0f0');
-              G.toast('🤝 동굴 부족과 물물교환을 했습니다.', 'good');
+              G.toast('🤝 동굴 부족과 흑요석을 나눴습니다. 사이가 조금 가까워집니다.', 'good');
               G.audio.play('trade');
               G.checkAlliance();
             }
           },
-          { label: '이번엔 사양한다', sub: '관계 그대로', act: (G) => G.toast('교역꾼이 고개를 끄덕이고 돌아갑니다.'), auto: true }
-        ]
-      });
-    }
-
-    startTraderVisit() {
-      const keys = ['wood', 'stone', 'flint', 'hide', 'food', 'herb', 'pottery'].filter(k => (this.res[k] || 0) >= 2);
-      const want = keys.length ? U.pick(keys) : 'food';
-      const offer = U.pick(['obsidian', 'bone', 'sinew', 'shell', 'pottery', 'herb'].filter(k => k !== want));
-      const giveN = want === 'obsidian' ? 1 : 2;
-      const getN = offer === 'shell' ? 2 : 1;
-      const wName = EC.MAT[want] ? EC.MAT[want].name : want;
-      const oName = EC.MAT[offer] ? EC.MAT[offer].name : offer;
-      this.startEvent({
-        id: 'wanderTrader', icon: '🧙', title: '떠돌이 교역꾼',
-        text: '먼 초원에서 온 떠돌이가 불빛을 보고 앉았습니다. 화폐는 쓰지 않습니다. 가진 것끼리 바꾸자는 손짓입니다.',
-        trade: (EC.MAT[want] ? EC.MAT[want].icon : '') + ' ' + wName + ' ' + giveN + ' ↔ ' + (EC.MAT[offer] ? EC.MAT[offer].icon : '') + ' ' + oName + ' ' + getN,
-        timer: 40,
-        choices: [
-          {
-            label: '바꾼다', sub: wName + ' -' + giveN + ' · ' + oName + ' +' + getN,
-            act: (G) => {
-              if ((G.res[want] || 0) < giveN) { G.toast('가진 것이 부족합니다.', 'warn'); return; }
-              G.res[want] -= giveN;
-              G.addRes(offer, getN, true);
-              G.barterCount = (G.barterCount || 0) + 1;
-              G.toast('🤝 떠돌이와 물물교환을 했습니다.', 'good');
-              G.audio.play('trade');
-            }
-          },
-          { label: '사양한다', sub: '그냥 보낸다', act: (G) => G.toast('떠돌이는 손을 흔들고 길을 떠났습니다.'), auto: true }
+          { label: '이번엔 사양한다', sub: '관계 그대로', act: (G) => G.toast('동굴 부족의 사냥꾼이 고개를 끄덕이고 돌아갑니다.'), auto: true }
         ]
       });
     }
@@ -11498,22 +12727,44 @@ html[data-wide] .tTitle{font-size:48px}
     }
 
     /* ----------------------------------------------------------------- unlock */
+    /* One list of everything the world can open — village works, home designs,
+       hearths, heirlooms, the furniture inside the huts and the small culture of
+       the band. The codex, the toast and the hut card all read this list. */
     unlockList() {
       const out = [];
       for (const k in EC.DECOR) {
         const d = EC.DECOR[k];
-        if (d.unlock) out.push({ kind: 'decor', key: k, name: d.name, icon: d.icon, at: d.unlock });
+        if (d.unlock) out.push({ kind: 'decor', key: k, name: d.name, icon: d.icon, at: d.unlock, req: { prosperity: d.unlock }, group: '마을 시설' });
       }
       EC.HUT_STYLE_DEFS.forEach((s, i) => {
-        if (s.unlock) out.push({ kind: 'style', key: i, name: s.name, icon: s.icon, at: s.unlock });
+        if (s.unlock) out.push({ kind: 'style', key: String(i), name: s.name, icon: s.icon, at: s.unlock, req: { prosperity: s.unlock }, group: '움막 모양' });
       });
       for (const h of EC.HEIRLOOMS) {
-        if (h.unlock) out.push({ kind: 'heirloom', key: h.key, name: h.name, icon: h.icon, at: h.unlock });
+        if (h.unlock) out.push({ kind: 'heirloom', key: h.key, name: h.name, icon: h.icon, at: h.unlock, req: { prosperity: h.unlock }, group: '가보' });
       }
       EC.FIRE_STYLES.forEach((f, i) => {
-        if (f.unlock) out.push({ kind: 'fire', key: i, name: f.name, icon: f.icon, at: f.unlock });
+        if (f.unlock) out.push({ kind: 'fire', key: String(i), name: f.name, icon: f.icon, at: f.unlock, req: { prosperity: f.unlock }, group: '화로' });
       });
+      for (const slot of EC.FURN_SLOTS) {
+        for (const f of EC.furnList(slot.key)) {
+          if (!f.req) continue;
+          out.push({ kind: 'furn', key: slot.key + ':' + f.key, slot: slot.key, ik: f.key, name: f.name, icon: f.icon,
+            at: f.req.prosperity || 0, req: f.req, group: '집 안 살림 · ' + slot.name, desc: f.desc });
+        }
+      }
+      for (const c of EC.CULTURE) {
+        out.push({ kind: 'culture', key: c.key, name: c.name, icon: c.icon, at: (c.req && c.req.prosperity) || 0,
+          req: c.req, group: '생활·문화', desc: c.desc });
+      }
       return out.sort((a, b) => a.at - b.at);
+    }
+
+    /* whether the world has opened this one; a saved game crossing a threshold
+       while the tab was closed still counts */
+    unlockMet(u) {
+      if (!u) return false;
+      if (!u.req) return true;
+      return EC.reqMet(u.req, this, this.prosperity().score);
     }
 
     isUnlocked(kind, key) {
@@ -11530,22 +12781,98 @@ html[data-wide] .tTitle{font-size:48px}
         const f = EC.FIRE_STYLES[key];
         return !f || !f.unlock || score >= f.unlock;
       }
+      if (kind === 'furn') {
+        const parts = String(key).split(':');
+        const item = EC.furnList(parts[0]).find(f => f.key === parts[1]);
+        return !item || EC.reqMet(item.req || null, this, score);
+      }
+      if (kind === 'culture') {
+        const c = EC.CULTURE.find(x => x.key === key);
+        return !c || EC.reqMet(c.req || null, this, score);
+      }
       const s = EC.HUT_STYLE_DEFS[key];
       return !s || !s.unlock || score >= s.unlock;
     }
 
     checkUnlocks() {
       if (!this.notifiedUnlocks) this.notifiedUnlocks = [];
-      const score = this.prosperity().score;
+      const fresh = [];
       for (const u of this.unlockList()) {
         const id = u.kind + ':' + u.key;
         if (this.notifiedUnlocks.indexOf(id) >= 0) continue;
-        if (score < u.at) continue;
+        if (!this.unlockMet(u)) continue;
         this.notifiedUnlocks.push(id);
-        this.toast('🔓 새 ' + (u.kind === 'decor' ? '꾸미기' : '집 디자인') + ' 해금! ' + u.icon + ' ' + u.name +
-          ' — 번영도 ' + u.at + ' 달성', 'good', 5600);
-        this.audio.play('chime');
+        fresh.push(u);
+        // a new custom is written into the chronicle right where it happened
+        if (u.kind === 'culture') this.addMural('culture', { name: u.name, icon: u.icon, desc: u.desc || '' });
       }
+      if (!fresh.length) return;
+      this.codexNew = true;
+      this.audio.play('chime');
+      const label = (u) => u.kind === 'furn' ? '집 안 살림' : u.kind === 'culture' ? '부족의 문화'
+        : u.kind === 'style' ? '움막 모양' : u.kind === 'fire' ? '화로' : u.kind === 'heirloom' ? '가보' : '마을 꾸미기';
+      // two at most, then one summary line: a fat evening of unlocks must not
+      // bury the screen in toasts (the 20-second repeat guard stays as it was)
+      fresh.slice(0, 2).forEach((u, i) => {
+        setTimeout(() => {
+          if (!this.started) return;
+          this.toast('🔓 새 ' + label(u) + ' 해금! ' + u.icon + ' ' + u.name + ' — ' + EC.reqText(u.req) + ' 달성', 'good', 5600);
+        }, i * 700);
+      });
+      if (fresh.length > 2) {
+        setTimeout(() => {
+          if (!this.started) return;
+          this.toast('🔓 오늘 새로 열린 것 ' + fresh.length + '가지 — 📖 도감에서 한눈에 볼 수 있습니다.', 'good', 5200);
+        }, 1500);
+      }
+    }
+
+    /* how far to the next thing, and what is closest — the "just a little more"
+       line the village tab and the codex both show */
+    nextUnlocks(n) {
+      const score = this.prosperity().score;
+      const met = (u) => this.unlockMet(u);
+      const gap = (u) => {
+        const r = u.req || {};
+        let g = 0;
+        if (r.prosperity !== undefined) g += Math.max(0, r.prosperity - score);
+        if (r.day !== undefined) g += Math.max(0, r.day - this.day) * 10;
+        if (r.pop !== undefined) g += Math.max(0, r.pop - this.pop) * 5;
+        if (r.disc && !this.disc[r.disc]) g += 45;
+        if (r.caveTrades !== undefined) g += Math.max(0, r.caveTrades - (this.cave.trades || 0)) * 30;
+        if (r.chief && !this.chief) g += 60;
+        if (r.bigHunts !== undefined) g += Math.max(0, r.bigHunts - ((this.stats && this.stats.bigHunts) || 0)) * 120;
+        return g;
+      };
+      const pct = (u) => {
+        const r = u.req || {};
+        const fr = [];
+        if (r.prosperity !== undefined) fr.push(score / Math.max(1, r.prosperity));
+        if (r.day !== undefined) fr.push(this.day / Math.max(1, r.day));
+        if (r.pop !== undefined) fr.push(this.pop / Math.max(1, r.pop));
+        if (r.disc !== undefined) fr.push(this.disc[r.disc] ? 1 : 0);
+        if (r.caveTrades !== undefined) fr.push((this.cave.trades || 0) / Math.max(1, r.caveTrades));
+        if (r.chief !== undefined) fr.push(this.chief ? 1 : 0);
+        if (r.bigHunts !== undefined) fr.push(((this.stats && this.stats.bigHunts) || 0) / Math.max(1, r.bigHunts));
+        return fr.length ? U.clamp(Math.min(...fr), 0, 1) : 0;
+      };
+      return this.unlockList().filter(u => !met(u)).sort((a, b) => gap(a) - gap(b)).slice(0, n || 3)
+        .map(u => Object.assign({}, u, { gap: Math.round(gap(u)), pct: pct(u) }));
+    }
+
+    unlockStats() {
+      const all = this.unlockList();
+      let got = 0;
+      for (const u of all) if (this.unlockMet(u)) got++;
+      return { total: all.length, got };
+    }
+
+    /* what every home holds, in one number: furnishing a hut raises the whole
+       world's prosperity a little, which opens the next thing */
+    furnitureScore() {
+      let n = 0;
+      for (const h of this.colony.decorOf('hut')) if (h.built) n += this.colony.hutComfort(h);
+      return n;
     }
 
     /* ----------------------------------------------------------------- heirloom */
@@ -11580,11 +12907,12 @@ html[data-wide] .tTitle{font-size:48px}
         { key: '인구', icon: '👥', value: this.pop * 6 },
         { key: '세대', icon: '🌱', value: (this.maxGeneration || 1) * 12 },
         { key: '발견', icon: '💡', value: Object.keys(this.disc).length * 8 },
-        { key: '집', icon: '🛖', value: huts * 4 },
+        { key: '집', icon: '🛖', value: huts * 6 },
         { key: '꾸미기', icon: '🪵', value: Math.max(0, decor - huts) * 2 },
+        { key: '살림', icon: '🛏️', value: this.furnitureScore() },
         { key: '벽화', icon: '🎨', value: this.murals.length * 3 },
         { key: '동물', icon: '🐕', value: companions * 10 },
-        { key: '교역', icon: '🤝', value: (this.cave.trades + (this.barterCount || 0)) * 2 }
+        { key: '교역', icon: '🤝', value: this.cave.trades * 2 }
       ];
       const score = parts.reduce((n, p) => n + p.value, 0);
       const titles = [
@@ -11677,16 +13005,12 @@ html[data-wide] .tTitle{font-size:48px}
           this.toast('🌵 가뭄이 이어집니다. 부족민들이 강에서 물을 길어 밭을 돌봅니다.', 'warn', 4600);
         }
       }
-      // rain puts the fire out unless they have learned to bank the embers
-      if (this.core.lit && w.rain > 0.55) {
-        this.core.fuel = Math.max(0, this.core.fuel - dt * 0.9);
-        if (!this.disc.ember && this.core.fuel < 8 && Math.random() < dt * 0.35) {
-          this.core.lit = false;
-          this.core.fuel = 0;
-          this.experience('fireOut', 1);
-          this.toast('🌧️ 비에 불이 꺼졌습니다! 모두 얼어붙은 채 잿더미를 바라봅니다.', 'warn', 5000);
-          this.audio.play('warn');
-        }
+      // rain used to put the fire out on its own (fuel drained 32× faster and a
+      // roll could kill the flame at 8%). Now rain is a slow damp hand: without
+      // a canopy it costs a little fuel, and the fire only dies when it truly
+      // runs empty.
+      if (this.core.lit && w.rain > 0.55 && !this.fireShelter()) {
+        this.core.fuel = Math.max(0, this.core.fuel - dt * 0.05);
       }
       if (this.disc.ember) {
         this.core.ember = true;
@@ -11770,7 +13094,6 @@ html[data-wide] .tTitle{font-size:48px}
         if (!v.dead && v.hp < v.hpMax * 0.55) this.experience('injured', 0.02);
       }
 
-      if (this.trader) { this.trader.t -= dt; if (this.trader.t <= 0) this.trader = null; }
 
       // reveal more of the map around the village and its people
       this.revealT = (this.revealT || 0) - dt;
@@ -11784,7 +13107,6 @@ html[data-wide] .tTitle{font-size:48px}
       // stats + autosave
       if (this.pop > this.stats.maxPop) this.stats.maxPop = this.pop;
       this.stats.days = this.day;
-      this.stats.barter = this.barterCount;
       this.saveT = (this.saveT || 0) + dt;
       if (this.saveT > 9) { this.saveT = 0; this.save(); }
 
@@ -11984,7 +13306,6 @@ html[data-wide] .tTitle{font-size:48px}
         stats: Object.assign({}, this.stats),
         frames: this.frames || 0, loopErrors: this.loopErrors || 0,
         riverFound: !!this.riverFound,
-        barterCount: this.barterCount || 0,
         ending: false
       };
     }
