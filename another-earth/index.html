@@ -975,6 +975,14 @@ html[data-wide] .tTitle{font-size:48px}
   ];
   EC.DAY_LEN = 180;        // seconds per day at ×1
   EC.SEASON_DAYS = 6;      // days per season
+
+  /* Fire balance, in one place so the HUD text and the sim never drift apart.
+     A full firebox (100) lasts about ten game days at ×1 in spring/autumn
+     (winter still burns twice as fast), and one log keeps the flame going for a
+     day and a half — so the wood the tribe hauls home still leaves plenty for
+     huts, workshops and walls. */
+  EC.FUEL_BURN = 0.065;    // fuel per second at ×1 before the season multiplier
+  EC.WOOD_FUEL = 14;       // fuel one log of firewood gives
   EC.START_YEAR = -12000;
 
   /* Life stages, measured in in-game days lived. The tribe lives forever:
@@ -4969,7 +4977,7 @@ html[data-wide] .tTitle{font-size:48px}
             if (wood >= 1 && G.core.fuel < 98) {
               const take = Math.min(2, wood);
               G.res.wood -= take;
-              G.core.fuel = Math.min(100, G.core.fuel + take * 8);
+              G.core.fuel = Math.min(100, G.core.fuel + take * EC.WOOD_FUEL);
               if (!G.core.lit) { G.core.lit = true; G.toast('🔥 불씨가 다시 살아났습니다.', 'good'); }
               w.addFloat(w.cx, w.cy - 46, '+연료', '#f0c08a');
             }
@@ -5999,14 +6007,29 @@ html[data-wide] .tTitle{font-size:48px}
     }
 
     clampCam() {
-      const G = this.G, cam = G.cam;
+      const G = this.G, cam = G && G.cam, world = G && G.world;
+      if (!cam || !world) return;
+      // a lost or half-received gesture must never be able to leave the camera
+      // NaN / infinite: that draws nothing at all and the whole map goes blank
+      if (!Number.isFinite(cam.zoom) || cam.zoom <= 0) cam.zoom = 1;
       const vw = this.W / cam.zoom, vh = this.H / cam.zoom;
-      const w = G.world.w, h = G.world.h;
+      if (!Number.isFinite(vw) || !Number.isFinite(vh) || vw <= 0 || vh <= 0) return;
+      const w = world.w, h = world.h;
       // a little room past the map edge, so the far bank, the ridge and the cave
-      // can be pushed into the middle of the screen instead of hugging the frame
-      const pad = Math.min(260, Math.max(90, Math.min(vw, vh) * 0.14));
-      cam.x = vw >= w + pad * 2 ? w / 2 : U.clamp(cam.x, vw / 2 - pad, w - vw / 2 + pad);
-      cam.y = vh >= h + pad * 2 ? h / 2 : U.clamp(cam.y, vh / 2 - pad, h - vh / 2 + pad);
+      // can be pushed into the middle of the screen instead of hugging the frame.
+      // The room is in world units, but capped as a share of the screen: zoomed in
+      // the camera may not wander far enough that the dark outside swallows the map.
+      const padBase = Math.min(260, Math.max(90, Math.min(vw, vh) * 0.14));
+      const clampAxis = (v, view, size, padWorld) => {
+        const pad = Math.min(padWorld, view * 0.22);
+        if (view >= size + pad * 2) return size / 2;
+        const lo = view / 2 - pad, hi = size - view / 2 + pad;
+        return U.clamp(v, Math.min(lo, hi), Math.max(lo, hi));
+      };
+      cam.x = clampAxis(cam.x, vw, w, padBase);
+      cam.y = clampAxis(cam.y, vh, h, padBase);
+      if (!Number.isFinite(cam.x)) cam.x = w / 2;
+      if (!Number.isFinite(cam.y)) cam.y = h / 2;
     }
 
     screenToWorld(sx, sy) {
@@ -6019,6 +6042,12 @@ html[data-wide] .tTitle{font-size:48px}
 
     /* -------------------------------------------------------------------- draw */
     draw() {
+      // a camera that a lost gesture left NaN / infinite is repaired here as well:
+      // one bad frame must never blank the whole map
+      const cam0 = this.G && this.G.cam;
+      if (cam0 && (!Number.isFinite(cam0.x) || !Number.isFinite(cam0.y) || !Number.isFinite(cam0.zoom))) {
+        this.clampCam();
+      }
       this.lod = (this.G.cam.zoom || 1) < 1.02;
       const G = this.G, ctx = this.ctx, z = G.cam.zoom, dpr = this.dpr;
       // a frame never inherits a leaked save/clip from the one before it
@@ -6095,17 +6124,26 @@ html[data-wide] .tTitle{font-size:48px}
       const x0 = Math.max(0, vx0), y0 = Math.max(0, vy0);
       const x1 = Math.min(w.w, vx1), y1 = Math.min(w.h, vy1);
       const pat = this.pattern('ground');
-      // far out, let the ground run past the edge of the map so the whole valley
-      // reads as one plain instead of a postage stamp in the dark
       const far = (G.cam.zoom || 1) < 0.62;
-      if (far) {
+      const overX = vx0 < 0 || vx1 > w.w, overY = vy0 < 0 || vy1 > w.h;
+      // the land runs on a little past the map edge, then falls away into the dark:
+      // the frame never opens onto a hard rectangle of black when the camera is
+      // pushed to a corner. Everything drawn before the map rect itself is the
+      // off-map ground, so the map always stays the brightest thing on screen.
+      if (overX || overY) {
         ctx.save();
         ctx.fillStyle = pat || '#2b3324';
+        ctx.globalAlpha = 0.35;
         ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
-        // …then let it fall away into the dark, so the map has no hard frame
-        ctx.fillStyle = 'rgba(8,10,8,0.66)';
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = 'rgba(4,6,5,0.55)';
         ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
         ctx.restore();
+      }
+      if (far) {
+        // …and far out the whole valley fades toward the dark, without a frame
+        ctx.fillStyle = 'rgba(8,10,8,0.30)';
+        ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
       }
       ctx.fillStyle = pat || '#35402c';
       ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
@@ -6126,13 +6164,34 @@ html[data-wide] .tTitle{font-size:48px}
         ctx.fillStyle = 'rgba(24,32,34,' + (0.10 + G.weather.rain * 0.14).toFixed(2) + ')';
         ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
       }
-      // world edge
+      // world edge: a soft band of dark, never a wall
       if (!far) {
-        ctx.fillStyle = 'rgba(0,0,0,0.45)';
-        if (vx0 < 0) ctx.fillRect(vx0, vy0, -vx0, vy1 - vy0);
-        if (vy0 < 0) ctx.fillRect(vx0, vy0, vx1 - vx0, -vy0);
-        if (vx1 > w.w) ctx.fillRect(w.w, vy0, vx1 - w.w, vy1 - vy0);
-        if (vy1 > w.h) ctx.fillRect(vx0, w.h, vx1 - vx0, vy1 - w.h);
+        const B = 46 / (G.cam.zoom || 1);
+        const EDGE = 'rgba(8,10,8,0.5)', CLEAR = 'rgba(8,10,8,0)';
+        if (vx0 < 0) {
+          const g = ctx.createLinearGradient(vx0, 0, B, 0);
+          g.addColorStop(0, EDGE); g.addColorStop(1, CLEAR);
+          ctx.fillStyle = g;
+          ctx.fillRect(vx0, vy0, -vx0 + B, vy1 - vy0);
+        }
+        if (vy0 < 0) {
+          const g = ctx.createLinearGradient(0, vy0, 0, B);
+          g.addColorStop(0, EDGE); g.addColorStop(1, CLEAR);
+          ctx.fillStyle = g;
+          ctx.fillRect(vx0, vy0, vx1 - vx0, -vy0 + B);
+        }
+        if (vx1 > w.w) {
+          const g = ctx.createLinearGradient(vx1, 0, w.w - B, 0);
+          g.addColorStop(0, EDGE); g.addColorStop(1, CLEAR);
+          ctx.fillStyle = g;
+          ctx.fillRect(w.w - B, vy0, vx1 - w.w + B, vy1 - vy0);
+        }
+        if (vy1 > w.h) {
+          const g = ctx.createLinearGradient(0, vy1, 0, w.h - B);
+          g.addColorStop(0, EDGE); g.addColorStop(1, CLEAR);
+          ctx.fillStyle = g;
+          ctx.fillRect(vx0, w.h - B, vx1 - vx0, vy1 - w.h + B);
+        }
       }
     }
 
@@ -8493,8 +8552,12 @@ html[data-wide] .tTitle{font-size:48px}
     drawFog(ctx, G) {
       const w = G.world, z = G.cam.zoom;
       const ox = this.W / 2 - G.cam.x * z, oy = this.H / 2 - G.cam.y * z;
+      // zoomed out to take in the whole valley the fog must not read as a black
+      // wall: it stays a dark shroud, but the shape of land, river and ridge shows
+      const k = U.clamp((z - 0.3) / 0.8, 0, 1);
+      const alpha = (G.titleMode ? 0.46 : 0.5) * (0.76 + 0.24 * k);
       ctx.save();
-      ctx.globalAlpha = G.titleMode ? 0.7 : 0.72;
+      ctx.globalAlpha = alpha;
       ctx.drawImage(w.fog, ox, oy, w.w * z, w.h * z);
       ctx.restore();
     }
@@ -8897,47 +8960,72 @@ html[data-wide] .tTitle{font-size:48px}
 
       const local = (e) => {
         const r = cv.getBoundingClientRect();
-        return { x: e.clientX - r.left, y: e.clientY - r.top };
+        const x = e.clientX - r.left, y = e.clientY - r.top;
+        // a lost touch can arrive without coordinates; a NaN here used to travel
+        // into cam.x and leave the map blank until the player recentred
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+        return { x, y };
+      };
+      const pair = () => {
+        const v = [...pts.values()];
+        const a = v[0], b = v[1];
+        return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+      };
+      /* re-baseline after a finger joins/leaves: the spread and the last point are
+         taken from where the fingers are now, so removing the second finger of a
+         pinch can never turn the gap between the two into a sudden pan */
+      const reanchor = () => {
+        if (pts.size >= 2) {
+          const s = pair();
+          pinchD = s.d; pinchZ = G.cam.zoom;
+        } else if (pts.size === 1) {
+          const p = [...pts.values()][0];
+          lastX = p.x; lastY = p.y; moved = 0;
+        }
+        dragging = true;
       };
       cv.addEventListener('pointerdown', (e) => {
         try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
         const p = local(e);
+        if (!p) return;
         pts.set(e.pointerId, p);
         if (pts.size === 1) {
           dragging = false; moved = 0; lastX = p.x; lastY = p.y; downT = performance.now();
-        } else if (pts.size === 2) {
-          const [a, b] = [...pts.values()];
-          pinchD = Math.hypot(a.x - b.x, a.y - b.y) || 1;
-          pinchZ = G.cam.zoom;
-          dragging = true;
+        } else {
+          reanchor();
         }
       });
       cv.addEventListener('pointermove', (e) => {
         if (!pts.has(e.pointerId)) return;
         const p = local(e);
+        if (!p) return;
         pts.set(e.pointerId, p);
         if (pts.size >= 2) {
-          const [a, b] = [...pts.values()];
-          const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
-          G.setZoom(pinchZ * (d / pinchD), (a.x + b.x) / 2, (a.y + b.y) / 2);
+          const s = pair();
+          G.setZoom(pinchZ * (s.d / pinchD), s.mx, s.my);
           return;
         }
         const dx = p.x - lastX, dy = p.y - lastY;
+        lastX = p.x; lastY = p.y;
+        // one stray jump bigger than the screen is a lost pointer, not a drag
+        if (!Number.isFinite(dx) || !Number.isFinite(dy) || Math.abs(dx) + Math.abs(dy) > G.renderer.W + G.renderer.H) {
+          dragging = true;
+          return;
+        }
         moved += Math.abs(dx) + Math.abs(dy);
         if (moved > TAP_SLOP) dragging = true;
         if (dragging) {
           G.panBy(-dx / G.cam.zoom, -dy / G.cam.zoom);
           G.followOn = false;
         }
-        lastX = p.x; lastY = p.y;
       });
       const end = (e, allowTap) => {
         if (!pts.has(e.pointerId)) return;
         const p = local(e);
         pts.delete(e.pointerId);
-        if (pts.size !== 0) return;
+        if (pts.size !== 0) { reanchor(); return; }
         const held = performance.now() - downT;
-        if (allowTap && !dragging && moved < TAP_SLOP && held < TAP_MS) {
+        if (allowTap && p && !dragging && moved < TAP_SLOP && held < TAP_MS) {
           const w = G.renderer.screenToWorld(p.x, p.y);
           G.tapWorld(w.x, w.y, p.x, p.y);
         }
@@ -8945,7 +9033,10 @@ html[data-wide] .tTitle{font-size:48px}
       };
       cv.addEventListener('pointerup', (e) => end(e, true));
       cv.addEventListener('pointercancel', (e) => end(e, false));
-      cv.addEventListener('lostpointercapture', (e) => { pts.delete(e.pointerId); dragging = false; });
+      cv.addEventListener('lostpointercapture', (e) => {
+        if (pts.has(e.pointerId)) pts.delete(e.pointerId);
+        if (pts.size) reanchor(); else dragging = false;
+      });
       cv.addEventListener('wheel', (e) => {
         e.preventDefault();
         G.setZoom(G.cam.zoom * (e.deltaY > 0 ? 0.9 : 1.1), e.clientX, e.clientY);
@@ -9131,7 +9222,7 @@ html[data-wide] .tTitle{font-size:48px}
       <div class="rowBetween"><span>🔥 연료</span><span>${fuel} / 100</span></div>
       <div class="gauge" style="margin:3px 0 7px"><i style="width:${fuel}%"></i></div>
       <div class="rowBetween">
-        <span>🪵 땔감 2 → 연료 +12</span>
+        <span>🪵 땔감 2 → 연료 +${EC.WOOD_FUEL * 2}</span>
         <button class="btn" data-act="fuel" ${G.res.wood < 2 ? 'disabled' : ''}>땔감 넣기</button>
       </div>
       <div class="sechead">화로 디자인 <i>— 번영도가 오르면 열립니다</i></div>
@@ -10215,7 +10306,7 @@ html[data-wide] .tTitle{font-size:48px}
     addFuelFromWood() {
       if (this.res.wood < 2) { this.toast('🪵 땔감이 부족합니다.'); return; }
       this.res.wood -= 2;
-      this.core.fuel = Math.min(100, this.core.fuel + 12);
+      this.core.fuel = Math.min(100, this.core.fuel + EC.WOOD_FUEL * 2);
       if (!this.core.lit && this.core.fuel > 1) {
         this.core.lit = true;
         this.toast('🔥 불씨가 다시 살아났습니다.', 'good');
@@ -10350,6 +10441,7 @@ html[data-wide] .tTitle{font-size:48px}
 
     /* ------------------------------------------------------------ map gestures */
     panBy(dx, dy) {
+      if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
       this.cam.x += dx; this.cam.y += dy;
       this.autoCam = false;
       this.renderer.clampCam();
@@ -10359,7 +10451,9 @@ html[data-wide] .tTitle{font-size:48px}
     setZoom(z, sx, sy) {
       if (sx === undefined) sx = this.renderer.W / 2;
       if (sy === undefined) sy = this.renderer.H / 2;
+      if (!Number.isFinite(z) || !Number.isFinite(sx) || !Number.isFinite(sy)) return;
       z = U.clamp(z, this.minZoom(), this.maxZoom());
+      if (!Number.isFinite(z) || z <= 0) return;
       const before = this.renderer.screenToWorld(sx, sy);
       this.cam.zoom = z;
       const after = this.renderer.screenToWorld(sx, sy);
@@ -10725,7 +10819,7 @@ html[data-wide] .tTitle{font-size:48px}
       if (kind === 'fire') {
         if (this.res.wood >= 8) {
           this.res.wood -= 8;
-          this.core.fuel = Math.min(100, this.core.fuel + 26);
+          this.core.fuel = Math.min(100, this.core.fuel + EC.WOOD_FUEL * 3);
           this.core.lightR = Math.max(this.core.lightR, this.lightTarget() * 1.1);
           for (const e of this.world.enemies) e.hp = Math.max(0, e.hp - 10);
           this.world.enemies = this.world.enemies.filter(e => e.hp > 0);
@@ -11017,7 +11111,7 @@ html[data-wide] .tTitle{font-size:48px}
       // fire fuel
       if (this.core.lit) {
         const seasonMul = EC.SEASONS[this.season].fuelMul;
-        const use = 0.135 * seasonMul * (1 - Math.min(0.6, this.fx.fuelSave));
+        const use = EC.FUEL_BURN * seasonMul * (1 - Math.min(0.6, this.fx.fuelSave));
         this.core.fuel = Math.max(0, this.core.fuel - use * dt);
         if (this.core.fuel <= 0) {
           if (this.disc.ember) {
