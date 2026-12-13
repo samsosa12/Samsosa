@@ -75,6 +75,14 @@ button{font-family:inherit;touch-action:manipulation;-webkit-tap-highlight-color
 
 /* ------------------------------------------------------------------- mid */
 #mid{flex:1;position:relative;pointer-events:none;overflow:hidden}
+#zoomCtl{position:absolute;right:8px;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+#zoomCtl button{width:42px;height:42px;border-radius:12px;padding:0;line-height:1;
+  background:rgba(18,14,10,.74);border:1px solid var(--line);color:var(--ink);font-size:17px;
+  box-shadow:0 4px 14px rgba(0,0,0,.45);backdrop-filter:blur(6px);touch-action:none}
+#zoomCtl button:active{background:rgba(232,163,74,.24);transform:scale(.96)}
+#zoomCtl button#zoomFit{font-size:14px}
+#hud.sheetOpen #zoomCtl{opacity:.25}
 #toasts{position:absolute;left:0;right:0;top:116px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:0 10px}
 .toast{pointer-events:none;max-width:min(90vw,330px);padding:4px 11px;border-radius:10px;
   background:rgba(22,18,13,.92);border:1px solid rgba(240,220,180,.18);font-size:11.5px;line-height:1.4;
@@ -437,6 +445,11 @@ html[data-wide] .tTitle{font-size:48px}
   <div id="mid">
     <div id="pausedTag">⏸ 멈춰서 지켜보는 중</div>
     <div id="toasts"></div>
+    <div id="zoomCtl">
+      <button id="zoomIn" aria-label="줌인">＋</button>
+      <button id="zoomOut" aria-label="줌아웃">−</button>
+      <button id="zoomFit" aria-label="맵 전체 보기">⤢</button>
+    </div>
     <div id="hint" class="hide"></div>
     <div id="inspector" class="hide"></div>
     <div id="eventCard" class="hide"></div>
@@ -2260,6 +2273,16 @@ html[data-wide] .tTitle{font-size:48px}
       return this.riverDist(x, y) < this.river.w * 0.46;
     }
 
+    /* the same, with a little dry margin: where a walker is allowed to stand */
+    waterAt(x, y, pad) {
+      const m = pad || 0;
+      for (const p of [this.pond, this.pond2]) {
+        const kx = p.rx * 0.94 + m, ky = p.ry * 0.94 + m;
+        if (((x - p.x) / kx) ** 2 + ((y - p.y) / ky) ** 2 < 1) return true;
+      }
+      return this.riverDist(x, y) < this.river.w * 0.46 + m;
+    }
+
     riverDist(x, y) {
       const pts = this.river.pts;
       let best = Infinity;
@@ -2276,39 +2299,146 @@ html[data-wide] .tTitle{font-size:48px}
       return best;
     }
 
-    nearRiver(x, y, pad) {
-      return this.riverDist(x, y) < this.river.w * 0.5 + (pad === undefined ? 60 : pad);
-    }
-
-    nearestWater(x, y) {
-      let best = null, bd = Infinity;
-      for (const p of [this.pond, this.pond2]) {
-        const d = Math.hypot(p.x - x, p.y - y);
-        if (d < bd) { bd = d; best = { x: p.x, y: p.y + p.ry * 0.86, kind: 'pond' }; }
-      }
-      // nearest river point
+    /* nearest point on the river centre line, plus the bank it sits on and the
+       outward normal — everything the walkers need to stay dry */
+    riverProject(x, y) {
       const pts = this.river.pts;
+      let best = null, bd = Infinity;
       for (let i = 1; i < pts.length; i++) {
         const a = pts[i - 1], b = pts[i];
         const vx = b.x - a.x, vy = b.y - a.y;
         const len2 = vx * vx + vy * vy || 1;
         let t = ((x - a.x) * vx + (y - a.y) * vy) / len2;
-        t = Math.max(0.08, Math.min(0.92, t));
+        t = Math.max(0, Math.min(1, t));
         const px = a.x + vx * t, py = a.y + vy * t;
         const d = Math.hypot(x - px, y - py);
         if (d < bd) {
+          const len = Math.sqrt(len2) || 1;
+          const cross = vx * (y - a.y) - vy * (x - a.x);
           bd = d;
-          const nx = -vy, ny = vx, len = Math.hypot(nx, ny) || 1;
-          best = { x: px + (nx / len) * (this.river.w * 0.62), y: py + (ny / len) * (this.river.w * 0.62), kind: 'river' };
+          best = { x: px, y: py, d, i, t, nx: -vy / len, ny: vx / len, side: cross >= 0 ? 1 : -1 };
         }
       }
-      return best;
+      return best || { x: this.cx, y: this.cy, d: Infinity, i: 0, t: 0, nx: 0, ny: -1, side: 1 };
+    }
+
+    /* two points on opposite banks of the river (cheap — only a hint for the AI,
+       the actual walk is guarded step by step) */
+    otherBank(x1, y1, x2, y2) {
+      if (this.inPond(x1, y1) || this.inPond(x2, y2)) return true;
+      return this.riverProject(x1, y1).side !== this.riverProject(x2, y2).side;
+    }
+
+    /* would a straight walk from one point to the other get its feet wet? */
+    legBlocked(x1, y1, x2, y2) {
+      const a = this.riverProject(x1, y1), b = this.riverProject(x2, y2);
+      if (a.d > 150 && b.d > 150 && a.side === b.side && !this.nearPond(x1, y1, x2, y2)) return false;
+      const d = Math.hypot(x2 - x1, y2 - y1);
+      const n = Math.max(2, Math.ceil(d / 7));
+      for (let i = 1; i < n; i++) {
+        if (this.inPond(x1 + (x2 - x1) * (i / n), y1 + (y2 - y1) * (i / n))) return true;
+      }
+      return false;
+    }
+
+    /* the direction along the edge of the water you are standing beside, plus the
+       outward normal — the way to walk along a bank instead of into it */
+    waterTangent(x, y) {
+      const rp = this.riverProject(x, y);
+      let pond = null, pd = Infinity;
+      for (const p of [this.pond, this.pond2]) {
+        const ax = x - p.x, ay = y - p.y;
+        const norm = Math.hypot(ax / p.rx, ay / p.ry);
+        const edge = norm < 1 ? 0 : (norm - 1) * Math.min(p.rx, p.ry);
+        if (edge < pd) { pd = edge; pond = { ax, ay }; }
+      }
+      if (pond && pd < rp.d) {
+        const len = Math.hypot(pond.ax, pond.ay) || 1;
+        return { x: -pond.ay / len, y: pond.ax / len, nx: pond.ax / len, ny: pond.ay / len };
+      }
+      return { x: -rp.ny, y: rp.nx, nx: rp.nx, ny: rp.ny };
+    }
+
+    nearPond(x1, y1, x2, y2) {
+      const lo = Math.min, hi = Math.max;
+      for (const p of [this.pond, this.pond2]) {
+        if (lo(x1, x2) > p.x + p.rx * 1.2 || hi(x1, x2) < p.x - p.rx * 1.2) continue;
+        if (lo(y1, y2) > p.y + p.ry * 1.3 || hi(y1, y2) < p.y - p.ry * 1.3) continue;
+        return true;
+      }
+      return false;
+    }
+
+    /* nearest patch of dry, walkable ground — the rescue point for anyone who ends
+       up standing in the river (an old save, a spawn, a bad frame) */
+    safeSpot(x, y, ax, ay) {
+      if (!isFinite(x) || !isFinite(y)) { x = this.cx; y = this.cy; }
+      const dry = (px, py) => px > 52 && py > 52 && px < this.w - 52 && py < this.h - 52 && !this.waterAt(px, py, 4);
+      if (dry(x, y)) return { x, y };
+      const goalA = Math.atan2((ay === undefined ? this.cy : ay) - y, (ax === undefined ? this.cx : ax) - x);
+      for (let r = 26; r <= 560; r += 20) {
+        for (let k = 0; k < 26; k++) {
+          const off = (k % 2 ? -1 : 1) * Math.ceil(k / 2) / 26;
+          const a = goalA + off * Math.PI * 2;
+          const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
+          if (dry(px, py)) return { x: px, y: py };
+        }
+      }
+      return { x: U.clamp(x, 80, this.w - 80), y: U.clamp(y, 80, this.h - 80) };
+    }
+
+    nearRiver(x, y, pad) {
+      return this.riverDist(x, y) < this.river.w * 0.5 + (pad === undefined ? 60 : pad);
+    }
+
+    /* where to stand to draw water: always dry ground, always on the walker's own
+       bank (the old version could hand back a point inside the river or the pond,
+       and the villager would push at the water forever) */
+    nearestWater(x, y) {
+      // a walker who is somehow already standing in the water: aim from the bank
+      let ref = { x, y };
+      if (this.inPond(x, y) || !isFinite(x) || !isFinite(y)) ref = this.safeSpot(x, y);
+      x = ref.x; y = ref.y;
+      const rv = this.riverProject(x, y);
+      let spot = null;
+      for (const p of [this.pond, this.pond2]) {
+        const d = Math.hypot(p.x - x, p.y - y);
+        if (spot && d >= spot.d) continue;
+        const a = Math.atan2(y - p.y, x - p.x) || 0.6;
+        spot = {
+          d,
+          x: p.x + Math.cos(a) * p.rx * 1.12,
+          y: p.y + Math.sin(a) * p.ry * 1.18,
+          kind: 'pond'
+        };
+      }
+      if (!spot || rv.d < spot.d) {
+        const off = this.river.w * 0.66 * rv.side;
+        spot = { d: rv.d, x: rv.x + rv.nx * off, y: rv.y + rv.ny * off, kind: 'river', nx: rv.nx * rv.side, ny: rv.ny * rv.side };
+      }
+      // step away from the water until the spot is really dry
+      for (let i = 0; i < 10 && this.inPond(spot.x, spot.y); i++) {
+        const nx = spot.nx || (spot.x - x) || 0, ny = spot.ny || (spot.y - y) || 1;
+        const len = Math.hypot(nx, ny) || 1;
+        spot.x += (nx / len) * 9;
+        spot.y += (ny / len) * 9;
+      }
+      if (this.legBlocked(x, y, spot.x, spot.y)) {
+        // that bank is out of reach — walk to the water's edge on our own side
+        const off = this.river.w * 0.66 * rv.side;
+        const alt = { x: rv.x + rv.nx * off, y: rv.y + rv.ny * off };
+        if (!this.waterAt(alt.x, alt.y, 3) && !this.legBlocked(x, y, alt.x, alt.y)) return { x: alt.x, y: alt.y, kind: 'river' };
+        return null;
+      }
+      return spot;
     }
 
     nearestNode(type, x, y, maxD) {
       let best = null, bd = maxD === undefined ? Infinity : maxD;
       for (const n of this.nodes) {
-        if (n.type !== type || n.depleted) continue;
+        const def = NODE_TYPES[n.type];
+        if (!def || n.depleted) continue;
+        if (n.type !== type && def.res !== type) continue;
         const d = Math.hypot(n.x - x, n.y - y);
         if (d < bd) { bd = d; best = n; }
       }
@@ -2317,6 +2447,9 @@ html[data-wide] .tTitle{font-size:48px}
 
     spawnAnimal(type, x, y) {
       const t = ANIMAL_TYPES[type];
+      if (!isFinite(x) || !isFinite(y)) { x = this.cx; y = this.cy; }
+      // no beast starts its life standing in the river
+      if (this.inPond(x, y)) { const sp = this.safeSpot(x, y); x = sp.x; y = sp.y; }
       const a = {
         kind: 'animal', id: this.animals.length + 1, type, x, y, x0: x, y0: y,
         hp: t.hp, maxHp: t.hp, dir: Math.random() * Math.PI * 2, aim: Math.random() * Math.PI * 2,
@@ -2529,6 +2662,15 @@ html[data-wide] .tTitle{font-size:48px}
 
   const HUNGER_RATE = 0.105;
   const CARRY_BASE = 7;
+  // tasks where standing still for seconds on end means something is wrong
+  const WATCH_TASKS = ['gather', 'haul', 'forageHome', 'tendFire', 'build', 'buildHome', 'join',
+    'hunt', 'explore', 'fetchWater', 'water', 'smoke', 'tan', 'cook', 'pot', 'field', 'craft',
+    'herbCare', 'hobby', 'meet', 'visit', 'graveVisit', 'sleep', 'patrol', 'helpFood',
+    'barterMeet', 'dress', 'showoff'];
+  // work already in their hands: a new thought must not wipe the progress of it
+  // (re-picking a gather task every second meant nobody ever finished a swing)
+  const KEEP_GOING = ['gather', 'haul', 'pot', 'craft', 'cook', 'smoke', 'tendFire', 'herbCare',
+    'field', 'water', 'fetchWater', 'explore', 'hunt', 'forageHome'];
 
   class Colony {
     constructor(G) {
@@ -2720,6 +2862,8 @@ html[data-wide] .tTitle{font-size:48px}
         const x = w.cx + Math.cos(a) * d;
         const y = w.cy + Math.sin(a) * d * 0.86;
         if (!this.canPlace(x, y, type)) continue;
+        // the village stays on one bank: a hut across the river is a house nobody can live in
+        if (w.otherBank(x, y, w.cx, w.cy)) continue;
         let s = -Math.abs(d - (minR + maxR) * 0.5) * 0.02;
         // a home likes a path nearby and a little shade
         if (o.home) {
@@ -2935,9 +3079,12 @@ html[data-wide] .tTitle{font-size:48px}
           const dx = b.x - a.x, dy = b.y - a.y;
           const d2 = dx * dx + dy * dy;
           if (d2 > 0.01 && d2 < 520) {
-            const d = Math.sqrt(d2), push = (23 - d) * 0.4;
-            a.x -= (dx / d) * push * dt * 6; a.y -= (dy / d) * push * dt * 6;
-            b.x += (dx / d) * push * dt * 6; b.y += (dy / d) * push * dt * 6;
+            const d = Math.sqrt(d2), push = (23 - d) * 0.4 * dt * 6;
+            // a shove must never land anyone in the water
+            const ax = a.x - (dx / d) * push, ay = a.y - (dy / d) * push;
+            const bx = b.x + (dx / d) * push, by = b.y + (dy / d) * push;
+            if (!w.waterAt(ax, ay, 3)) { a.x = ax; a.y = ay; }
+            if (!w.waterAt(bx, by, 3)) { b.x = bx; b.y = by; }
           }
         }
       }
@@ -3086,6 +3233,7 @@ html[data-wide] .tTitle{font-size:48px}
         this.think(v);
       }
       this.watchdog(v, dt);
+      this.routeGuard(v, dt);
       this.runTask(v, dt);
 
       if (!v.bubble || v.bubbleT <= 0) {
@@ -3149,8 +3297,7 @@ html[data-wide] .tTitle{font-size:48px}
       if (v.task && (v.task.type === 'sleep')) { v.task = null; this.speak(v, 'wake'); }
 
       // free time — rain, or a quiet moment: everybody has their own small habit
-      v.hobbyCd -= 1;
-      if (v.hobbyCd <= 0) {
+      v.hobbyCd -= 1;      if (v.hobbyCd <= 0) {
         v.hobbyCd = U.rand(30, 70);
         if (v.energy > 25 && v.hunger > 30 && (G.weather.rain > 0.35 || Math.random() < 0.3) &&
             !(v.task && v.task.type === 'hunt')) {
@@ -3162,7 +3309,33 @@ html[data-wide] .tTitle{font-size:48px}
       // dawn: first light meal
       if (v.hunger < 62 && (G.res.food >= 1 || G.res.meat >= 1)) { this.assignTask(v, { type: 'eat' }); return; }
 
+      // work already under way is seen through before a new errand is taken up
+      if (v.task && KEEP_GOING.indexOf(v.task.type) >= 0) {
+        // …unless the store is empty and this person is hungry: then food comes first
+        const hungry = v.hunger < 60;
+        const empty = (G.res.food || 0) + (G.res.meat || 0) < this.pop * 1.2;
+        const onFood = v.task.type === 'gather' && v.task.node && EC.NODE_TYPES[v.task.node.type] &&
+          EC.NODE_TYPES[v.task.node.type].res === 'food';
+        if (!(hungry && empty && !onFood && v.task.type !== 'hunt')) return;
+        const berry = this.pickNode('berry', v);
+        if (berry) { this.assignTask(v, { type: 'gather', node: berry, t: 0 }); return; }
+      }
+
       if (v.carry.amt > 0) { this.assignTask(v, { type: 'haul' }); return; }
+
+      // dusk: the light is failing — the tribe drifts back to the fire to eat and
+      // sit together instead of starting something new out in the dark
+      const dusk = G.nightAmt();
+      if (G.core.lit && dusk > 0.18 && dusk <= 0.62) {
+        if (v.hunger < 74 && (G.res.food >= 1 || G.res.meat >= 1)) {
+          this.assignTask(v, { type: 'eat' });
+          return;
+        }
+        if (!(v.task && v.task.type === 'rest')) {
+          v.task = { type: 'rest', t: 0, dur: U.rand(14, 22) };
+        }
+        return;
+      }
 
       // a building site is the whole village's business
       const sites = this.buildingSites();
@@ -3174,6 +3347,10 @@ html[data-wide] .tTitle{font-size:48px}
         }
         if (best) {
           const familySite = best.familyId && best.familyId === v.familyId;
+          if (this.G.world.otherBank(v.x, v.y, best.x, best.y)) {
+            v.task = { type: 'idle', t: 0 };
+            return;
+          }
           if (familySite || Math.random() < 0.7 || v.role === 'build') {
             this.assignTask(v, { type: 'build', site: best, t: 0 });
             return;
@@ -3212,7 +3389,7 @@ html[data-wide] .tTitle{font-size:48px}
     goSleep(v) {
       const G = this.G;
       const hut = this.familyHut(v);
-      if (hut) {
+      if (hut && !G.world.otherBank(v.x, v.y, hut.x, hut.y)) {
         v.task = { type: 'sleep', hut, t: 0 };
       } else {
         v.task = { type: 'rest', t: 0, dur: 9999, doze: true };
@@ -3378,22 +3555,32 @@ html[data-wide] .tTitle{font-size:48px}
     fieldTask(v) {
       const fields = this.decorOf('field');
       if (!fields.length) return null;
-      for (const f of fields) {
+      const w = this.G.world;
+      const near = fields.filter(f => !w.otherBank(v.x, v.y, f.x, f.y));
+      const pool = near.length ? near : [];
+      if (!pool.length) return null;
+      const fields2 = pool;
+      for (const f of fields2) {
         if (f.crop >= 1) return { type: 'field', field: f, mode: 'harvest', t: 0 };
       }
-      const dry = fields.filter(f => f.water < 1 && this.G.weather.rain < 0.2 && f.planted);
+      const dry = fields2.filter(f => f.water < 1 && this.G.weather.rain < 0.2 && f.planted);
       if (dry.length && this.G.res.water > 0) return { type: 'water', field: dry[0], t: 0 };
       if (dry.length && this.G.disc.pottery) return { type: 'fetchWater', field: dry[0], t: 0 };
-      const empty = fields.find(f => !f.planted);
+      const empty = fields2.find(f => !f.planted);
       if (empty) return { type: 'field', field: empty, mode: 'plant', t: 0 };
-      return { type: 'field', field: fields[0], mode: 'tend', t: 0 };
+      return { type: 'field', field: fields2[0], mode: 'tend', t: 0 };
     }
 
     pickNode(type, v) {
-      const G = this.G;
+      const G = this.G, w = G.world;
       let best = null, bs = Infinity;
       for (const n of G.world.nodes) {
-        if (n.type !== type || n.depleted) continue;
+        // node kinds carry their own name (oak, pine, ...); the jobs ask for the
+        // resource (wood, stone, ...) — match either, or a woodcutter never finds a tree
+        const def = EC.NODE_TYPES[n.type];
+        if (!def) continue;
+        if (n.depleted) continue;
+        if (n.type !== type && def.res !== type) continue;
         if (n.blockUntil && n.blockUntil > G.simT) continue;
         const d = Math.hypot(n.x - v.x, n.y - v.y);
         if (d > 900) continue;
@@ -3402,6 +3589,8 @@ html[data-wide] .tTitle{font-size:48px}
           if (o === v || o.dead || !o.task) continue;
           if (o.task.type === 'gather' && o.task.node === n) occ++;
         }
+        // a bush across the river cannot be walked to: leave it alone
+        if (w.otherBank(v.x, v.y, n.x, n.y)) continue;
         const s = d + occ * 150 - n.amount * 0.8;
         if (s < bs) { bs = s; best = n; }
       }
@@ -3430,7 +3619,11 @@ html[data-wide] .tTitle{font-size:48px}
       // pick something the available hunters can actually take
       const cands = w.animals
         .filter(a => a.hp > 0 && !a.huntedBy.length)
-        .map(a => ({ a, d: Math.hypot(a.x - w.cx, a.y - w.cy) }))
+        .map(a => ({
+          a,
+          d: Math.hypot(a.x - w.cx, a.y - w.cy) +
+            (w.otherBank(w.cx, w.cy, a.x, a.y) ? 2400 : 0)
+        }))
         .filter(o => o.d < 1100)
         .sort((p, q) => p.d - q.d);
       for (const o of cands) {
@@ -3870,8 +4063,8 @@ html[data-wide] .tTitle{font-size:48px}
       const ang = Math.random() * Math.PI * 2;
       const dist = 430 + Math.random() * 140;
       let x = G.world.cx + Math.cos(ang) * dist, y = G.world.cy + Math.sin(ang) * dist * 0.85;
-      if (G.world.inPond(x, y)) { x = G.world.cx - Math.cos(ang) * dist; y = G.world.cy - Math.sin(ang) * dist * 0.85; }
-      x = U.clamp(x, 100, G.world.w - 100); y = U.clamp(y, 100, G.world.h - 100);
+      const sp = G.world.safeSpot(x, y, G.world.cx, G.world.cy);
+      x = U.clamp(sp.x, 100, G.world.w - 100); y = U.clamp(sp.y, 100, G.world.h - 100);
       const camp = this.addDecor('camp', x, y, { instant: true });
       G.camps = G.camps || [];
       G.camps.push({ id: camp.id, x, y, lit: true, familyId: fam.id });
@@ -3935,7 +4128,9 @@ html[data-wide] .tTitle{font-size:48px}
       if (!v) return false;
       const huts = this.decorOf('hut').filter(h => h.built && h.familyId && h.familyId !== v.familyId);
       if (!huts.length) return false;
-      const hut = huts.sort((a, b) => Math.hypot(a.x - v.x, a.y - v.y) - Math.hypot(b.x - v.x, b.y - v.y))[0];
+      const reachable = huts.filter(h => !this.G.world.otherBank(v.x, v.y, h.x, h.y));
+      const pool = reachable.length ? reachable : huts;
+      const hut = pool.sort((a, b) => Math.hypot(a.x - v.x, a.y - v.y) - Math.hypot(b.x - v.x, b.y - v.y))[0];
       if (Math.hypot(hut.x - v.x, hut.y - v.y) > 620) return false;
       const f = this.families.find(f => f.hutId === hut.id);
       v.task = { type: 'visit', hut, t: 0, dur: U.rand(6, 10), host: hut.familyId, greeted: false };
@@ -3958,7 +4153,7 @@ html[data-wide] .tTitle{font-size:48px}
       const totem = this.decorOf('totem')[0];
       if (totem) spots.push({ x: totem.x, y: totem.y + 18, name: '수호 토템' });
       const warp = w.nearestWater(a.x, a.y);
-      if (warp) spots.push({ x: warp.x, y: warp.y, name: '강가' });
+      if (warp && !w.otherBank(a.x, a.y, b.x, b.y)) spots.push({ x: warp.x, y: warp.y, name: '강가' });
       const spot = U.pick(spots);
       for (const [v, o] of [[a, b], [b, a]]) {
         v.task = { type: 'meet', other: o.id, tx: spot.x + U.rand(-12, 12), ty: spot.y + U.rand(-8, 8), t: 0, dur: U.rand(9, 14), place: spot.name };
@@ -4053,12 +4248,25 @@ html[data-wide] .tTitle{font-size:48px}
         const step = Math.min(d - 28, spd * dt);
         const nx = p.x + ((target.x - p.x) / d) * step;
         const ny = p.y + ((target.y - p.y) / d) * step;
-        if (!w.inPond(nx, ny)) { p.x = nx; p.y = ny; }
+        if (!w.inPond(nx, ny)) { p.x = nx; p.y = ny; p.stuckT = 0; }
+        else {
+          // the river is between the dog and its people: cross at the next chance
+          p.stuckT = (p.stuckT || 0) + dt;
+          const ang = Math.atan2(p.y - w.cy, p.x - w.cx) + (p.stuckT > 1.5 ? Math.PI * 0.5 : 0);
+          const sx = p.x + Math.cos(ang) * step * 0.9, sy = p.y + Math.sin(ang) * step * 0.9;
+          if (!w.inPond(sx, sy)) { p.x = sx; p.y = sy; }
+          if (p.stuckT > 9) {
+            const sp = w.safeSpot(target.x + 30, target.y + 10, w.cx, w.cy);
+            p.x = sp.x; p.y = sp.y; p.stuckT = 0;
+            p.emoji = '🐕💨'; p.emojiT = 2.5;
+          }
+        }
         if (Math.abs(target.x - p.x) > 1) p.dir = target.x > p.x ? 1 : -1;
         p.moving = true;
         p.phase += dt * 11;
         p.wag = Math.min(1, p.wag + dt * 3);
       } else {
+        p.stuckT = 0;
         p.moving = false;
         p.wag = Math.min(1, p.wag + dt * 2.2);
         if (Math.random() < dt * 0.12) {
@@ -4155,10 +4363,19 @@ html[data-wide] .tTitle{font-size:48px}
       }
       const n = Math.min(count || 1, room);
       for (let i = 0; i < n; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const d = Math.max((G.core.lit ? G.core.lightR : 120) + U.rand(80, 160), 280);
-        const x = U.clamp(G.world.cx + Math.cos(ang) * d, 70, G.world.w - 70);
-        const y = U.clamp(G.world.cy + Math.sin(ang) * d, 70, G.world.h - 70);
+        // arrive on this side of the water, on dry ground — a wanderer who lands
+        // across the river can never reach the fire
+        let x = G.world.cx, y = G.world.cy + 120;
+        for (let k = 0; k < 10; k++) {
+          const ang = Math.random() * Math.PI * 2;
+          const d = Math.max((G.core.lit ? G.core.lightR : 120) + U.rand(80, 160), 280);
+          x = U.clamp(G.world.cx + Math.cos(ang) * d, 70, G.world.w - 70);
+          y = U.clamp(G.world.cy + Math.sin(ang) * d, 70, G.world.h - 70);
+          if (!G.world.inPond(x, y) && !G.world.otherBank(x, y, G.world.cx, G.world.cy)) break;
+          const sp = G.world.safeSpot(x, y, G.world.cx, G.world.cy);
+          x = sp.x; y = sp.y;
+          if (!G.world.otherBank(x, y, G.world.cx, G.world.cy)) break;
+        }
         const v = this.addVillager({ gender: Math.random() < 0.5 ? 'M' : 'F', x, y, warmth: 42, hunger: 58, ageDays: U.rand(13, 22) });
         v.task = { type: 'join', t: 0 };
         v.bubble = 'join';
@@ -4181,21 +4398,22 @@ html[data-wide] .tTitle{font-size:48px}
       const v = U.pick(keen.length ? keen : cands);
       // head out toward the ridge/cave, the river, or plain dark
       let tx = 0, ty = 0, ok = false;
+      const riverSpot = w.nearestWater(w.cx, w.cy) || { x: w.cx + 300, y: w.cy };
       const targets = [
         { x: w.cave.x - 140, y: w.cave.y + 120 }, { x: 2450, y: 720 },
-        { x: w.river.pts[3].x + 60, y: w.river.pts[3].y }
+        { x: riverSpot.x, y: riverSpot.y }
       ];
-      if (Math.random() < 0.4) {
+      if (Math.random() < 0.45) {
         const t = U.pick(targets);
         tx = U.clamp(t.x + U.rand(-60, 60), 80, w.w - 80);
         ty = U.clamp(t.y + U.rand(-60, 60), 80, w.h - 80);
-        ok = !w.inPond(tx, ty);
+        ok = !w.inPond(tx, ty) && !w.otherBank(v.x, v.y, tx, ty);
       }
-      for (let i = 0; i < 12 && !ok; i++) {
+      for (let i = 0; i < 16 && !ok; i++) {
         const a = Math.random() * Math.PI * 2, d = U.rand(340, 760);
         tx = U.clamp(w.cx + Math.cos(a) * d, 80, w.w - 80);
         ty = U.clamp(w.cy + Math.sin(a) * d, 80, w.h - 80);
-        ok = !w.inPond(tx, ty);
+        ok = !w.inPond(tx, ty) && !w.otherBank(v.x, v.y, tx, ty);
       }
       if (!ok) return;
       v.task = { type: 'explore', tx, ty, t: 0 };
@@ -4390,9 +4608,8 @@ html[data-wide] .tTitle{font-size:48px}
         case 'gather': {
           const n = t.node;
           if (!n || n.depleted) { v.task = null; break; }
-          const ang = v.seed * 3.1 + v.id * 0.9;
-          const tx = n.x + Math.cos(ang) * (n.r + 12), ty = n.y + Math.sin(ang) * (n.r + 8);
-          if (Math.hypot(tx - v.x, ty - v.y) > 12) { this.moveTo(v, tx, ty, dt, 1); break; }
+          const ap = this.approach(v, n);
+          if (Math.hypot(ap.x - v.x, ap.y - v.y) > 12) { this.moveTo(v, ap.x, ap.y, dt, 1); break; }
           const def = EC.NODE_TYPES[n.type];
           const skill = 1 + (v.skills.gather - 1) * 0.14;
           const rate = (1 + G.fx.gather) * skill * (n.type === 'berry' ? 1 + G.fx.food * 0.4 : 1);
@@ -4440,6 +4657,13 @@ html[data-wide] .tTitle{font-size:48px}
           const party = G.hunt && G.hunt.hunters.indexOf(v.id) >= 0 ? G.hunt : null;
           const a = party ? party.animal : (t.target && t.target.hp > 0 ? t.target : this.nearestAnimal(v));
           if (!a || a.hp <= 0) { v.task = null; break; }
+          if (w.otherBank(v.x, v.y, a.x, a.y)) {
+            // the beast made it across the water: nobody chases it there
+            a.huntedBy = (a.huntedBy || []).filter(id => id !== v.id);
+            v.task = null;
+            if (party && !party.hunters.some(id => this.villagers.some(x => x.id === id && x.task && x.task.type === 'hunt'))) G.hunt = null;
+            break;
+          }
           t.target = a;
           if (!a.huntedBy) a.huntedBy = [];
           if (a.huntedBy.indexOf(v.id) < 0) a.huntedBy.push(v.id);
@@ -4448,8 +4672,10 @@ html[data-wide] .tTitle{font-size:48px}
           const t2 = EC.ANIMAL_TYPES[a.type];
           const ring = t2.r + 24 + (idx % 2) * 10;
           const ang = (idx / Math.max(1, need)) * Math.PI * 2 + G.simT * 0.15;
-          const tx = a.x + Math.cos(ang) * ring;
-          const ty = a.y + Math.sin(ang) * ring * 0.8;
+          let tx = a.x + Math.cos(ang) * ring;
+          let ty = a.y + Math.sin(ang) * ring * 0.8;
+          // a beast standing by the water must not pull a hunter into it
+          if (w.waterAt(tx, ty, 4)) { const sp = w.safeSpot(tx, ty, a.x, a.y); tx = sp.x; ty = sp.y; }
           const here = Math.hypot(v.x - tx, v.y - ty);
           const members = party ? party.hunters.map(id => this.villagers.find(x => x.id === id)).filter(Boolean) : [v];
           const inPlace = members.filter(m => Math.hypot(m.x - a.x, m.y - a.y) < t2.r + 44).length;
@@ -4459,8 +4685,8 @@ html[data-wide] .tTitle{font-size:48px}
           const ready = inPlace >= Math.min(need, members.length) && members.length >= Math.min(need, 1);
           if (!ready) {
             t.wait = (t.wait || 0) + dt;
-            if (t.wait > 22 && members.length < need) {
-              // not enough hunters: give up on this one quietly
+            if (t.wait > 22 && (members.length < need || t.wait > 30)) {
+              // not enough hunters, or the beast is out of reach: give up on this one quietly
               a.huntedBy = a.huntedBy.filter(id => id !== v.id);
               v.task = null; t.wait = 0;
               if (party && !party.hunters.some(id => this.villagers.some(x => x.id === id && x.task && x.task.type === 'hunt'))) G.hunt = null;
@@ -4616,7 +4842,7 @@ html[data-wide] .tTitle{font-size:48px}
           break;
         }
         case 'pot': {
-          const bank = w.nearestNode('mud', v.x, v.y) || w.nearestWater(v.x, v.y);
+          const bank = this.nearestReachable(v, 'mud') || w.nearestWater(v.x, v.y);
           if (!t.got && bank) {
             if (Math.hypot(v.x - bank.x, v.y - bank.y) > 30) { this.moveTo(v, bank.x, bank.y, dt, 1); break; }
             t.got = true;
@@ -4967,9 +5193,9 @@ html[data-wide] .tTitle{font-size:48px}
             if (w.nearRiver(v.x, v.y, 90)) G.discoverRiver(v);
             if (Math.hypot(v.x - w.cave.x, v.y - w.cave.y) < 360) G.meetCave(v);
             else {
-              const k = U.pick(['berry', 'wood', 'herb', 'flint']);
+              const k = U.pick(['berry', 'oak', 'herb', 'flint']);
               const amt = U.irand(2, 5);
-              G.addRes(EC.NODE_TYPES[k].res === 'food' ? 'food' : EC.NODE_TYPES[k].res, amt, true);
+              G.addRes(EC.NODE_TYPES[k].res, amt, true);
               w.addFloat(v.x, v.y - 30, '+' + amt, '#f0e0a8');
               w.burst(v.x, v.y - 4, 6, '#cfe6b0', 16, 22);
             }
@@ -5262,11 +5488,26 @@ html[data-wide] .tTitle{font-size:48px}
     }
 
     nearestAnimal(v) {
+      const w = this.G.world;
       let best = null, bd = 620;
-      for (const a of this.G.world.animals) {
+      for (const a of w.animals) {
         if (a.hp <= 0) continue;
         const d = Math.hypot(a.x - v.x, a.y - v.y);
-        if (d < bd) { bd = d; best = a; }
+        if (d < bd && !w.otherBank(v.x, v.y, a.x, a.y)) { bd = d; best = a; }
+      }
+      return best;
+    }
+
+    /* the closest node of a type the villager can walk to without crossing water */
+    nearestReachable(v, type) {
+      const w = this.G.world;
+      let best = null, bd = Infinity;
+      for (const n of w.nodes) {
+        if (n.type !== type || n.depleted) continue;
+        if (n.blockUntil && n.blockUntil > this.G.simT) continue;
+        const d = Math.hypot(n.x - v.x, n.y - v.y);
+        if (d >= bd || w.otherBank(v.x, v.y, n.x, n.y)) continue;
+        bd = d; best = n;
       }
       return best;
     }
@@ -5278,6 +5519,21 @@ html[data-wide] .tTitle{font-size:48px}
         v.xp[skill] = 0;
         this.G.world.addFloat(v.x, v.y - 36, '★ ' + ({ gather: '채집', hunt: '사냥', craft: '공예', build: '건축' })[skill] + ' ' + (lvl + 1), '#f0e0a8');
       }
+    }
+
+    /* a dry spot beside a resource node, on the villager's side of it */
+    approach(v, n) {
+      const w = this.G.world;
+      const ang = v.seed * 3.1 + v.id * 0.9;
+      const cands = [
+        { x: n.x + Math.cos(ang) * (n.r + 12), y: n.y + Math.sin(ang) * (n.r + 8) },
+        { x: n.x + Math.cos(ang + Math.PI) * (n.r + 12), y: n.y + Math.sin(ang + Math.PI) * (n.r + 8) },
+        { x: n.x, y: n.y }
+      ];
+      const toV = Math.atan2(v.y - n.y, v.x - n.x);
+      cands.push({ x: n.x + Math.cos(toV) * (n.r + 12), y: n.y + Math.sin(toV) * (n.r + 8) });
+      for (const c of cands) if (!w.waterAt(c.x, c.y, 4)) return c;
+      return w.safeSpot(n.x, n.y, v.x, v.y);
     }
 
     moveTo(v, tx, ty, dt, mul) {
@@ -5301,47 +5557,201 @@ html[data-wide] .tTitle{font-size:48px}
         (1 + G.fx.speed) * (mul || 1) * (G.weather.rain > 0.4 ? 0.94 : 1);
       const dx = tx - v.x, dy = ty - v.y;
       const d = Math.hypot(dx, dy);
-      if (d < 2) { v.moving = false; return true; }
+      if (d < 2) { v.moving = false; v.slideSign = 0; return true; }
       const step = Math.min(d, spd * dt);
+      const x0 = v.x, y0 = v.y;
       let nx = v.x + (dx / d) * step;
       let ny = v.y + (dy / d) * step;
-      const wading = w.inPond(v.x, v.y);
-      if (!wading && w.inPond(nx, ny)) {
-        const px = -dy / d, py = dx / d;
-        nx = v.x + px * step * (v.dir >= 0 ? 1 : -1) * 0.8;
-        ny = v.y + py * step * (v.dir >= 0 ? 1 : -1) * 0.8;
-        if (w.inPond(nx, ny)) { nx = v.x; ny = v.y; }
+      if (this.waterBar(v, nx, ny, d, dx, dy, step)) {
+        // the bank turned us aside: keep walking along the water instead of freezing
+        nx = v.x; ny = v.y;
       }
-      v.x = nx; v.y = ny;
+      v.x = U.clamp(nx, 44, w.w - 44);
+      v.y = U.clamp(ny, 44, w.h - 44);
+      if (!isFinite(v.x) || !isFinite(v.y)) { const sp = w.safeSpot(v.x, v.y); v.x = sp.x; v.y = sp.y; }
       if (Math.abs(dx) > 1) v.dir = dx > 0 ? 1 : -1;
-      v.moving = true;
-      v.phase += dt * 9 * (spd / 44);
+      // "moving" must mean the feet actually moved — a walk cycle in place is the bug
+      v.moving = Math.hypot(v.x - x0, v.y - y0) > 0.04;
+      if (v.moving) {
+        v.phase += dt * 9 * (spd / 44);
+        v.wedgeT = 0;
+      } else {
+        // called to walk but wedged in place: give the errand up before it turns into a freeze
+        v.wedgeT = (v.wedgeT || 0) + dt;
+        if (v.wedgeT > 2.5) { v.wedgeT = 0; this.dropTask(v); }
+      }
       return false;
+    }
+
+    /* water is solid. A walker who reaches the river or a pond turns along the bank
+       and follows it (keeping the water on one side) until the way round opens up,
+       so it never stands still pushing at the edge. Returns true when the straight
+       step had to be given up. */
+    waterBar(v, nx, ny, d, dx, dy, step) {
+      const G = this.G, w = G.world;
+      if (!w.waterAt(nx, ny, 4)) return false;
+      const now = G.simT;
+      const tan = w.waterTangent(v.x, v.y);
+      // walk along the bank on the side that heads toward the errand — but with a
+      // little hysteresis, or a goal straight across the water flips it every frame
+      const dot = tan.x * (dx / d) + tan.y * (dy / d);
+      if (!v.slideSign || Math.abs(dot) > 0.18) v.slideSign = dot >= 0 ? 1 : -1;
+      let sgn = v.slideSign || 1;
+      // never walk around the mouth of the river — that is the other bank
+      const rp = w.riverProject(v.x, v.y);
+      const pts = w.river.pts;
+      if (rp.i <= 1 && rp.t < 0.08) {
+        const bx = pts[1].x - rp.x, by = pts[1].y - rp.y;
+        sgn = (tan.x * bx + tan.y * by) >= 0 ? 1 : -1;
+      } else if (rp.i >= pts.length - 1 && rp.t > 0.92) {
+        const bx = pts[pts.length - 2].x - rp.x, by = pts[pts.length - 2].y - rp.y;
+        sgn = (tan.x * bx + tan.y * by) >= 0 ? 1 : -1;
+      }
+      if (v.slideX === undefined) { v.slideX = v.x; v.slideY = v.y; v.slideAt = now; }
+      if (now - (v.slideAt || 0) > 2.4) {
+        // that way round is not taking us anywhere: try the other bank direction
+        if (Math.hypot(v.x - v.slideX, v.y - v.slideY) < 40) sgn = -sgn;
+        v.slideX = v.x; v.slideY = v.y; v.slideAt = now;
+      }
+      v.slideSign = sgn;
+      for (const s of [sgn, -sgn]) {
+        const sx = v.x + (tan.x * s + tan.nx * 0.16) * step;
+        const sy = v.y + (tan.y * s + tan.ny * 0.16) * step;
+        if (!w.waterAt(sx, sy, 4)) {
+          v.x = sx; v.y = sy;
+          return true;
+        }
+      }
+      // pinned in a corner: step away from the water, then back along the bank
+      for (const s of [1, 2]) {
+        const bx = v.x + (tan.nx * 1.2 + tan.x * v.slideSign * 0.7) * step * s;
+        const by = v.y + (tan.ny * 1.2 + tan.y * v.slideSign * 0.7) * step * s;
+        if (!w.waterAt(bx, by, 4)) { v.x = bx; v.y = by; return true; }
+      }
+      v.slideSign = -v.slideSign;
+      return true;
     }
 
     /* a stalled villager must never freeze on screen */
     watchdog(v, dt) {
       const t = v.task;
-      const watching = t && ['gather', 'haul', 'forageHome', 'tendFire', 'build', 'buildHome', 'join',
-        'hunt', 'explore', 'fetchWater', 'water', 'smoke', 'tan', 'cook', 'pot', 'field', 'craft', 'herbCare'].indexOf(t.type) >= 0;
+      const watching = t && WATCH_TASKS.indexOf(t.type) >= 0 && !(t.type === 'sleep' && v.sleeping);
       if (!watching) { v.watchT = 0; v.stuckT = 0; v.watchX = v.x; v.watchY = v.y; return; }
       v.watchT = (v.watchT || 0) + dt;
       if (v.watchT < 1) return;
       v.watchT = 0;
       const moved = Math.hypot(v.x - (v.watchX === undefined ? v.x : v.watchX),
         v.y - (v.watchY === undefined ? v.y : v.watchY));
-      const busy = v.moving || (t.prog || 0) > 0.05 || (t.g || 0) > 0 || (t.t || 0) > 0.2;
-      if (moved < 1.2 && !busy) v.stuckT = (v.stuckT || 0) + 1;
+      // real work in the task counts as progress; simply holding the walk cycle does not
+      const busy = (t.prog || 0) > 0.05 || (t.g || 0) > 0 || (t.t || 0) > 0.2 || (t.here || 0) > 0.2;
+      // still far from the errand and not getting anywhere: that is a stall, timer or not
+      const goal = this.taskGoal(v);
+      const travelling = !!goal && Math.hypot(goal.x - v.x, goal.y - v.y) > 40;
+      if (moved < 1.2 && (!busy || travelling)) v.stuckT = (v.stuckT || 0) + 1;
       else v.stuckT = Math.max(0, (v.stuckT || 0) - 1);
       v.watchX = v.x; v.watchY = v.y;
       if (v.stuckT >= 4) {
-        if (t.node) t.node.blockUntil = this.G.simT + 40;
-        if (t.type === 'hunt' && t.target) t.target.huntedBy = (t.target.huntedBy || []).filter(id => id !== v.id);
-        v.stuckT = 0;
-        v.task = null;
-        v.thinkT = 0;
-        v.wps = null;
+        this.dropTask(v);
       }
+    }
+
+    dropTask(v) {
+      const t = v.task;
+      if (t) {
+        if (t.node) t.node.blockUntil = this.G.simT + 40;
+        if (t.target && t.target.huntedBy) t.target.huntedBy = t.target.huntedBy.filter(id => id !== v.id);
+      }
+      v.stuckT = 0;
+      v.task = null;
+      v.thinkT = 0;
+      v.wps = null;
+      v.moving = false;
+      v.slideSign = 0;
+      if (this.G.world.inPond(v.x, v.y)) this.rescue(v);
+    }
+
+    /* nobody stands in the water: lift them to the nearest dry patch */
+    rescue(v, home) {
+      const G = this.G, w = G.world;
+      let sp = null;
+      if (home && !w.inPond(v.x, v.y)) {
+        // stranded on the far bank: step back across to this side, right here
+        const rp = w.riverProject(v.x, v.y);
+        if (rp.d < 150) {
+          const side = w.riverProject(w.cx, w.cy).side;
+          const off = w.river.w * 0.7 * side;
+          sp = w.safeSpot(rp.x + rp.nx * off, rp.y + rp.ny * off, w.cx, w.cy);
+        }
+        if (!sp || w.otherBank(sp.x, sp.y, w.cx, w.cy)) sp = null;
+      }
+      if (!sp) {
+        sp = home
+          ? w.safeSpot(w.cx + U.rand(-70, 70), w.cy + U.rand(34, 84), w.cx, w.cy)
+          : w.safeSpot(v.x, v.y, w.cx, w.cy);
+      }
+      v.x = sp.x; v.y = sp.y;
+      v.task = null;
+      v.thinkT = 0;
+      v.wps = null;
+      v.moving = false;
+      v.sleeping = false;
+      v.slideSign = 0;
+      v.slideBestD = undefined;
+      v.inWaterT = 0;
+      v.stuckT = 0;
+      v.strandT = 0;
+      if (v.chairId) this.releaseChair(v);
+      v.emoji = '💦😅'; v.emojiT = 4;
+      G.world.burst(sp.x, sp.y + 2, 5, '#a8d8f0', 12, 16);
+    }
+
+    /* the target of a task, when it has one */
+    taskGoal(v) {
+      const t = v.task;
+      if (!t) return null;
+      const g = (o) => (o && isFinite(o.x) && isFinite(o.y) ? { x: o.x, y: o.y } : null);
+      switch (t.type) {
+        case 'gather': return g(t.node);
+        case 'hunt': return g(t.target);
+        case 'visit': case 'build': case 'buildHome': return g(t.hut || t.site);
+        case 'graveVisit': return g(t.grave);
+        case 'field': case 'water': case 'fetchWater': return g(t.field);
+        case 'smoke': return g(t.rack);
+        case 'meet': case 'hobby': case 'explore': case 'idle':
+          return (isFinite(t.tx) && isFinite(t.ty)) ? { x: t.tx, y: t.ty } : null;
+        case 'sleep': return g(t.hut) || { x: this.G.world.cx, y: this.G.world.cy };
+        case 'haul': return this.dropOff();
+        case 'eat': case 'join': case 'flee': case 'cook': case 'tan': case 'tendFire': case 'rubFire':
+          return { x: this.G.world.cx, y: this.G.world.cy };
+        default: return null;
+      }
+    }
+
+    /* A goal inside the water can never be reached, so let the task go quickly.
+       A goal across the river is no use either — villagers keep to their own bank
+       (the river has no ford), so the errand is dropped instead of walked at.
+       Anyone standing in water, or stranded on the far bank, is brought back. */
+    routeGuard(v, dt) {
+      const w = this.G.world;
+      if (!isFinite(v.x) || !isFinite(v.y)) { this.rescue(v); return; }
+      if (w.inPond(v.x, v.y)) {
+        v.inWaterT = (v.inWaterT || 0) + dt;
+        if (v.inWaterT > 0.5) this.rescue(v);
+        return;
+      }
+      v.inWaterT = 0;
+      if (w.otherBank(v.x, v.y, w.cx, w.cy)) {
+        // the far side of the water: no errand here leads home, so bring them back
+        v.strandT = (v.strandT || 0) + dt;
+        if (v.strandT > 5) this.rescue(v, true);
+      } else v.strandT = 0;
+      const goal = this.taskGoal(v);
+      if (!goal) { v.blockedT = 0; return; }
+      const wet = w.inPond(goal.x, goal.y);
+      if (wet || w.otherBank(v.x, v.y, goal.x, goal.y)) {
+        v.blockedT = (v.blockedT || 0) + dt;
+        if (v.blockedT > (wet ? 1.6 : 4)) { v.blockedT = 0; this.dropTask(v); }
+      } else v.blockedT = 0;
     }
 
     nightNoise() {
@@ -5371,7 +5781,7 @@ html[data-wide] .tTitle{font-size:48px}
       if (!t) return 'idle';
       return {
         huddle: 'cold', social: 'talk', listen: 'talk', story: 'talk', patrol: 'work', watch: 'work',
-        sleep: 'rest', rest: 'rest', nap: 'rest', eat: 'eat', gather: t.node ? (EC.NODE_TYPES[t.node.type].res === 'food' ? 'food' : t.node.type) : 'gather',
+        sleep: 'rest', rest: 'rest', nap: 'rest', eat: 'eat', gather: t.node && EC.NODE_TYPES[t.node.type] ? (EC.NODE_TYPES[t.node.type].res === 'food' ? 'food' : t.node.type) : 'gather',
         forageHome: 'wood', tendFire: 'wood', rubFire: 'rest', hunt: 'hunt', haul: 'haul',
         build: 'build', buildHome: 'build', field: 'farm', water: 'water', fetchWater: 'water',
         cook: 'cook', smoke: 'smoke', tan: 'furs', pot: 'pottery', craft: 'craft', herbCare: 'herb',
@@ -5467,6 +5877,40 @@ html[data-wide] .tTitle{font-size:48px}
       }
       this.graves = d.graves || [];
       if (d.pet) this.pet = { x: d.pet.x, y: d.pet.y, t: 0, dir: 1, phase: 0, moving: false, state: 'follow', emoji: null, emojiT: 0, wag: 0, barkCd: 0 };
+      // a save made while someone was stuck in the river comes back fixed:
+      // nobody loads standing in water or outside the map
+      const w = this.G.world;
+      for (const v of this.villagers) {
+        if (!isFinite(v.x) || !isFinite(v.y)) { v.x = w.cx; v.y = w.cy + 40; }
+        v.x = U.clamp(v.x, 52, w.w - 52);
+        v.y = U.clamp(v.y, 52, w.h - 52);
+        const stranded = w.otherBank(v.x, v.y, w.cx, w.cy);
+        if (w.inPond(v.x, v.y) || stranded) {
+          const sp = stranded
+            ? w.safeSpot(w.cx + U.rand(-70, 70), w.cy + U.rand(34, 84), w.cx, w.cy)
+            : w.safeSpot(v.x, v.y, w.cx, w.cy);
+          v.x = sp.x; v.y = sp.y;
+        }
+        v.task = null;
+        v.wps = null;
+        v.moving = false;
+        v.sleeping = false;
+        v.thinkT = U.rand(0.2, 1.2);
+        v.slideSign = 0;
+        v.stuckT = 0;
+        v.inWaterT = 0;
+      }
+      if (this.pet && (w.inPond(this.pet.x, this.pet.y) || w.otherBank(this.pet.x, this.pet.y, w.cx, w.cy))) {
+        const sp = w.safeSpot(this.pet.x, this.pet.y, w.cx, w.cy);
+        this.pet.x = sp.x; this.pet.y = sp.y;
+      }
+      // a building that ended up in the water is a dead loss: put it on the bank
+      for (const dd of this.decor) {
+        if (!dd.destroyed && w.inPond(dd.x, dd.y)) {
+          const sp = w.safeSpot(dd.x, dd.y, w.cx, w.cy);
+          dd.x = sp.x; dd.y = sp.y;
+        }
+      }
     }
 
     /* ---------------------------------------------------------------- test view */
@@ -5558,8 +6002,11 @@ html[data-wide] .tTitle{font-size:48px}
       const G = this.G, cam = G.cam;
       const vw = this.W / cam.zoom, vh = this.H / cam.zoom;
       const w = G.world.w, h = G.world.h;
-      cam.x = vw >= w ? w / 2 : U.clamp(cam.x, vw / 2, w - vw / 2);
-      cam.y = vh >= h ? h / 2 : U.clamp(cam.y, vh / 2, h - vh / 2);
+      // a little room past the map edge, so the far bank, the ridge and the cave
+      // can be pushed into the middle of the screen instead of hugging the frame
+      const pad = Math.min(260, Math.max(90, Math.min(vw, vh) * 0.14));
+      cam.x = vw >= w + pad * 2 ? w / 2 : U.clamp(cam.x, vw / 2 - pad, w - vw / 2 + pad);
+      cam.y = vh >= h + pad * 2 ? h / 2 : U.clamp(cam.y, vh / 2 - pad, h - vh / 2 + pad);
     }
 
     screenToWorld(sx, sy) {
@@ -5648,6 +6095,18 @@ html[data-wide] .tTitle{font-size:48px}
       const x0 = Math.max(0, vx0), y0 = Math.max(0, vy0);
       const x1 = Math.min(w.w, vx1), y1 = Math.min(w.h, vy1);
       const pat = this.pattern('ground');
+      // far out, let the ground run past the edge of the map so the whole valley
+      // reads as one plain instead of a postage stamp in the dark
+      const far = (G.cam.zoom || 1) < 0.62;
+      if (far) {
+        ctx.save();
+        ctx.fillStyle = pat || '#2b3324';
+        ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
+        // …then let it fall away into the dark, so the map has no hard frame
+        ctx.fillStyle = 'rgba(8,10,8,0.66)';
+        ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
+        ctx.restore();
+      }
       ctx.fillStyle = pat || '#35402c';
       ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
       // drought turns the grass to straw
@@ -5668,11 +6127,13 @@ html[data-wide] .tTitle{font-size:48px}
         ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
       }
       // world edge
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      if (vx0 < 0) ctx.fillRect(vx0, vy0, -vx0, vy1 - vy0);
-      if (vy0 < 0) ctx.fillRect(vx0, vy0, vx1 - vx0, -vy0);
-      if (vx1 > w.w) ctx.fillRect(w.w, vy0, vx1 - w.w, vy1 - vy0);
-      if (vy1 > w.h) ctx.fillRect(vx0, w.h, vx1 - vx0, vy1 - w.h);
+      if (!far) {
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        if (vx0 < 0) ctx.fillRect(vx0, vy0, -vx0, vy1 - vy0);
+        if (vy0 < 0) ctx.fillRect(vx0, vy0, vx1 - vx0, -vy0);
+        if (vx1 > w.w) ctx.fillRect(w.w, vy0, vx1 - w.w, vy1 - vy0);
+        if (vy1 > w.h) ctx.fillRect(vx0, w.h, vx1 - vx0, vy1 - w.h);
+      }
     }
 
     drawWater(ctx, G, vx0, vy0, vx1, vy1) {
@@ -8392,6 +8853,10 @@ html[data-wide] .tTitle{font-size:48px}
         b.addEventListener('click', () => G.setSpeed(parseInt(b.dataset.speed, 10)));
       });
       $('soundBtn').addEventListener('click', () => this.toggleSound());
+      const zi = $('zoomIn'), zo = $('zoomOut'), zf = $('zoomFit');
+      if (zi) zi.addEventListener('click', () => G.zoomStep(1.45));
+      if (zo) zo.addEventListener('click', () => G.zoomStep(0.7));
+      if (zf) zf.addEventListener('click', () => G.zoomToFit());
       $('firstFire').addEventListener('click', () => G.firstFire());
       $('placeOk').addEventListener('click', () => G.placeHere());
       $('placeCancel').addEventListener('click', () => G.cancelPlacement());
@@ -9322,7 +9787,7 @@ html[data-wide] .tTitle{font-size:48px}
 
     fitZoom() {
       const z = U.clamp(Math.min(window.innerWidth, window.innerHeight) / 480, 0.65, 1.6);
-      this.cam.zoom = z;
+      this.cam.zoom = Math.max(z, this.minZoom());
       if (this.renderer) this.renderer.clampCam();
       this.applyLayout();
     }
@@ -9892,7 +10357,9 @@ html[data-wide] .tTitle{font-size:48px}
     }
 
     setZoom(z, sx, sy) {
-      z = U.clamp(z, 0.55, 2.4);
+      if (sx === undefined) sx = this.renderer.W / 2;
+      if (sy === undefined) sy = this.renderer.H / 2;
+      z = U.clamp(z, this.minZoom(), this.maxZoom());
       const before = this.renderer.screenToWorld(sx, sy);
       this.cam.zoom = z;
       const after = this.renderer.screenToWorld(sx, sy);
@@ -9902,6 +10369,27 @@ html[data-wide] .tTitle{font-size:48px}
       this.renderer.clampCam();
       this.updateGhostPos();
     }
+
+    /* far enough out to take in the whole valley: village, river, ridge and cave */
+    minZoom() {
+      const w = this.world;
+      const fit = Math.min(window.innerWidth / w.w, window.innerHeight / w.h);
+      return Math.max(0.1, Math.floor(fit * 1000) / 1000);
+    }
+
+    maxZoom() { return 2.4; }
+
+    zoomToFit() {
+      this.cam.zoom = this.minZoom();
+      this.cam.x = this.world.cx;
+      this.cam.y = this.world.cy;
+      this.autoCam = false;
+      this.followOn = false;
+      this.renderer.clampCam();
+      this.updateGhostPos();
+    }
+
+    zoomStep(mul) { this.setZoom(this.cam.zoom * mul); }
 
     recenter() {
       this.cam.x = this.world.cx;
@@ -10645,8 +11133,12 @@ html[data-wide] .tTitle{font-size:48px}
         if (d > 40) {
           const spd = Math.min(80, 36 + d * 0.4);
           const step = Math.min(d - 30, spd * dt);
-          b.x += (target.x - b.x) / d * step;
-          b.y += (target.y - b.y) / d * step;
+          const nx = b.x + (target.x - b.x) / d * step, ny = b.y + (target.y - b.y) / d * step;
+          if (!this.world.inPond(nx, ny)) { b.x = nx; b.y = ny; b.stuckT = 0; }
+          else {
+            b.stuckT = (b.stuckT || 0) + dt;
+            if (b.stuckT > 8) { const sp = this.world.safeSpot(target.x - 34, target.y + 8); b.x = sp.x; b.y = sp.y; b.stuckT = 0; }
+          }
           b.dir = target.x >= b.x ? 1 : -1;
           b.moving = true;
           if (Math.random() < dt * 0.15) {
