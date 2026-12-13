@@ -804,6 +804,41 @@ html[data-wide] .tTitle{font-size:48px}
   ];
   EC.hobbyOf = function (key) { return EC.HOBBIES.find(h => h.key === key) || EC.HOBBIES[0]; };
 
+  /* What the village needs and who leans toward it — a preference, never a post. */
+  EC.WORK_INFO = {
+    fire:  { icon: '🔥', name: '불 지피기', desc: '모닥불이 꺼지지 않게 땔감을 넣습니다' },
+    field: { icon: '🌾', name: '밭 돌보기', desc: '밭을 갈고 물을 길어 옵니다' },
+    food:  { icon: '🍖', name: '먹거리',    desc: '열매를 줍고 고기를 굽고 말립니다' },
+    wood:  { icon: '🪓', name: '나무·땔감', desc: '나무를 베어 땔감과 재료를 댑니다' },
+    stone: { icon: '⛏️', name: '돌·바위',   desc: '돌과 부싯돌을 캐 냅니다' },
+    flint: { icon: '⛏️', name: '부싯돌',    desc: '불과 도구에 쓸 부싯돌을 찾습니다' },
+    build: { icon: '🛖', name: '집 짓기',   desc: '움막과 시설을 세웁니다' },
+    craft: { icon: '🏺', name: '만들기',    desc: '가죽·토기·뼈 도구를 만듭니다' },
+    hunt:  { icon: '🗡️', name: '사냥',      desc: '짐승을 몰아 고기와 가죽을 냅니다' },
+    odd:   { icon: '👐', name: '돕는 일',   desc: '가까이서 필요한 일을 거듭니다' }
+  };
+  EC.workInfo = function (key) {
+    if (!key) return null;
+    if (EC.WORK_INFO[key]) return EC.WORK_INFO[key];
+    if (key.indexOf('field') === 0) return EC.WORK_INFO.field;
+    if (key.indexOf('build') === 0) return EC.WORK_INFO.build;
+    return null;
+  };
+  /* a person's leaning, read from their hands rather than a title */
+  EC.aptitudeOf = function (v) {
+    const s = v.skills || {};
+    const rows = [
+      { key: 'hunt', v: (s.hunt || 1) + (v.hasSpear ? 0.6 : 0) },
+      { key: 'craft', v: (s.craft || 1) },
+      { key: 'build', v: (s.build || 1) },
+      { key: 'field', v: (s.gather || 1) },
+      { key: 'wood', v: (s.gather || 1) }
+    ].sort((a, b) => b.v - a.v);
+    const best = rows[0];
+    if (best.v <= 1.01) return { icon: '🌱', name: '두루 배우는 중', desc: '아직 손에 익은 일이 없습니다' };
+    return EC.WORK_INFO[best.key];
+  };
+
   /* Heirlooms: one small treasure a person can wear, passed down when they die. */
   EC.HEIRLOOMS = [
     { key: 'featherCrown', name: '깃털 왕관', icon: '🪶', unlock: 0, desc: '머리에 꽂은 긴 깃털 · 자존심이 세진다' },
@@ -2150,6 +2185,9 @@ html[data-wide] .tTitle{font-size:48px}
       const add = (type, x, y) => {
         if (x < 50 || y < 50 || x > this.w - 50 || y > this.h - 50) return null;
         if (nearWater(x, y)) return null;
+        // the home glade stays open: nothing grows on top of the fire pit or in
+        // front of the two people who open the story
+        if (Math.hypot(x - this.cx, y - this.cy) < 96) return null;
         const t = NODE_TYPES[type];
         if (!free(x, y, 26)) return null;
         const n = {
@@ -2693,7 +2731,8 @@ html[data-wide] .tTitle{font-size:48px}
       this.graves = [];
       this.passT = 0;
       this.huntT = 0;
-      this.roleT = 0;
+      this.boardAt = -1;
+      this.boardCache = null;
       this.fireT = 0;
       this.autoT = 0;
       this.birthT = 0;
@@ -2751,7 +2790,7 @@ html[data-wide] .tTitle{font-size:48px}
         trait: o.trait || EC.pickTrait(), trait2: null,
         emotion: 'content', lastEmotion: 'content', thought: '', thoughtT: U.rand(4, 12),
         moodLog: [], emoji: null, emojiT: 0, line: null, lineT: 0,
-        sayCd: U.rand(9, 24), role: null, roleSince: 0,
+        sayCd: U.rand(9, 24), favorite: null, workKey: null,
         coat: false, coatStyle: 0, hasSpear: false,
         bonds: {}, grudge: {}, respect: 0, deeds: [],
         familyId: 0, pairId: 0, nickname: '',
@@ -2763,6 +2802,10 @@ html[data-wide] .tTitle{font-size:48px}
       };
       if (o.trait2 !== undefined) v.trait2 = o.trait2;
       else { const t2 = EC.pickTrait(); v.trait2 = t2 === v.trait ? null : t2; }
+      // a leaning, not a post: it tilts what they reach for first, nothing more
+      v.favorite = o.favorite || (Math.random() < 0.75
+        ? ({ sturdy: 'wood', curious: 'hunt', gentle: 'field', sly: 'craft', cautious: 'fire', hopeful: 'food', proud: 'build', timid: 'food' }[v.trait] || U.pick(['wood', 'food', 'field', 'craft', 'hunt']))
+        : U.pick(['wood', 'food', 'field', 'craft', 'hunt', 'stone', 'fire', 'build']));
       v.look = o.look || EC.lookOf(gender);
       if (o.familyId) v.familyId = o.familyId;
       if (o.coat !== undefined) v.coat = o.coat;
@@ -2777,11 +2820,15 @@ html[data-wide] .tTitle{font-size:48px}
 
     spawnOpening(G) {
       const w = G.world;
-      const m = this.addVillager({ gender: 'M', name: '바람', x: w.cx - 46, y: w.cy + 58, warmth: 58, hunger: 74, ageDays: 17, lifeSpan: 40 });
-      const f = this.addVillager({ gender: 'F', name: '여울', x: w.cx + 44, y: w.cy + 52, warmth: 55, hunger: 70, ageDays: 16, lifeSpan: 38 });
-      m.task = { type: 'rest', t: 0, dur: 3 };
-      f.task = { type: 'forageHome' };
-      m.thinkT = 0.5; f.thinkT = 0.4;
+      // the two of them stand in the open on either side of the dead fire, a
+      // step apart and facing each other, so the first frame of the story
+      // shows both — never one figure lost behind the other or in the trees
+      const m = this.addVillager({ gender: 'M', name: '바람', x: w.cx - 62, y: w.cy + 50, warmth: 58, hunger: 74, ageDays: 17, lifeSpan: 40 });
+      const f = this.addVillager({ gender: 'F', name: '여울', x: w.cx + 62, y: w.cy + 62, warmth: 55, hunger: 70, ageDays: 16, lifeSpan: 38 });
+      m.dir = 1; f.dir = -1;
+      m.task = { type: 'huddle', t: 0, dur: 9 };
+      f.task = { type: 'huddle', t: 0, dur: 9 };
+      m.thinkT = 1.4; f.thinkT = 1.4;
       return [m, f];
     }
 
@@ -3130,9 +3177,9 @@ html[data-wide] .tTitle{font-size:48px}
       this.fireT -= dt;
       if (this.fireT <= 0) { this.fireT = 3; this.tendFire(); }
 
-      // who does what
-      this.roleT += dt;
-      if (this.roleT > 24) { this.roleT = 0; this.assignRoles(false); }
+      // who does what: everyone reads the village's needs afresh
+      this.watchT = (this.watchT || 0) - dt;
+      if (this.watchT <= 0) { this.watchT = 8; this.updateWatch(); }
 
       // hunting parties
       this.huntT -= dt;
@@ -3280,6 +3327,11 @@ html[data-wide] .tTitle{font-size:48px}
       const rec = this.recoveryNeed(v);
       if (rec) { this.assignTask(v, rec); return; }
 
+      // a real emergency — a flame at one percent, a field burning dry in a
+      // drought, an empty larder — pulls anyone out of whatever they were doing
+      const rush = this.urgentNeed(v);
+      if (rush) { this.assignTask(v, rush); return; }
+
       // an unfinished home or project keeps its builder until it is done
       if (v.task && ['buildHome', 'build', 'dress', 'showoff', 'tan', 'graveVisit', 'visit', 'meet'].indexOf(v.task.type) >= 0) {
         if (v.task.type === 'buildHome' || v.task.type === 'build') {
@@ -3292,7 +3344,7 @@ html[data-wide] .tTitle{font-size:48px}
       const foe = this.nearestEnemy(v);
       if (foe && Math.hypot(foe.x - v.x, foe.y - v.y) < 230) {
         const armed = v.hasSpear || G.disc.spear;
-        if (v.role === 'guard' || armed || Math.hypot(foe.x - v.x, foe.y - v.y) < 80) {
+        if (armed || Math.hypot(foe.x - v.x, foe.y - v.y) < 80) {
           this.assignTask(v, { type: 'fight', enemy: foe }); return;
         }
         this.assignTask(v, { type: 'flee', t: 0 }); return;
@@ -3300,6 +3352,7 @@ html[data-wide] .tTitle{font-size:48px}
 
       // night
       if (G.nightAmt() > 0.58) {
+        if (v.id === G.watchId && v.energy > 18 && !v.dying) { this.assignTask(v, { type: 'watch', t: 0 }); return; }
         this.goSleep(v); return;
       }
       if (v.task && (v.task.type === 'sleep')) { v.task = null; this.speak(v, 'wake'); }
@@ -3345,32 +3398,11 @@ html[data-wide] .tTitle{font-size:48px}
         return;
       }
 
-      // a building site is the whole village's business
-      const sites = this.buildingSites();
-      if (sites.length) {
-        let best = null, bd = Infinity;
-        for (const b of sites) {
-          const d = Math.hypot(b.x - v.x, b.y - v.y);
-          if (d < bd) { bd = d; best = b; }
-        }
-        if (best) {
-          const familySite = best.familyId && best.familyId === v.familyId;
-          if (this.G.world.otherBank(v.x, v.y, best.x, best.y)) {
-            v.task = { type: 'idle', t: 0 };
-            return;
-          }
-          if (familySite || Math.random() < 0.7 || v.role === 'build') {
-            this.assignTask(v, { type: 'build', site: best, t: 0 });
-            return;
-          }
-        }
-      }
-
       // join the hunt if one is forming
       if (G.hunt && G.hunt.hunters.indexOf(v.id) >= 0) { v.task = { type: 'hunt', t: 0 }; return; }
 
-      // their own trade
-      const job = this.roleTask(v);
+      // whatever the village needs most, whoever can do it
+      const job = this.workTask(v);
       if (job) { this.assignTask(v, job); return; }
       v.task = { type: 'idle', t: 0 };
     }
@@ -3387,8 +3419,10 @@ html[data-wide] .tTitle{font-size:48px}
 
     assignTask(v, task) {
       if (v.chairId) this.releaseChair(v);
+      if (task && task.type) v.workKey = null;
       if (v.task && v.task.type === 'watch' && this.G.watchId === v.id && task.type !== 'watch') this.G.watchId = 0;
       v.task = task;
+      v.workKey = this.taskWorkKey(v);
       v.stuckT = 0;
       v.watchX = v.x; v.watchY = v.y; v.watchT = 0;
       v.wps = null;
@@ -3404,119 +3438,201 @@ html[data-wide] .tTitle{font-size:48px}
       }
     }
 
-    /* ------------------------------------------------------------------- roles */
-    needFor(key) {
-      const G = this.G, pop = Math.max(2, this.pop);
-      if (key === 'wood') return G.res.wood < 30 + pop * 3.2;
-      if (key === 'stone') return G.res.stone < 16 + pop * 1.4;
-      if (key === 'flint') return G.res.flint < 4 + pop * 0.4;
-      if (key === 'hunt') return (G.res.meat + G.res.food) < pop * 3.4;
-      if (key === 'craft') return (G.res.hide > 0 && G.disc.furs && this.villagers.some(v => !v.dead && !v.coat)) ||
-        (G.res.meat > 1 && G.res.food < pop * 3) || (G.res.bone > 0 && G.res.sinew > 0 && G.disc.spear && this.villagers.some(v => !v.dead && !v.hasSpear));
-      if (key === 'farm') return this.decorOf('field').length > 0;
-      if (key === 'guard') return true;
-      return false;
-    }
-
-    roleScore(v, key) {
+    /* -------------------------------------------------------------------- work
+       Nobody holds a fixed trade. Every villager reads the same board of what
+       the village needs this hour — a fire running low, a field drying in a
+       drought, an empty larder, thin wood, a half-built hut — and takes up the
+       piece that suits their hands, their temperament and the distance. Skill
+       and habit only tilt the choice; they never shut anyone out of the work. */
+    workBoard() {
       const G = this.G;
-      let s = 0;
-      if (key === 'wood') s = v.skills.gather * 1.1 + (v.trait === 'sturdy' ? 0.9 : 0);
-      else if (key === 'stone') s = v.skills.gather * 0.9 + (v.trait === 'sturdy' ? 0.7 : 0);
-      else if (key === 'hunt') s = v.skills.hunt * 1.6 + (v.trait === 'curious' ? 0.4 : 0) + (v.hasSpear ? 0.9 : 0);
-      else if (key === 'craft') s = v.skills.craft * 1.5 + (v.trait === 'sly' ? 0.5 : 0) + (v.trait === 'gentle' ? 0.3 : 0);
-      else if (key === 'farm') s = v.skills.gather * 0.8 + 0.6 + (v.trait === 'gentle' ? 0.4 : 0);
-      else if (key === 'guard') s = (v.hasSpear ? 1.2 : 0.4) + (v.trait === 'cautious' ? 0.5 : 0) + (v.age === 'youth' ? 0.3 : 0);
-      if (this.needFor(key)) s += 1.6;
-      if (G.scarce && (key === 'hunt' || key === 'wood' || key === 'stone')) s += 1.4;
-      if (G.scarce && key === 'craft') s -= 0.8;
-      const have = this.villagers.filter(o => !o.dead && o.age !== 'child' && o.role === key).length;
-      s -= have * 1.25;
-      if (G.nightAmt() > 0.5 && key === 'guard') s += 1.5;
-      return s + Math.random() * 0.5;
-    }
+      if (this.boardCache && G.simT - this.boardAt < 1.2) return this.boardCache;
+      const pop = Math.max(2, this.pop);
+      const w = G.weather;
+      const items = [];
+      const put = (key, score, make, opt) => { if (score > 0) items.push(Object.assign({ key, score, make }, opt || {})); };
+      const atFire = { x: G.world.cx, y: G.world.cy };
 
-    assignRoles(force) {
-      const G = this.G;
-      for (const v of this.villagers) {
-        if (v.dead || v.age === 'child') continue;
-        if (!v.role) {
-          let best = 'wood', bs = -1e9;
-          for (const key of ['wood', 'stone', 'hunt', 'craft', 'farm', 'guard']) {
-            const s = this.roleScore(v, key);
-            if (s > bs) { bs = s; best = key; }
-          }
-          v.role = best; v.roleSince = G.simT;
-          v.moodLog.unshift({ emoji: this.roleMeta(best).icon, label: '다짐', text: '스스로 ' + this.roleMeta(best).name + '을(를) 맡겠다고 나섰다.', day: G.day + '일차' });
-          if (v.moodLog.length > 6) v.moodLog.pop();
+      // the flame: at one percent it is everybody's business
+      if (G.core.lit) {
+        const fuel = G.core.fuel;
+        if (fuel < 88 && (G.res.wood || 0) >= 1) {
+          put('fire', fuel < 6 ? 9 : fuel < 20 ? 5 : fuel < 45 ? 1.8 : 0.6,
+            () => ({ type: 'tendFire', t: 0 }), { skill: 'gather', at: atFire });
+        }
+      } else if ((G.res.wood || 0) >= 1 && this.adults >= 2) {
+        put('fire', 7.5, () => ({ type: 'rubFire', t: 0 }), { at: atFire });
+      }
+
+      // the fields: bring in the ripe, water the dry, plant the bare
+      for (const f of this.decorOf('field')) {
+        if (f.destroyed) continue;
+        const key = 'field:' + f.id;
+        if (f.crop >= 0.98) {
+          put(key, 2.6, () => ({ type: 'field', field: f, mode: 'harvest', t: 0 }), { skill: 'gather', at: f });
           continue;
         }
-        if (!force && G.simT - (v.roleSince || 0) < 90) continue;
-        const cur = this.roleScore(v, v.role) + 0.9;
-        let best = v.role, bs = cur;
-        for (const key of ['wood', 'stone', 'hunt', 'craft', 'farm', 'guard']) {
-          const s = this.roleScore(v, key);
-          if (s > bs) { bs = s; best = key; }
+        if (!f.planted) {
+          put(key, 1.1, () => ({ type: 'field', field: f, mode: 'plant', t: 0 }), { skill: 'gather', at: f });
+          continue;
         }
-        if (best !== v.role) {
-          v.role = best; v.roleSince = G.simT;
-          v.moodLog.unshift({ emoji: this.roleMeta(best).icon, label: '다짐', text: '이제 ' + this.roleMeta(best).name + '으로 살아보려 한다.', day: G.day + '일차' });
-          if (v.moodLog.length > 6) v.moodLog.pop();
+        const dryF = f.water < 0.9 && w.rain < 0.22;
+        if (dryF) {
+          const s = 1.9 + Math.min(3.4, (w.dryDays || 0) * 1.05) + (f.water <= 0 ? 0.8 : 0);
+          const reach = (v) => (G.world.otherBank(v.x, v.y, f.x, f.y) ? null : 1);
+          if ((G.res.water || 0) >= 1) put(key, s, (v) => (reach(v) ? { type: 'water', field: f, t: 0 } : null), { skill: 'gather', at: f });
+          else put(key, s, (v) => (reach(v) ? { type: 'fetchWater', field: f, t: 0 } : null), { skill: 'gather', at: f });
+        } else {
+          put(key, 0.5, () => ({ type: 'field', field: f, mode: 'tend', t: 0 }), { skill: 'gather', at: f });
         }
       }
-      // somebody must keep the fire and watch at night
-      if (G.nightAmt() > 0.5 && !this.G.watchId) {
-        const guards = this.villagers.filter(v => !v.dead && v.age !== 'child' && v.role === 'guard');
-        const pick = (guards.length ? guards : this.villagers.filter(v => !v.dead && v.age !== 'child'))
-          .sort((a, b) => b.hp + (b.hasSpear ? 30 : 0) - (a.hp + (a.hasSpear ? 30 : 0)))[0];
-        if (pick) this.G.watchId = pick.id;
+
+      // food: cook what is raw, smoke what would spoil, pick what grows
+      const food = (G.res.food || 0) + (G.res.meat || 0);
+      const hungry = food < pop * 3.4;
+      const rack = this.decorOf('dryrack')[0];
+      if (G.disc.smoke && rack && G.res.meat > 1 && G.res.food < pop * 4) {
+        put('food', 2.8 + (hungry ? 1.0 : 0), () => ({ type: 'smoke', rack, t: 0 }), { skill: 'craft', at: rack });
       }
+      if (G.res.meat > 1 && G.res.food < pop * 3) {
+        put('food', 2.2 + (food < pop ? 1.8 : 0), () => ({ type: 'cook', t: 0 }), { skill: 'craft', at: atFire });
+      }
+      if (hungry) {
+        put('food', 1.3 + 1.7 * (1 - food / (pop * 3.4 + 1)),
+          (v) => { const n = this.pickNode('berry', v); return n ? { type: 'gather', node: n, t: 0 } : null; }, { skill: 'gather' });
+      }
+
+      // wood, stone, flint
+      const woodNeed = 30 + pop * 3.2;
+      if ((G.res.wood || 0) < woodNeed) {
+        const r = (G.res.wood || 0) / woodNeed;
+        put('wood', 0.9 + (1 - r) * 1.6 + ((G.res.wood || 0) < 4 ? 2.2 : 0),
+          (v) => { const n = this.pickNode('wood', v); return n ? { type: 'gather', node: n, t: 0 } : null; }, { skill: 'gather' });
+      }
+      const stoneNeed = 16 + pop * 1.4;
+      if ((G.res.stone || 0) < stoneNeed) {
+        put('stone', 0.5 + (1 - (G.res.stone || 0) / stoneNeed) * 0.9,
+          (v) => { const n = this.pickNode('stone', v); return n ? { type: 'gather', node: n, t: 0 } : null; }, { skill: 'gather', cover: 0.55 });
+      }
+      if ((G.res.flint || 0) < 4 + pop * 0.5) {
+        put('flint', 0.55, (v) => { const n = this.pickNode('flint', v); return n ? { type: 'gather', node: n, t: 0 } : null; }, { skill: 'gather', cover: 0.6 });
+      }
+
+      // roofs and workshops: a site is the whole village's business
+      for (const site of this.buildingSites()) {
+        put('build:' + site.id, 2.4,
+          (v) => (G.world.otherBank(v.x, v.y, site.x, site.y) ? null : { type: 'build', site, t: 0 }),
+          { skill: 'build', at: site, cover: 0.55 });
+      }
+
+      // the small crafts that keep a tribe going (coats, spears, pots, herbs)
+      put('craft', 0.8, (v) => this.craftTask(v), { skill: 'craft', cover: 0.7 });
+
+      this.boardCache = items;
+      this.boardAt = G.simT;
+      return items;
     }
 
-    roleMeta(key) {
-      return {
-        wood: { name: '벌목꾼', icon: '🪓', desc: '나무와 땔감을 모읍니다' },
-        stone: { name: '채석꾼', icon: '⛏️', desc: '돌과 부싯돌을 캐냅니다' },
-        hunt: { name: '사냥꾼', icon: '🗡️', desc: '짐승을 몰고 사냥합니다' },
-        craft: { name: '공예가', icon: '🏺', desc: '가죽·토기·뼈 도구를 만듭니다' },
-        farm: { name: '밭지기', icon: '🌾', desc: '밭을 일구고 물을 줍니다' },
-        guard: { name: '파수꾼', icon: '🛡️', desc: '밤을 지키고 맹수를 막습니다' }
-      }[key] || { name: '부족민', icon: '👤', desc: '' };
+    /* the same chore is worth less once somebody else is already on it */
+    workersOn(key, except) {
+      let n = 0;
+      for (const o of this.villagers) {
+        if (o === except || o.dead || o.age === 'child') continue;
+        if (this.taskWorkKey(o) === key) n++;
+      }
+      return n;
     }
 
-    roleTask(v) {
+    taskWorkKey(v) {
+      const t = v.task;
+      if (!t) return null;
+      if (t.type === 'tendFire' || t.type === 'rubFire') return 'fire';
+      if (t.type === 'field' || t.type === 'water' || t.type === 'fetchWater') return t.field ? 'field:' + t.field.id : 'field';
+      if (t.type === 'build' || t.type === 'buildHome') return 'build:' + ((t.site || t.hut || {}).id);
+      if (t.type === 'cook' || t.type === 'smoke') return 'food';
+      if (t.type === 'craft' || t.type === 'pot' || t.type === 'tan' || t.type === 'dress') return 'craft';
+      if (t.type === 'gather' && t.node) {
+        const d = EC.NODE_TYPES[t.node.type];
+        return d ? (d.res === 'food' ? 'food' : d.res) : null;
+      }
+      if (t.type === 'hunt') return 'hunt';
+      return null;
+    }
+
+    workScore(v, item) {
       const G = this.G;
-      const role = v.role || 'wood';
-      if (role === 'wood') {
-        const n = this.pickNode('wood', v);
-        if (n) return { type: 'gather', node: n, t: 0 };
-      } else if (role === 'stone') {
-        const want = G.res.flint < 6 + this.pop * 0.4 ? 'flint' : 'stone';
-        const n = this.pickNode(want, v) || this.pickNode('stone', v);
-        if (n) return { type: 'gather', node: n, t: 0 };
-      } else if (role === 'hunt') {
-        if (G.hunt) { G.hunt.hunters.indexOf(v.id) < 0 && this.joinHunt(v); return { type: 'hunt', t: 0 }; }
-        if (this.planHunts()) { if (G.hunt && G.hunt.hunters.indexOf(v.id) >= 0) return { type: 'hunt', t: 0 }; }
-        const n = this.pickNode('berry', v);
-        if (n) return { type: 'gather', node: n, t: 0 };
-      } else if (role === 'craft') {
-        const t = this.craftTask(v);
-        if (t) return t;
-      } else if (role === 'farm') {
-        const t = this.fieldTask(v);
-        if (t) return t;
-      } else if (role === 'guard') {
-        const foe = this.nearestEnemy(v);
-        if (foe && Math.hypot(foe.x - v.x, foe.y - v.y) < 480) return { type: 'fight', enemy: foe };
-        return { type: 'patrol', t: 0 };
+      let s = item.score;
+      if (item.skill) s *= 0.82 + (v.skills[item.skill] || 1) * 0.12;
+      const t = v.trait;
+      if (v.favorite === item.key) s += 0.45;
+      if (item.key === 'wood' && t === 'sturdy') s += 0.4;
+      if (item.key === 'stone' && t === 'sturdy') s += 0.25;
+      if (item.key === 'fire' && (t === 'cautious' || t === 'hopeful')) s += 0.35;
+      if (item.key === 'food' && t === 'gentle') s += 0.3;
+      if (item.key.indexOf('field') === 0 && t === 'gentle') s += 0.35;
+      if (item.key === 'craft' && t === 'sly') s += 0.4;
+      if (item.key.indexOf('build') === 0 && t === 'proud') s += 0.3;
+      if (G.scarce && (item.key === 'food' || item.key === 'wood')) s += 0.5;
+      s -= this.workersOn(item.key, v) * (item.cover === undefined ? 0.5 : item.cover);
+      if (item.at) s -= Math.min(0.9, Math.hypot(item.at.x - v.x, item.at.y - v.y) / 900);
+      return s + Math.random() * 0.4;
+    }
+
+    workTask(v) {
+      const items = this.workBoard().map(it => ({ it, s: this.workScore(v, it) })).sort((a, b) => b.s - a.s);
+      for (const row of items) {
+        let task = null;
+        try { task = row.it.make(v); } catch (e) { task = null; }
+        if (task) { v.workKey = row.it.key; return task; }
       }
-      // fall back to gathering something useful
-      const keys = ['wood', 'berry', 'stone', 'herb'];
-      for (const k of keys) {
+      // nothing on the board is within reach: do the small nearby useful thing
+      const spare = this.craftTask(v) || this.fieldTask(v);
+      if (spare) { v.workKey = 'odd'; return spare; }
+      for (const k of ['wood', 'berry', 'stone', 'herb']) {
         const n = this.pickNode(k, v);
+        if (n) { v.workKey = k === 'berry' ? 'food' : k; return { type: 'gather', node: n, t: 0 }; }
+      }
+      v.workKey = null;
+      return null;
+    }
+
+    /* a real emergency interrupts whatever is in their hands */
+    urgentNeed(v) {
+      const G = this.G;
+      if (!G.started) return null;
+      // at night only the fire is worth getting up for; the rest waits for light
+      if (G.nightAmt() > 0.58 && !(G.core.lit && G.core.fuel < 12)) return null;
+      if (G.core.lit && G.core.fuel < 12 && (G.res.wood || 0) >= 1) {
+        const busy = this.villagers.some(o => o !== v && !o.dead && o.task && o.task.type === 'tendFire');
+        if (!busy) return { type: 'tendFire', t: 0 };
+      }
+      if ((G.weather.rain || 0) < 0.15 && (G.weather.dryDays || 0) > 1.5) {
+        for (const f of this.decorOf('field')) {
+          if (!f.planted || f.destroyed || f.water > 0.35) continue;
+          if (G.world.otherBank(v.x, v.y, f.x, f.y)) continue;
+          const busy = this.villagers.some(o => o !== v && !o.dead && o.task &&
+            (o.task.type === 'fetchWater' || o.task.type === 'water') && o.task.field === f);
+          if (busy) continue;
+          return (G.res.water || 0) >= 1 ? { type: 'water', field: f, t: 0 } : { type: 'fetchWater', field: f, t: 0 };
+        }
+      }
+      if ((G.res.food || 0) + (G.res.meat || 0) < 1 && this.pop > 0) {
+        const n = this.pickNode('berry', v);
         if (n) return { type: 'gather', node: n, t: 0 };
       }
       return null;
+    }
+
+    /* somebody keeps the night watch — the healthiest, and never fixed for life */
+    updateWatch() {
+      const G = this.G;
+      if (G.nightAmt() <= 0.45) return;
+      const cur = this.villagers.find(v => v.id === G.watchId && !v.dead);
+      if (cur && cur.task && cur.task.type === 'watch') return;
+      const pool = this.villagers.filter(v => !v.dead && v.age !== 'child' && v.hp > v.hpMax * 0.45 && v.energy > 18);
+      if (!pool.length) return;
+      pool.sort((a, b) => (b.hasSpear ? 25 : 0) + b.hp - ((a.hasSpear ? 25 : 0) + a.hp));
+      if (!cur || !cur.task || cur.task.type !== 'watch') G.watchId = pool[0].id;
     }
 
     craftTask(v) {
@@ -3573,7 +3689,8 @@ html[data-wide] .tTitle{font-size:48px}
       }
       const dry = fields2.filter(f => f.water < 1 && this.G.weather.rain < 0.2 && f.planted);
       if (dry.length && this.G.res.water > 0) return { type: 'water', field: dry[0], t: 0 };
-      if (dry.length && this.G.disc.pottery) return { type: 'fetchWater', field: dry[0], t: 0 };
+      // anyone can walk to the river with water; a pot only makes the trip count
+      if (dry.length) return { type: 'fetchWater', field: dry[0], t: 0 };
       const empty = fields2.find(f => !f.planted);
       if (empty) return { type: 'field', field: empty, mode: 'plant', t: 0 };
       return { type: 'field', field: fields2[0], mode: 'tend', t: 0 };
@@ -3750,7 +3867,8 @@ html[data-wide] .tTitle{font-size:48px}
       const cands = this.villagers.filter(v => !v.dead && v.age !== 'child' && v.hp > 45 &&
         !(v.task && ['sleep', 'fight', 'flee', 'eat'].indexOf(v.task.type) >= 0));
       if (!cands.length) return;
-      cands.sort((a, b) => (b.role === 'wood' ? 120 : 0) - (a.role === 'wood' ? 120 : 0));
+      cands.sort((a, b) => (Math.hypot(a.x - w.cx, a.y - w.cy) - a.skills.gather * 8) -
+        (Math.hypot(b.x - w.cx, b.y - w.cy) - b.skills.gather * 8));
       const pick = cands[0];
       pick.task = { type: 'tendFire', t: 0 };
       pick.thinkT = 0.4;
@@ -3772,7 +3890,7 @@ html[data-wide] .tTitle{font-size:48px}
         f.crop = U.clamp(f.crop + growth * dt * (1 + G.fx.food * 0.4), 0, 1);
         if (f.crop >= 1 && !f.harvestWarned) {
           f.harvestWarned = true;
-          G.toast('🌾 밭이 익었습니다. 밭지기가 거두러 갑니다.', 'info');
+          G.toast('🌾 밭이 익었습니다. 부족민이 거두러 갑니다.', 'info');
         }
       }
     }
@@ -4402,7 +4520,7 @@ html[data-wide] .tTitle{font-size:48px}
         v.hp > v.hpMax * 0.7 && v.warmth > 60 && v.hunger > 40 && v.energy > 30 &&
         !(v.task && ['fight', 'flee', 'sleep', 'mourn', 'farewell'].indexOf(v.task.type) >= 0));
       if (!cands.length) return;
-      const keen = cands.filter(v => v.trait === 'curious' || v.role === 'hunt' || v.role === 'guard');
+      const keen = cands.filter(v => v.trait === 'curious' || v.hasSpear || v.skills.hunt >= 2);
       const v = U.pick(keen.length ? keen : cands);
       // head out toward the ridge/cave, the river, or plain dark
       let tx = 0, ty = 0, ok = false;
@@ -4576,7 +4694,7 @@ html[data-wide] .tTitle{font-size:48px}
         case 'huddle': {
           t.dur = t.dur || 3; t.t = (t.t || 0) + dt;
           const side = v.gender === 'F' ? 1 : -1;
-          const hx = w.cx + side * (40 + (v.id % 2) * 10), hy = w.cy + 62 + (v.id % 2) * 8;
+          const hx = w.cx + side * (58 + (v.id % 2) * 8), hy = w.cy + 50 + (v.id % 2) * 12;
           if (Math.hypot(v.x - hx, v.y - hy) > 9) this.moveTo(v, hx, hy, dt, 0.8);
           else { v.moving = false; v.phase += dt * 2.6; }
           if (Math.random() < dt * 0.5) w.burst(v.x + U.rand(-4, 4), v.y - 6, 1, '#9db8d8', 8, 8);
@@ -5805,7 +5923,7 @@ html[data-wide] .tTitle{font-size:48px}
           hp: v.hp, hunger: v.hunger, warmth: v.warmth, energy: v.energy,
           skills: v.skills, xp: v.xp, x: Math.round(v.x), y: Math.round(v.y),
           trait: v.trait, trait2: v.trait2, emotion: v.emotion, thought: v.thought,
-          moodLog: (v.moodLog || []).slice(0, 3), line: v.line, role: v.role,
+          moodLog: (v.moodLog || []).slice(0, 3), line: v.line, work: v.workKey || null,
           coat: v.coat, coatStyle: v.coatStyle, hasSpear: v.hasSpear,
           familyId: v.familyId, pairId: v.pairId, nickname: v.nickname, deeds: v.deeds || [],
           bonds: v.bonds, grudge: v.grudge, respect: v.respect, seed: v.seed,
@@ -5841,7 +5959,7 @@ html[data-wide] .tTitle{font-size:48px}
         if (sv.thought) v.thought = sv.thought;
         if (sv.moodLog) v.moodLog = sv.moodLog;
         if (sv.line) v.line = sv.line;
-        v.role = sv.role || null;
+        v.favorite = sv.favorite || null;
         v.coatStyle = sv.coatStyle || 0;
         v.hasSpear = !!sv.hasSpear;
         v.nickname = sv.nickname || '';
@@ -5928,7 +6046,7 @@ html[data-wide] .tTitle{font-size:48px}
         x: Math.round(v.x), y: Math.round(v.y), task: v.task ? v.task.type : null,
         taskInfo: v.task ? { mode: v.task.mode || null, hut: !!v.task.hut, ctx: v.task.ctx || null } : null,
         hp: Math.round(v.hp), hunger: Math.round(v.hunger), warmth: Math.round(v.warmth),
-        energy: Math.round(v.energy), role: v.role, coat: !!v.coat, hasSpear: !!v.hasSpear,
+        energy: Math.round(v.energy), work: v.workKey || null, coat: !!v.coat, hasSpear: !!v.hasSpear,
         emoji: v.emojiT > 0 ? v.emoji : null, line: v.line, thought: v.thought,
         emotion: v.emotion, familyId: v.familyId, pairId: v.pairId, nickname: v.nickname,
         sleeping: !!v.sleeping, onPath: !!v.onPath, chairId: v.chairId || 0,
@@ -6030,6 +6148,16 @@ html[data-wide] .tTitle{font-size:48px}
       cam.y = clampAxis(cam.y, vh, h, padBase);
       if (!Number.isFinite(cam.x)) cam.x = w / 2;
       if (!Number.isFinite(cam.y)) cam.y = h / 2;
+      // keep the reported view in step with the camera, even between frames
+      this.viewBox = this.computeView();
+    }
+
+    computeView() {
+      const cam = this.G && this.G.cam;
+      const z = (cam && cam.zoom) || 1;
+      const vw = this.W / z, vh = this.H / z;
+      const cx = (cam && cam.x) || 0, cy = (cam && cam.y) || 0;
+      return { x0: cx - vw / 2, y0: cy - vh / 2, x1: cx + vw / 2, y1: cy + vh / 2 };
     }
 
     screenToWorld(sx, sy) {
@@ -6063,10 +6191,9 @@ html[data-wide] .tTitle{font-size:48px}
       const oy = H / 2 - G.cam.y * z;
       ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * ox, dpr * oy);
 
-      const vw = W / z, vh = H / z;
-      const vx0 = G.cam.x - vw / 2, vy0 = G.cam.y - vh / 2;
-      const vx1 = vx0 + vw, vy1 = vy0 + vh;
-      this.viewBox = { x0: vx0, y0: vy0, x1: vx1, y1: vy1 };
+      const vb = this.computeView();
+      const vx0 = vb.x0, vy0 = vb.y0, vx1 = vb.x1, vy1 = vb.y1;
+      this.viewBox = vb;
       this.ox = ox; this.oy = oy;
 
       this.drawGround(ctx, G, vx0, vy0, vx1, vy1);
@@ -6121,77 +6248,49 @@ html[data-wide] .tTitle{font-size:48px}
     /* ------------------------------------------------------------------ ground */
     drawGround(ctx, G, vx0, vy0, vx1, vy1) {
       const w = G.world;
-      const x0 = Math.max(0, vx0), y0 = Math.max(0, vy0);
-      const x1 = Math.min(w.w, vx1), y1 = Math.min(w.h, vy1);
+      const z = G.cam.zoom || 1;
       const pat = this.pattern('ground');
-      const far = (G.cam.zoom || 1) < 0.62;
-      const overX = vx0 < 0 || vx1 > w.w, overY = vy0 < 0 || vy1 > w.h;
-      // the land runs on a little past the map edge, then falls away into the dark:
-      // the frame never opens onto a hard rectangle of black when the camera is
-      // pushed to a corner. Everything drawn before the map rect itself is the
-      // off-map ground, so the map always stays the brightest thing on screen.
-      if (overX || overY) {
-        ctx.save();
-        ctx.fillStyle = pat || '#2b3324';
-        ctx.globalAlpha = 0.35;
-        ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = 'rgba(4,6,5,0.55)';
-        ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
-        ctx.restore();
-      }
-      if (far) {
-        // …and far out the whole valley fades toward the dark, without a frame
-        ctx.fillStyle = 'rgba(8,10,8,0.30)';
-        ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
-      }
+      const far = z < 0.62;
+      // The land runs on past the valley in every direction, so the whole frame
+      // is ground: zoomed out there is no rectangle of black around the map,
+      // just the valley fading into the wild and the dark. Every tree, rock and
+      // blade of grass therefore stands on land, never in empty space.
       ctx.fillStyle = pat || '#35402c';
-      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
       // drought turns the grass to straw
       const dry = U.clamp((G.weather.dryDays || 0) / 5, 0, 1);
       if (dry > 0.15) {
         const dp = this.pattern('dry');
         ctx.save();
         ctx.globalAlpha = dry * 0.72;
-        if (dp) { ctx.fillStyle = dp; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); }
+        if (dp) { ctx.fillStyle = dp; ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0); }
         ctx.restore();
       }
       // season tint
-      if (G.season === 2) { ctx.fillStyle = 'rgba(196,150,70,0.10)'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); }
-      if (G.season === 3) { ctx.fillStyle = 'rgba(226,236,248,0.5)'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); }
+      if (G.season === 2) { ctx.fillStyle = 'rgba(196,150,70,0.10)'; ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0); }
+      if (G.season === 3) { ctx.fillStyle = 'rgba(226,236,248,0.5)'; ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0); }
       // wet ground while raining
       if (G.weather.rain > 0.2) {
         ctx.fillStyle = 'rgba(24,32,34,' + (0.10 + G.weather.rain * 0.14).toFixed(2) + ')';
-        ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+        ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
       }
-      // world edge: a soft band of dark, never a wall
-      if (!far) {
-        const B = 46 / (G.cam.zoom || 1);
-        const EDGE = 'rgba(8,10,8,0.5)', CLEAR = 'rgba(8,10,8,0)';
-        if (vx0 < 0) {
-          const g = ctx.createLinearGradient(vx0, 0, B, 0);
-          g.addColorStop(0, EDGE); g.addColorStop(1, CLEAR);
-          ctx.fillStyle = g;
-          ctx.fillRect(vx0, vy0, -vx0 + B, vy1 - vy0);
-        }
-        if (vy0 < 0) {
-          const g = ctx.createLinearGradient(0, vy0, 0, B);
-          g.addColorStop(0, EDGE); g.addColorStop(1, CLEAR);
-          ctx.fillStyle = g;
-          ctx.fillRect(vx0, vy0, vx1 - vx0, -vy0 + B);
-        }
-        if (vx1 > w.w) {
-          const g = ctx.createLinearGradient(vx1, 0, w.w - B, 0);
-          g.addColorStop(0, EDGE); g.addColorStop(1, CLEAR);
-          ctx.fillStyle = g;
-          ctx.fillRect(w.w - B, vy0, vx1 - w.w + B, vy1 - vy0);
-        }
-        if (vy1 > w.h) {
-          const g = ctx.createLinearGradient(0, vy1, 0, w.h - B);
-          g.addColorStop(0, EDGE); g.addColorStop(1, CLEAR);
-          ctx.fillStyle = g;
-          ctx.fillRect(vx0, w.h - B, vx1 - vx0, vy1 - w.h + B);
-        }
+      // The valley sits inside a wider world: a single soft falloff from the
+      // fire outwards darkens land, ridge and wild alike. Because the same
+      // gradient covers the map edge and the land beyond it, that edge can
+      // never show as a line or a box.
+      const R0 = Math.min(w.w, w.h) * 0.34;
+      const R1 = Math.max(R0 + 1, Math.hypot(w.w, w.h) * 0.62);
+      const g = ctx.createRadialGradient(w.cx, w.cy, R0, w.cx, w.cy, R1);
+      g.addColorStop(0, 'rgba(6,8,7,0)');
+      g.addColorStop(0.55, 'rgba(6,8,7,0.16)');
+      g.addColorStop(0.8, 'rgba(6,8,7,0.46)');
+      g.addColorStop(1, 'rgba(6,8,7,0.92)');
+      ctx.fillStyle = g;
+      ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
+      // …and far out the whole valley cools toward the dark without a frame
+      if (far) {
+        ctx.fillStyle = 'rgba(8,10,8,0.16)';
+        ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
       }
     }
 
@@ -7915,12 +8014,15 @@ html[data-wide] .tTitle{font-size:48px}
         ctx.lineTo(-2 * sc, bodyY + 6 * sc);
         ctx.closePath(); ctx.fill();
       }
-      if (socialLean) ctx.restore();
+      // the head block is always saved, so it must always be restored: an
+      // unbalanced save left every later villager drawn in the transform of
+      // the one before it, which is why only one person was ever on screen
+      ctx.restore();
 
       // ---------------------------------------------------------------- tools
       const working = v.task && ['gather', 'build', 'buildHome', 'hunt', 'craft', 'smoke', 'tendFire', 'rubFire'].indexOf(v.task.type) >= 0;
       if (working || v.hasSpear) {
-        const tool = v.hasSpear ? 'spear' : (G.materialsFor && v.role === 'wood' ? 'axe' : 'axe');
+        const tool = v.hasSpear ? 'spear' : 'axe';
         ctx.save();
         ctx.translate(8 * sc, hipY + 1 * sc);
         if (tool === 'spear') {
@@ -7961,9 +8063,10 @@ html[data-wide] .tTitle{font-size:48px}
       }
       ctx.restore();
 
-      // bubbles
-      if (v.emojiT > 0 && v.emoji) this.drawSpeech(ctx, G, v, z);
-      else if (v.bubble && !sleeping) this.drawBubble(ctx, G, v, z);
+      // bubbles — never over the two who open the story, whose faces matter more
+      const huddling = !!(v.task && v.task.type === 'huddle');
+      if (!huddling && v.emojiT > 0 && v.emoji) this.drawSpeech(ctx, G, v, z);
+      else if (!huddling && v.bubble && !sleeping) this.drawBubble(ctx, G, v, z);
       if (v.task && v.task.type === 'sleep' && Math.random() < 0.01) { /* handled by hut */ }
       // needs ring
       if (v.hunger < 16 || v.warmth < 16) {
@@ -7980,7 +8083,7 @@ html[data-wide] .tTitle{font-size:48px}
     }
 
     drawSpeech(ctx, G, v, z) {
-      const s = Math.min(2.2, Math.max(1, 1 / z)) * 12.2;
+      const s = Math.min(1.9, Math.max(1, 1 / z)) * 10.4;
       const x = v.x, y = v.y - (v.age === 'child' ? 34 : 66);
       const chars = Array.from(v.emoji || '');
       const w = s * (chars.length > 1 ? 1.95 : 1.25), h = s * 1.15;
@@ -8552,10 +8655,11 @@ html[data-wide] .tTitle{font-size:48px}
     drawFog(ctx, G) {
       const w = G.world, z = G.cam.zoom;
       const ox = this.W / 2 - G.cam.x * z, oy = this.H / 2 - G.cam.y * z;
-      // zoomed out to take in the whole valley the fog must not read as a black
-      // wall: it stays a dark shroud, but the shape of land, river and ridge shows
-      const k = U.clamp((z - 0.3) / 0.8, 0, 1);
-      const alpha = (G.titleMode ? 0.46 : 0.5) * (0.76 + 0.24 * k);
+      // zoomed right out the valley is seen whole: the shroud thins away so the
+      // dark rim of the fog map never draws a rectangle around the land
+      const k = U.clamp((z - 0.28) / 0.5, 0, 1);
+      if (k <= 0.02) return;
+      const alpha = (G.titleMode ? 0.46 : 0.5) * (0.42 + 0.58 * k);
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.drawImage(w.fog, ox, oy, w.w * z, w.h * z);
@@ -9094,14 +9198,26 @@ html[data-wide] .tTitle{font-size:48px}
 
     toast(msg, kind, ms) {
       const wrap = $('toasts');
+      if (!wrap) return;
       const now = performance.now();
+      // two toasts a hair apart are one moment, not two
       if (now - this.lastToast < 110) return;
+      // the same line never piles up: while it is on screen, or was shown in the
+      // last 20 seconds, a repeat is dropped
+      this.toastSeen = this.toastSeen || new Map();
+      const seenAt = this.toastSeen.get(msg);
+      if (seenAt !== undefined && now - seenAt < 20000) return;
+      this.toastSeen.set(msg, now);
+      if (this.toastSeen.size > 80) {
+        for (const [k, t] of this.toastSeen) if (now - t > 20000) this.toastSeen.delete(k);
+      }
       this.lastToast = now;
       const el = document.createElement('div');
       el.className = 'toast ' + (kind || '');
       el.textContent = msg;
       wrap.appendChild(el);
-      while (wrap.children.length > 3) wrap.removeChild(wrap.firstChild);
+      // never cover the map: two lines at most, the oldest drops off
+      while (wrap.children.length > 2) wrap.removeChild(wrap.firstChild);
       setTimeout(() => {
         el.classList.add('out');
         setTimeout(() => el.remove(), 400);
@@ -9237,7 +9353,7 @@ html[data-wide] .tTitle{font-size:48px}
       </div>
       <div class="sechead">불가의 사람들</div>
       <div class="rowBetween" style="font-size:10.5px;line-height:1.6;display:block">
-        <div>🔥 불지기 — ${keeper ? keeper.name + ' (' + (TASK_NAME[keeper.task ? keeper.task.type : 'idle'] || '…') + ')' : '아직 정해지지 않음'}</div>
+        <div>🔥 지금 불을 지피는 이 — ${keeper ? keeper.name + ' (' + (TASK_NAME[keeper.task ? keeper.task.type : 'idle'] || '…') + ')' : '불이 넉넉해 아무도 붙지 않았습니다'}</div>
         <div>🛡️ 불침번 — ${watch ? watch.name + ' · ' + (G.nightAmt() > 0.5 ? '밤을 지키는 중' : '해가 뜨면 잠') : '밤이 되면 정해집니다'}</div>
         <div>🐕 보리 — ${G.colony.pet ? '불가 곁에서 ' + (G.colony.pet.state === 'bark' ? '짖는 중!' : G.colony.pet.state === 'sleep' ? '자는 중' : '사람을 따라다니는 중') : '아직 오지 않음'}</div>
       </div>
@@ -9331,12 +9447,12 @@ html[data-wide] .tTitle{font-size:48px}
       <div class="sechead">부족민 <i>— 탭하면 자세히 봅니다</i></div>`;
       const list = G.colony.villagers.filter(v => !v.dead);
       for (const v of list) {
-        const role = v.role ? G.colony.roleMeta(v.role) : null;
+        const apt = v.age === 'child' ? { icon: '🌱', name: '아이' } : EC.aptitudeOf(v);
         const fam = G.colony.familyOf(v);
         const task = v.task ? (TASK_NAME[v.task.type] || v.task.type) : '…';
         html += `<button class="tribeRow" data-act="pickv" data-id="${v.id}">
           <span class="tn">${v.gender === 'F' ? '♀' : '♂'} ${v.name}</span>
-          <span class="tr">${role ? role.icon + ' ' + role.name : '아이'}${fam ? ' · ' + (fam.name) : ''}</span>
+          <span class="tr">${apt.icon} ${apt.name}${fam ? ' · ' + (fam.name) : ''}</span>
           <span class="tt">${task}${v.sleeping ? ' 💤' : ''}</span>
           <span class="miniBars">${['hunger', 'warmth', 'energy'].map(k => `<i><b style="width:${Math.round(v[k])}%"></b></i>`).join('')}</span>
         </button>`;
@@ -9502,7 +9618,7 @@ html[data-wide] .tTitle{font-size:48px}
       if (d.type === 'field') {
         html += `<div class="rowBetween" style="margin-top:6px"><span>🌾 자란 정도</span><span>${Math.round(d.crop * 100)}%</span></div>
           <div class="gauge"><i class="ok" style="width:${Math.round(d.crop * 100)}%"></i></div>
-          <div class="expHint">${G.weather.rain > 0.25 ? '비가 와서 자라고 있습니다.' : d.water > 0.1 ? '물을 준 흙이 젖어 있습니다.' : G.weather.dryDays > 2 ? '가뭄으로 흙이 말랐습니다. 밭지기가 물을 길러 갑니다.' : '비를 기다리는 중입니다.'}</div>`;
+          <div class="expHint">${G.weather.rain > 0.25 ? '비가 와서 자라고 있습니다.' : d.water > 0.1 ? '물을 준 흙이 젖어 있습니다.' : G.weather.dryDays > 2 ? '가뭄으로 흙이 말랐습니다. 부족민이 강에서 물을 길어 옵니다.' : '비를 기다리는 중입니다.'}</div>`;
       }
       html += `<div class="inspBtns" style="margin-top:8px">
         <button class="btn" data-act="move" data-id="${d.id}">↔ 옮기기</button>
@@ -9566,7 +9682,8 @@ html[data-wide] .tTitle{font-size:48px}
       const E = EC.EMOTIONS[v.emotion || 'content'];
       const t1 = EC.TRAITS[v.trait];
       const t2 = v.trait2 ? EC.TRAITS[v.trait2] : null;
-      const role = v.role ? G.colony.roleMeta(v.role) : null;
+      const work = v.task ? (TASK_NAME[v.task.type] || '일하는 중') : '쉬는 중';
+      const apt = EC.aptitudeOf(v);
       const fam = G.colony.familyOf(v);
       const partner = v.pairId ? G.colony.villagers.find(o => o.id === v.pairId && !o.dead) : null;
       const hobby = EC.hobbyOf(v.hobby);
@@ -9584,10 +9701,10 @@ html[data-wide] .tTitle{font-size:48px}
       el.innerHTML = `
         <div class="inspHead">
           <div class="inspName">${v.gender === 'F' ? '♀' : '♂'} ${v.name}${v.age === 'child' ? ' <span style="font-size:10px;color:var(--gold)">아이</span>' : ''}</div>
-          <div class="inspMeta">${role ? `<span class="roleBadge">${role.icon} ${role.name}</span>` : EC.stageName(v.age)}</div>
+          <div class="inspMeta">${v.age === 'child' ? EC.stageName(v.age) : `<span class="roleBadge">${apt.icon} ${apt.name}</span>`}</div>
           <button class="inspClose" data-iact="close">✕</button>
         </div>
-        ${role ? `<div class="roleLine">${role.icon} <b>${role.name}</b> — 스스로 자처한 일 · ${role.desc}</div>` : ''}
+        ${v.age === 'child' ? '' : `<div class="roleLine">🕒 <b>지금 ${work}</b> — 정해진 직업 없이, 그날 필요한 일을 맡습니다.</div>`}
         <div class="sechead">성격 <i>— 타고난 결</i></div>
         <div class="traitBox">
           ${t1 ? `<div class="traitLine"><span>${t1.icon}</span><b>${t1.name}</b><em>${TRAIT_DESC[t1.key] || ''}</em></div>` : ''}
@@ -9816,6 +9933,9 @@ html[data-wide] .tTitle{font-size:48px}
 
     /* ------------------------------------------------------------- state setup */
     initState() {
+      // a new story starts from an empty tribe: the old villagers, homes and
+      // families must not follow the player into the next game
+      this.colony = new EC.Colony(this);
       this.started = false;
       this.paused = false;
       this.speed = 1;
@@ -10290,7 +10410,6 @@ html[data-wide] .tTitle{font-size:48px}
         v.warmth = Math.min(100, v.warmth + 24); v.emojiT = 0;
       }
       this.ui.setHint(null);
-      setTimeout(() => { if (this.started) this.colony.assignRoles(true); }, 1200);
       this.nextEvent = this.simT + 90;
       this.nextCave = this.simT + 260;
       this.nextTrader = this.simT + 160;
@@ -11020,7 +11139,7 @@ html[data-wide] .tTitle{font-size:48px}
           const y = Math.round(6 + f.crop * 8);
           this.addRes('food', y, true);
           f.crop = 0.05; f.water = Math.max(0, f.water - 0.3);
-          this.toast('🌾 밭지기가 익은 곡식을 거뒀습니다. 식량 +' + y, 'info', 3000);
+          this.toast('🌾 부족민이 익은 곡식을 거뒀습니다. 식량 +' + y, 'info', 3000);
         }
       }
       // wanderers are welcomed by the tribe itself when there is room and food
@@ -11063,14 +11182,17 @@ html[data-wide] .tTitle{font-size:48px}
       w.rain += (target - w.rain) * Math.min(1, dt * 0.12);
       if (w.rain > 0.35) {
         w.dryDays = 0;
+        // the rain has come back: the next long dry spell may be announced again.
+        // (resetting this per frame while the ground dried out was what fired the
+        // same drought toast dozens of times in a row)
+        w.dryTold = false;
         if (this.disc.pottery && Math.random() < dt * 0.5) this.addRes('water', 0.4, true);
       } else {
         w.dryDays += dt / EC.DAY_LEN;
-        if (w.dryDays > 3 && !this.dryTold) {
-          this.dryTold = true;
-          this.toast('🌵 가뭄이 이어집니다. 밭지기가 강에서 물을 길어 와야 합니다.', 'warn', 4600);
+        if (w.dryDays > 3 && !w.dryTold) {
+          w.dryTold = true;
+          this.toast('🌵 가뭄이 이어집니다. 부족민들이 강에서 물을 길어 밭을 돌봅니다.', 'warn', 4600);
         }
-        if (w.rain < 0.05) this.dryTold = false;
       }
       // rain puts the fire out unless they have learned to bank the embers
       if (this.core.lit && w.rain > 0.55) {
