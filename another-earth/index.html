@@ -16,6 +16,7 @@
   --sans:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,sans-serif;
   --serif:"Hahmlet","Noto Serif KR",Georgia,serif;
   --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-t:env(safe-area-inset-top,0px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#0d0a07;color:var(--ink);
@@ -917,7 +918,10 @@ html[data-wide] .tTitle{font-size:48px}
       id: 'elder', major: true, icon: '👑', weight: 3, timer: 36,
       when: (G) => G.day >= 12 && !G.chief,
       title: '누가 이끌 것인가',
-      text: (G) => `${G.colony.elderCandidate()}이(가) 가장 나이 많고 존경받습니다. 부족의 어른으로 세울까요?`,
+      text: (G) => {
+        const c = G.colony.elderCandidate();
+        return (c ? c.name : '가장 나이 많은 이') + '이(가) 가장 나이 많고 존경받습니다. 부족의 어른으로 세울까요?';
+      },
       choices: [
         { label: '족장으로 세운다', sub: '다툼을 중재합니다', act: (G) => G.eventChief(true) },
         { label: '아직은 이르다', sub: '스스로 자라게 둡니다', act: (G) => G.eventChief(false) }
@@ -1010,13 +1014,18 @@ html[data-wide] .tTitle{font-size:48px}
   ];
   EC.DAY_LEN = 180;        // seconds per day at ×1
   EC.SEASON_DAYS = 6;      // days per season
+  /* A ceiling for the tribe. Homes keep raising the cap, and homes are built by
+     the tribe itself, so without a limit the village doubled every ten days until
+     hundreds of people made a single frame cost more than a second. 48 is a
+     large tribe (a dozen homes) that still runs on a phone. */
+  EC.POP_CEILING = 48;
 
   /* Fire balance, in one place so the HUD text and the sim never drift apart.
-     A full firebox (100) lasts about ten game days at ×1 in spring/autumn
-     (winter still burns twice as fast), and one log keeps the flame going for a
-     day and a half — so the wood the tribe hauls home still leaves plenty for
-     huts, workshops and walls. */
-  EC.FUEL_BURN = 0.065;    // fuel per second at ×1 before the season multiplier
+     The firebox used to empty faster than the tribe could enjoy it (and the tribe
+     spent whole days cutting wood to feed it). It now lasts well over a day on a
+     full box at ×1, burns slower in daylight and warm weather, and only growls a
+     little louder at night and in winter. */
+  EC.FUEL_BURN = 0.028;    // fuel per second at ×1, in daylight
   EC.WOOD_FUEL = 14;       // fuel one log of firewood gives
   EC.START_YEAR = -12000;
 
@@ -2272,15 +2281,28 @@ html[data-wide] .tTitle{font-size:48px}
       // scattered stragglers
       for (let i = 0; i < 22; i++) add(U.pick(['oak', 'pine', 'stone', 'berry']), R(90, this.w - 90), R(90, this.h - 90));
 
-      // wild herds
+      // wild herds — a handful of grazing animals, out on the open ground
+      // beyond the village's reach (the plain used to be covered with them)
       const herd = (type, n, x, y, spread) => {
         for (let i = 0; i < n; i++) this.spawnAnimal(type, x + R(-spread, spread), y + R(-spread, spread));
       };
-      herd('rabbit', 15, this.cx, this.cy, 760);
-      herd('deer', 8, this.cx + 120, this.cy - 200, 700);
-      herd('boar', 5, this.cx - 300, this.cy + 300, 560);
-      herd('mammoth', 2, this.cx + 500, this.cy - 640, 260);
-      herd('deer', 3, 2250, 1300, 300);
+      const scatter = (type, n, minR, maxR) => {
+        for (let i = 0; i < n; i++) {
+          for (let k = 0; k < 14; k++) {
+            const a = rng() * Math.PI * 2, d = minR + rng() * (maxR - minR);
+            const x = this.cx + Math.cos(a) * d, y = this.cy + Math.sin(a) * d * 0.86;
+            if (x < 90 || y < 90 || x > this.w - 90 || y > this.h - 90) continue;
+            if (nearWater(x, y)) continue;
+            this.spawnAnimal(type, x, y);
+            break;
+          }
+        }
+      };
+      scatter('rabbit', 6, 380, 900);
+      scatter('deer', 4, 460, 1000);
+      scatter('boar', 2, 420, 820);
+      scatter('mammoth', 1, 620, 980);
+      herd('deer', 2, 2250, 1300, 300);
     }
 
     /* --------------------------------------------------------------------- fog */
@@ -2309,6 +2331,44 @@ html[data-wide] .tTitle{font-size:48px}
       g.arc(cx, cy, rr, 0, Math.PI * 2);
       g.fill();
       g.globalCompositeOperation = 'source-over';
+    }
+
+    /* ------------------------------------------------------------------- reset */
+    /* A brand new story begins in this same valley: the old hunt, the wolves, the
+       worn-out nodes and the floating text must not follow the player along. */
+    resetLife() {
+      this.enemies = [];
+      this.particles = [];
+      this.floats = [];
+      this.rally = null;
+      this.focusNode = null;
+      this.focusUntil = 0;
+      this.animalT = 0;
+      for (const n of this.nodes) {
+        n.depleted = false;
+        n.respawn = 0;
+        n.blockUntil = 0;
+        n.amount = n.max * 0.95;
+      }
+      this.animals = [];
+      const R = (a, b) => a + Math.random() * (b - a);
+      const scatter = (type, n, minR, maxR) => {
+        for (let i = 0; i < n; i++) {
+          for (let k = 0; k < 14; k++) {
+            const a = Math.random() * Math.PI * 2, d = minR + Math.random() * (maxR - minR);
+            const x = this.cx + Math.cos(a) * d, y = this.cy + Math.sin(a) * d * 0.86;
+            if (x < 90 || y < 90 || x > this.w - 90 || y > this.h - 90) continue;
+            if (this.inPond(x, y) || this.otherBank(x, y, this.cx, this.cy)) continue;
+            this.spawnAnimal(type, x, y);
+            break;
+          }
+        }
+      };
+      scatter('rabbit', 6, 380, 900);
+      scatter('deer', 4, 460, 1000);
+      scatter('boar', 2, 420, 820);
+      scatter('mammoth', 1, 620, 980);
+      for (let i = 0; i < 2; i++) this.spawnAnimal('deer', 2250 + R(-300, 300), 1300 + R(-300, 300));
     }
 
     /* ------------------------------------------------------------------ helpers */
@@ -2521,6 +2581,12 @@ html[data-wide] .tTitle{font-size:48px}
       }
     }
 
+    /* The lit fire is the tribe's safe ground: no wild animal wanders into it. */
+    fireSafeR(G) {
+      if (!G || !G.core || !G.core.lit) return 0;
+      return Math.max(190, Math.min(250, (G.core.lightR || 0) * 0.62));
+    }
+
     /* ------------------------------------------------------------------ update */
     update(dt, G) {
       // resource regrowth
@@ -2550,6 +2616,13 @@ html[data-wide] .tTitle{font-size:48px}
           }
           hx /= hunters.length; hy /= hunters.length;
           a.aim = Math.atan2(a.y - hy, a.x - hx) + U.rand(-0.25, 0.25);
+          // a beast that has left its pursuers far behind goes back to grazing —
+          // otherwise it ran for ever and the hunters chased it for ever
+          if (Math.hypot(a.x - hx, a.y - hy) > 300) {
+            a.huntedBy = [];
+            a.state = 'graze';
+            a.t = U.rand(1.2, 3);
+          }
         } else if (a.t <= 0) {
           a.t = U.rand(1.6, 4.8);
           if (a.state === 'flee') a.state = 'graze';
@@ -2560,24 +2633,37 @@ html[data-wide] .tTitle{font-size:48px}
         let ny = a.y + Math.sin(a.aim) * spd * dt * 0.85;
         if (nx < 60 || nx > this.w - 60) { a.aim = Math.PI - a.aim; nx = a.x; }
         if (ny < 60 || ny > this.h - 60) { a.aim = -a.aim; ny = a.y; }
+        // …and none of them steps into the fire's safe ring
+        const safeR = this.fireSafeR(G);
+        if (safeR > 0) {
+          const fdx = nx - this.cx, fdy = ny - this.cy, fd = Math.hypot(fdx, fdy) || 1;
+          if (fd < safeR) {
+            a.aim = Math.atan2(a.y - this.cy, a.x - this.cx) + U.rand(-0.4, 0.4);
+            nx = this.cx + (fdx / fd) * safeR;
+            ny = this.cy + (fdy / fd) * safeR;
+            a.state = 'graze';
+          }
+        }
         if (this.inPond(nx, ny)) { a.aim += Math.PI * 0.6; }
         else { a.moving = Math.hypot(nx - a.x, ny - a.y) > 0.05; a.x = nx; a.y = ny; }
         if (Math.abs(Math.cos(a.aim)) > 0.05) a.dir = Math.cos(a.aim) > 0 ? 1 : -1;
         a.phase += dt * (a.state === 'flee' ? 13 : 3.4) * season.foodMul;
         if (a.hp <= 0) continue;
       }
-      // keep the herds alive: a slow trickle of new animals
+      // a beast that was struck down outside a hunt is still gone
+      this.animals = this.animals.filter(a => a.hp > 0);
+      // keep the herds alive: a slow trickle of new animals, and only a few
       this.animalT = (this.animalT || 0) - dt;
       if (this.animalT <= 0) {
-        this.animalT = 26;
-        const caps = { rabbit: 16, deer: 9, boar: 5, mammoth: 2 };
+        this.animalT = 40;
+        const caps = { rabbit: 7, deer: 5, boar: 2, mammoth: 2 };
         for (const type in caps) {
           const have = this.animals.filter(a => a.type === type && a.hp > 0).length;
-          if (have < caps[type] && Math.random() < 0.55) {
+          if (have < caps[type] && Math.random() < 0.45) {
             const ang = Math.random() * Math.PI * 2;
-            const d = U.rand(600, 1100);
+            const d = U.rand(700, 1250);
             this.spawnAnimal(type, U.clamp(this.cx + Math.cos(ang) * d, 80, this.w - 80),
-              U.clamp(this.cy + Math.sin(ang) * d, 80, this.h - 80));
+              U.clamp(this.cy + Math.sin(ang) * d * 0.86, 80, this.h - 80));
           }
         }
       }
@@ -2618,18 +2704,33 @@ html[data-wide] .tTitle{font-size:48px}
                 if (fence.hp <= 0) G.colony.breakDecor(fence, '늑대가 울타리를 부수었습니다');
               }
             } else {
-              e.x = nx; e.y = ny; e.moving = true;
+              // the firelight is a wall the pack will not pass
+              const fs = this.fireSafeR(G);
+              const fnx = nx - this.cx, fny = ny - this.cy, fnd = Math.hypot(fnx, fny) || 1;
+              if (fs > 0 && fnd < fs) {
+                e.x = this.cx + (fnx / fnd) * fs;
+                e.y = this.cy + (fny / fnd) * fs;
+                e.moving = false;
+              } else {
+                e.x = nx; e.y = ny; e.moving = true;
+              }
             }
           } else {
             e.moving = false;
             e.atkT = (e.atkT === undefined ? 0.6 : e.atkT) - dt;
             if (e.atkT <= 0) {
               e.atkT = e.atk || 2;
-              if (tg.hp !== undefined && tg.kind !== 'building') {
+              if (tg.kind === 'decor' || tg.kind === 'building') {
+                // a hut is chewed at, not mourned: it loses hp and finally breaks
+                tg.hp -= e.dmg || 4;
+                this.addFloat(tg.x, tg.y - 24, '-' + Math.round(e.dmg || 4), '#ff8f7a');
+                if (tg.hp <= 0) G.colony.breakDecor(tg, '늑대가 ' + (EC.DECOR[tg.type] ? EC.DECOR[tg.type].name : '움막') + '을(를) 부수었습니다');
+              } else if (tg.hp !== undefined) {
                 tg.hp -= e.dmg || 4;
                 tg.hurtT = 0.4;
                 this.addFloat(tg.x, tg.y - 30, '-' + Math.round(e.dmg || 4), '#ff8f7a');
-                if (tg.hp <= 0) G.onVillagerDeath(tg, e);
+                // the fake fire target keeps a huge hp so this can never fire for it
+                if (tg.hp <= 0 && tg.kind !== 'fire') G.onVillagerDeath(tg, e);
               }
             }
           }
@@ -2657,6 +2758,7 @@ html[data-wide] .tTitle{font-size:48px}
 
       for (const f of this.floats) { f.life -= dt; f.y += f.vy * dt; f.vy *= 1 - 1.2 * dt; }
       this.floats = this.floats.filter(f => f.life > 0);
+      if (this.floats.length > 60) this.floats.splice(0, this.floats.length - 60);
     }
 
     pickEnemyTarget(e, G) {
@@ -2741,17 +2843,28 @@ html[data-wide] .tTitle{font-size:48px}
       this.caveT = 0;
       this.caveFolk = [];
       this.gossipT = 0;
+      this.gardenT = 0;
+      this.watchT = 0;
+      this.storyT = 0;
     }
 
     /* ------------------------------------------------------------- population */
     get pop() { let n = 0; for (const v of this.villagers) if (!v.dead) n++; return n; }
     get adults() { return this.villagers.filter(v => !v.dead && v.age !== 'child').length; }
     get children() { return this.villagers.filter(v => !v.dead && v.age === 'child').length; }
+    /* the one the tribe would sit around: oldest, most respected adult */
+    elderCandidate() {
+      const list = this.villagers.filter(v => !v.dead && v.age !== 'child');
+      if (!list.length) return null;
+      list.sort((a, b) => ((b.ageDays || 0) + (b.respect || 0) * 2) - ((a.ageDays || 0) + (a.respect || 0) * 2));
+      return list[0];
+    }
+
     adultOf(gender) { return this.villagers.filter(v => !v.dead && v.age !== 'child' && v.gender === gender).length; }
 
     cap() {
       const huts = this.decor.filter(b => b.type === 'hut' && b.built).length;
-      return 2 + huts * 4;
+      return Math.min(EC.POP_CEILING || 48, 2 + huts * 4);
     }
 
     nextName(gender) {
@@ -3057,6 +3170,9 @@ html[data-wide] .tTitle{font-size:48px}
       this.graves.push(rec);
       if (G.graves && G.graves !== this.graves) G.graves.push(rec);
       G.ancestors.push({ name: v.name, nickname: v.nickname, days: v.ageDays, deeds: v.deeds.slice(), family: v.familyId });
+      if (G.ancestors.length > 150) G.ancestors.splice(0, G.ancestors.length - 150);
+      if (this.graves.length > 150) this.graves.splice(0, this.graves.length - 150);
+      this.trimGraves();
       G.addMural('death', { who: v.name, days: Math.round(v.ageDays) });
       G.toast('🪦 ' + v.name + '이(가) ' + Math.round(v.ageDays) + '일을 살고 조용히 눈을 감았습니다. 돌무덤을 세웠습니다.', 'story', 6200);
       G.world.burst(gx, gy, 16, '#cfc4a8', 24, 26);
@@ -3114,6 +3230,14 @@ html[data-wide] .tTitle{font-size:48px}
       if (v.chairId) this.releaseChair(v);
       if (this.G.watchId === v.id) this.G.watchId = 0;
       if (this.G.chief === v.id) this.G.chief = 0;
+    }
+
+    /* the graveyard may not grow without end: the oldest stones sink back into
+       the grass (the chronicle keeps every name) */
+    trimGraves() {
+      const stones = this.decorOf('grave');
+      if (stones.length <= 80) return;
+      for (const d of stones.slice(0, stones.length - 80)) d.destroyed = true;
     }
 
     /* ------------------------------------------------------------------ update */
@@ -3285,7 +3409,7 @@ html[data-wide] .tTitle{font-size:48px}
       if (!v.task || v.task.type === 'done') v.task = null;
       if (!v.task || v.thinkT <= 0) {
         v.thinkT = U.rand(0.9, 1.8);
-        this.think(v);
+        this.think(v, dt);
       }
       this.watchdog(v, dt);
       this.routeGuard(v, dt);
@@ -3304,7 +3428,7 @@ html[data-wide] .tTitle{font-size:48px}
       }
     }
 
-    think(v) {
+    think(v, dt) {
       const G = this.G, w = G.world;
       if (v.dying) return;
       if (v.age === 'child') {
@@ -3358,7 +3482,8 @@ html[data-wide] .tTitle{font-size:48px}
       if (v.task && (v.task.type === 'sleep')) { v.task = null; this.speak(v, 'wake'); }
 
       // free time — rain, or a quiet moment: everybody has their own small habit
-      v.hobbyCd -= 1;      if (v.hobbyCd <= 0) {
+      v.hobbyCd -= (dt || 0.033);
+      if (v.hobbyCd <= 0) {
         v.hobbyCd = U.rand(30, 70);
         if (v.energy > 25 && v.hunger > 30 && (G.weather.rain > 0.35 || Math.random() < 0.3) &&
             !(v.task && v.task.type === 'hunt')) {
@@ -3410,7 +3535,10 @@ html[data-wide] .tTitle{font-size:48px}
     recoveryNeed(v) {
       const G = this.G;
       const eatAt = G.scarce ? 36 : 52;
-      if (v.hunger < eatAt && (G.res.food >= 1 || G.res.meat >= 1) && (!v.ateAt || G.simT - v.ateAt > 12)) return { type: 'eat' };
+      // what they picked is theirs to eat: a forager with a bag of berries was
+      // starving beside a full pack because the common store was empty
+      const inBag = v.carry && v.carry.res === 'food' && v.carry.amt >= 1;
+      if (v.hunger < eatAt && ((G.res.food >= 1 || G.res.meat >= 1) || inBag) && (!v.ateAt || G.simT - v.ateAt > 12)) return { type: 'eat' };
       if (v.warmth < 46 && G.core.lit) return { type: 'rest', t: 0, dur: U.rand(6, 11) };
       if (v.hp < v.hpMax * 0.6) return { type: 'rest', t: 0, dur: U.rand(9, 15) };
       if (v.energy < 20 && G.nightAmt() < 0.5) return { type: 'nap', t: 0, dur: U.rand(8, 14) };
@@ -3420,7 +3548,22 @@ html[data-wide] .tTitle{font-size:48px}
     assignTask(v, task) {
       if (v.chairId) this.releaseChair(v);
       if (task && task.type) v.workKey = null;
+      if (task && task.type !== 'sleep') v.sleepT = 0;
       if (v.task && v.task.type === 'watch' && this.G.watchId === v.id && task.type !== 'watch') this.G.watchId = 0;
+      const old = v.task;
+      // the same errand taken up again is not a new one: a re-think that picks the
+      // same bush, the same fire or the same field used to wipe the work in
+      // progress, so nobody ever finished a berry or fed a dying flame
+      if (old && task && old.type === task.type) {
+        const sameTarget = (!old.node && !task.node) || old.node === task.node;
+        if (sameTarget && (!old.field || old.field === task.field) &&
+            (!(old.site || old.hut) || (old.site || old.hut) === (task.site || task.hut))) {
+          if (old.prog !== undefined) task.prog = old.prog;
+          if (old.t !== undefined) task.t = old.t;
+          if (old.g !== undefined) task.g = old.g;
+          if (old.stage) task.stage = old.stage;
+        }
+      }
       v.task = task;
       v.workKey = this.taskWorkKey(v);
       v.stuckT = 0;
@@ -3453,11 +3596,11 @@ html[data-wide] .tTitle{font-size:48px}
       const put = (key, score, make, opt) => { if (score > 0) items.push(Object.assign({ key, score, make }, opt || {})); };
       const atFire = { x: G.world.cx, y: G.world.cy };
 
-      // the flame: at one percent it is everybody's business
+      // the flame: only worth a body when it is actually running low
       if (G.core.lit) {
         const fuel = G.core.fuel;
-        if (fuel < 88 && (G.res.wood || 0) >= 1) {
-          put('fire', fuel < 6 ? 9 : fuel < 20 ? 5 : fuel < 45 ? 1.8 : 0.6,
+        if (fuel < 50 && (G.res.wood || 0) >= 1) {
+          put('fire', fuel < 15 ? 9 : fuel < 30 ? 5 : 1.6,
             () => ({ type: 'tendFire', t: 0 }), { skill: 'gather', at: atFire });
         }
       } else if ((G.res.wood || 0) >= 1 && this.adults >= 2) {
@@ -3601,9 +3744,10 @@ html[data-wide] .tTitle{font-size:48px}
       const G = this.G;
       if (!G.started) return null;
       // at night only the fire is worth getting up for; the rest waits for light
-      if (G.nightAmt() > 0.58 && !(G.core.lit && G.core.fuel < 12)) return null;
-      if (G.core.lit && G.core.fuel < 12 && (G.res.wood || 0) >= 1) {
-        const busy = this.villagers.some(o => o !== v && !o.dead && o.task && o.task.type === 'tendFire');
+      if (G.nightAmt() > 0.58 && !(G.core.lit && G.core.fuel < 15)) return null;
+      if (G.core.lit && G.core.fuel < 15 && (G.res.wood || 0) >= 1) {
+        const busy = (v.task && v.task.type === 'tendFire') ||
+          this.villagers.some(o => o !== v && !o.dead && o.task && o.task.type === 'tendFire');
         if (!busy) return { type: 'tendFire', t: 0 };
       }
       if ((G.weather.rain || 0) < 0.15 && (G.weather.dryDays || 0) > 1.5) {
@@ -3617,8 +3761,16 @@ html[data-wide] .tTitle{font-size:48px}
         }
       }
       if ((G.res.food || 0) + (G.res.meat || 0) < 1 && this.pop > 0) {
-        const n = this.pickNode('berry', v);
-        if (n) return { type: 'gather', node: n, t: 0 };
+        // someone already picking food is exactly who we want, and someone walking
+        // home with a full bag is about to fill the store: interrupting either
+        // restarts the same berry and the food never arrives
+        const onFood = v.task && v.task.type === 'gather' && v.task.node &&
+          EC.NODE_TYPES[v.task.node.type] && EC.NODE_TYPES[v.task.node.type].res === 'food';
+        const bringing = v.carry && v.carry.amt > 0 && v.carry.res === 'food';
+        if (!onFood && !bringing) {
+          const n = this.pickNode('berry', v);
+          if (n) return { type: 'gather', node: n, t: 0 };
+        }
       }
       return null;
     }
@@ -3726,9 +3878,13 @@ html[data-wide] .tTitle{font-size:48px}
     planHunts() {
       const G = this.G, w = G.world;
       if (!G.core.lit || G.simT < 25) return false;
+      // a full larder means no small game hunting: the tribe used to leave a
+      // half-built home and a dry woodpile behind to chase rabbits for ever
+      const larder = (G.res.food || 0) + (G.res.meat || 0);
+      const fullLarder = larder > this.pop * 5.5;
       if (G.hunt && G.hunt.animal && G.hunt.animal.hp > 0) {
         // recruit more hands up to the number the animal needs
-        const need = EC.ANIMAL_TYPES[G.hunt.animal.type].need;
+        const need = G.hunt.partyNeed || EC.ANIMAL_TYPES[G.hunt.animal.type].need;
         if (G.hunt.hunters.length < need) {
           for (const v of this.villagers) {
             if (v.dead || v.age === 'child' || G.hunt.hunters.length >= need) continue;
@@ -3741,6 +3897,11 @@ html[data-wide] .tTitle{font-size:48px}
       }
       const free = this.villagers.filter(v => !v.dead && v.age !== 'child' && this.canHunt(v));
       if (!free.length) return false;
+      // when the larder runs low the tribe goes out together: two or three hunters
+      // walk to the far meadow and bring a whole animal back, instead of each one
+      // chasing a rabbit alone by the fire
+      const scarce = larder < this.pop * 2.2;
+      const maxD = scarce ? 1700 : 1100;
       // pick something the available hunters can actually take
       const cands = w.animals
         .filter(a => a.hp > 0 && !a.huntedBy.length)
@@ -3749,22 +3910,25 @@ html[data-wide] .tTitle{font-size:48px}
           d: Math.hypot(a.x - w.cx, a.y - w.cy) +
             (w.otherBank(w.cx, w.cy, a.x, a.y) ? 2400 : 0)
         }))
-        .filter(o => o.d < 1100)
+        .filter(o => o.d < maxD)
         .sort((p, q) => p.d - q.d);
       for (const o of cands) {
         const t = EC.ANIMAL_TYPES[o.a.type];
-        if (t.need > free.length) continue;
+        // a rabbit still takes two hands when everyone is hungry
+        const need = scarce && t.need < 2 ? Math.min(2, free.length) : t.need;
+        if (need > free.length) continue;
+        if (t.need <= 1 && fullLarder) continue;      // small game only feeds a hungry tribe
         if (o.a.type === 'mammoth' && (G.day < 5 || this.adults < 3)) continue;
         // form the party
-        const party = free.slice(0, Math.max(t.need, Math.min(free.length, t.need + 1)));
-        G.hunt = { animal: o.a, hunters: party.map(v => v.id), started: G.simT, warned: false };
+        const party = free.slice(0, Math.max(need, Math.min(free.length, need + 1)));
+        G.hunt = { animal: o.a, hunters: party.map(v => v.id), started: G.simT, warned: false, partyNeed: need };
         o.a.huntedBy = party.map(v => v.id);
         for (const v of party) {
           v.task = { type: 'hunt', t: 0 };
           v.thinkT = 0.4;
           this.speak(v, t.need > 1 ? 'huntBig' : 'hunt');
         }
-        if (t.need > 1) {
+        if (t.need > 1 || (scarce && party.length > 1)) {
           G.toast('🗡️ ' + party.map(v => v.name).join(', ') + '이(가) ' + t.name + '을(를) 에워쌉니다.', 'info', 3800);
         }
         return true;
@@ -3909,13 +4073,21 @@ html[data-wide] .tTitle{font-size:48px}
           fa => fa.id === h.familyId && fa.members.some(id => this.villagers.some(v => v.id === id && !v.dead)))));
         if (empty.length) {
           const hut = empty[0];
+          // the hut may still be claimed by a family that is only names now
+          for (const other of this.families) if (other !== f && other.hutId === hut.id) other.hutId = 0;
           hut.familyId = f.id;
           f.hutId = hut.id;
           G.toast('🛖 ' + this.familyName(f) + '이(가) 빈 움막에 들어가 살기 시작했습니다.', 'info', 3600);
           continue;
         }
+        // a person left alone moves into an empty hut or sleeps by the fire; only
+        // a couple raises a new home (widowed families were building huts for ever)
+        if (alive.length < 2) continue;
         if (this.decor.some(d => d.type === 'hut' && d.familyId === f.id && !d.destroyed)) continue;
         if (G.res.wood < 14) continue;
+        // a home is only raised while the village still has room for the family it
+        // is meant for: past the ceiling, more homes would only raise the ceiling
+        if (this.pop + 4 > (EC.POP_CEILING || 48)) continue;
         const hut = this.startHomeBuild(f);
         if (hut) break;
       }
@@ -3948,6 +4120,21 @@ html[data-wide] .tTitle{font-size:48px}
       }
       // a cache when food stores overflow
       if (!this.decorOf('cache').length && G.res.food > 70 && G.res.stone >= 5) this.autoStart('cache', { minR: 100 });
+      // rain or harsh sun sends them to raise a hide awning (they do this themselves)
+      if (!this.decorOf('shelter').length && this.pop >= 4 && G.res.wood >= 7 && G.res.hide >= 1 &&
+          (G.weather.rain > 0.35 || G.season === 1 || G.season === 3)) {
+        this.autoStart('shelter', { minR: 90, maxR: 220 });
+      }
+      // a herb garden once a healer has seen what herbs can do
+      if (this.decorOf('herbGarden').length < 2 && G.isUnlocked('decor', 'herbGarden') &&
+          G.res.wood >= 3 && G.res.stone >= 2 && G.res.herb >= 1 && G.res.herb < 8) {
+        this.autoStart('herbGarden', { minR: 100, maxR: 240 });
+      }
+      // a bone arch once the tribe is rich enough to celebrate itself
+      if (!this.decorOf('boneArch').length && G.isUnlocked('decor', 'boneArch') &&
+          this.pop >= 8 && G.res.bone >= 4 && G.res.sinew >= 1 && G.res.wood >= 3) {
+        this.autoStart('boneArch', { minR: 110, maxR: 200 });
+      }
       // a torch when the village gets big
       if (this.pop >= 8 && this.decorOf('torch').length < Math.floor(this.pop / 8) && G.res.wood >= 4) {
         this.autoStart('torch', { minR: 150, maxR: 330 });
@@ -3962,6 +4149,8 @@ html[data-wide] .tTitle{font-size:48px}
 
     autoStart(type, opts) {
       const G = this.G;
+      // the village ground has a size: past a point the tribe stops cluttering it
+      if (this.decor.length > 160 && type !== 'hut' && type !== 'grave') return null;
       const cost = EC.decorCost(type);
       for (const k in cost) if ((G.res[k] || 0) < cost[k]) return null;
       const spot = this.findSpot(type, opts || {});
@@ -4478,6 +4667,12 @@ html[data-wide] .tTitle{font-size:48px}
           this.incomingWanderer(false, 1);
         }
       }
+      // families whose people are all gone are only a name now: keep the list
+      // short enough that walking it every frame stays cheap
+      if (this.families.length > 40) {
+        this.families = this.families.filter(f =>
+          f.members.some(id => this.villagers.some(v => v.id === id && !v.dead)) || f.hutId);
+      }
     }
 
     incomingWanderer(paid, count) {
@@ -4793,7 +4988,15 @@ html[data-wide] .tTitle{font-size:48px}
           t.target = a;
           if (!a.huntedBy) a.huntedBy = [];
           if (a.huntedBy.indexOf(v.id) < 0) a.huntedBy.push(v.id);
-          const need = EC.ANIMAL_TYPES[a.type].need;
+          // a chase that never closes is a day lost: give the beast up and go home
+          t.chaseT = (t.chaseT || 0) + dt;
+          if (t.chaseT > 45) {
+            a.huntedBy = a.huntedBy.filter(id => id !== v.id);
+            v.task = null;
+            if (party && !party.hunters.some(id => this.villagers.some(x => x.id === id && x.task && x.task.type === 'hunt'))) G.hunt = null;
+            break;
+          }
+          const need = (party && party.partyNeed) || EC.ANIMAL_TYPES[a.type].need;
           const idx = Math.max(0, (party ? party.hunters.indexOf(v.id) : 0));
           const t2 = EC.ANIMAL_TYPES[a.type];
           const ring = t2.r + 24 + (idx % 2) * 10;
@@ -4836,7 +5039,7 @@ html[data-wide] .tTitle{font-size:48px}
           break;
         }
         case 'cook': {
-          if (Math.hypot(v.x - w.cx, v.y - w.cy) > 46) { this.moveTo(v, w.cx + 34, w.cy + 44, dt, 1); break; }
+          if (Math.hypot(v.x - w.cx, v.y - w.cy) > 46) { this.moveTo(v, w.cx + 24, w.cy + 26, dt, 1); break; }
           v.moving = false; v.phase += dt * 4;
           t.t = (t.t || 0) + dt;
           if (Math.random() < dt * 2) w.burst(w.cx + U.rand(-14, 14), w.cy + U.rand(-4, 8), 1, '#f0b06a', 10, 12);
@@ -4950,7 +5153,7 @@ html[data-wide] .tTitle{font-size:48px}
           break;
         }
         case 'craft': {
-          if (Math.hypot(v.x - w.cx, v.y - w.cy) > 56) { this.moveTo(v, w.cx + 30, w.cy + 48, dt, 1); break; }
+          if (Math.hypot(v.x - w.cx, v.y - w.cy) > 56) { this.moveTo(v, w.cx + 28, w.cy + 32, dt, 1); break; }
           v.moving = false; v.phase += dt * 6;
           t.t = (t.t || 0) + dt;
           if (Math.random() < dt * 3) w.burst(v.x + U.rand(-6, 6), v.y - 10, 1, '#d8c8a0', 8, 12);
@@ -4976,7 +5179,7 @@ html[data-wide] .tTitle{font-size:48px}
             G.res.clay += 1;
             G.experience('mud', 1);
           }
-          if (Math.hypot(v.x - w.cx, v.y - w.cy) > 56) { this.moveTo(v, w.cx + 32, w.cy + 46, dt, 1); break; }
+          if (Math.hypot(v.x - w.cx, v.y - w.cy) > 56) { this.moveTo(v, w.cx + 30, w.cy + 30, dt, 1); break; }
           v.moving = false; v.phase += dt * 4;
           t.t = (t.t || 0) + dt;
           if (t.t > 3.4) {
@@ -5079,6 +5282,8 @@ html[data-wide] .tTitle{font-size:48px}
           }
           const skill = 1 + (v.skills.build - 1) * 0.2;
           site.progress = Math.min(1, site.progress + dt * 0.075 * skill * (1 + G.fx.build));
+          // the watchdog counts real work: site progress is the work here
+          t.prog = (t.prog || 0) + dt;
           v.phase += dt * 14;
           v.xp.build += 1.6; this.checkLevel(v, 'build');
           if (Math.random() < dt * 3) w.burst(site.x + U.rand(-14, 14), site.y + 6, 1, '#cfc4a8', 10, 18);
@@ -5086,7 +5291,7 @@ html[data-wide] .tTitle{font-size:48px}
           break;
         }
         case 'tendFire': {
-          if (Math.hypot(v.x - w.cx, v.y - w.cy) > 42) { this.moveTo(v, w.cx + 34, w.cy + 46, dt, 1.05); break; }
+          if (Math.hypot(v.x - w.cx, v.y - w.cy) > 42) { this.moveTo(v, w.cx + 22, w.cy + 26, dt, 1.05); break; }
           v.moving = false; v.phase += dt * 6;
           t.t = (t.t || 0) + dt;
           if (t.t > 1.1) {
@@ -5106,7 +5311,7 @@ html[data-wide] .tTitle{font-size:48px}
         case 'rubFire': {
           const partner = this.villagers.find(o => o.id === t.partner && !o.dead);
           if (G.core.lit) { v.task = null; break; }
-          if (Math.hypot(v.x - w.cx, v.y - w.cy) > 40) { this.moveTo(v, w.cx + (v.gender === 'F' ? 26 : -26), w.cy + 48, dt, 1); break; }
+          if (Math.hypot(v.x - w.cx, v.y - w.cy) > 40) { this.moveTo(v, w.cx + (v.gender === 'F' ? 20 : -20), w.cy + 30, dt, 1); break; }
           v.moving = false; v.phase += dt * 12;
           t.t = (t.t || 0) + dt;
           if (partner) { v.dir = partner.x >= v.x ? 1 : -1; }
@@ -5140,13 +5345,18 @@ html[data-wide] .tTitle{font-size:48px}
           } else if (!nearFire) {
             this.moveTo(v, w.cx + U.rand(-24, 24), w.cy + U.rand(38, 56), dt, 1); break;
           } else v.moving = false;
-          this.releaseChair(v);
           const cooked = G.res.food >= 1;
-          if (cooked || G.res.meat >= 1) {
+          const inBag = v.carry && v.carry.res === 'food' && v.carry.amt >= 1;
+          if (cooked || G.res.meat >= 1 || inBag) {
             if (cooked) {
               G.res.food = Math.max(0, G.res.food - 1);
               v.hunger = Math.min(100, v.hunger + 56 * (1 + G.fx.food));
               w.addFloat(v.x, v.y - 36, '🍖', '#f0d0a0');
+            } else if (inBag) {
+              v.carry.amt -= 1;
+              if (v.carry.amt <= 0.001) v.carry = { res: null, amt: 0 };
+              v.hunger = Math.min(100, v.hunger + 40 * (1 + G.fx.food));
+              w.addFloat(v.x, v.y - 36, '🍓', '#e0a0a0');
             } else {
               G.res.meat = Math.max(0, G.res.meat - 1);
               v.hunger = Math.min(100, v.hunger + 34);
@@ -5159,13 +5369,26 @@ html[data-wide] .tTitle{font-size:48px}
             v.boostKind = 'happy';
             v.emotionBoostUntil = G.simT + 10;
           }
+          this.releaseChair(v);
           v.task = null;
           break;
         }
         case 'sleep': {
           const hut = t.hut && !t.hut.destroyed ? t.hut : this.familyHut(v);
           if (hut) {
-            if (Math.hypot(v.x - hut.x, v.y - (hut.y + 6)) > 12) { this.moveTo(v, hut.x, hut.y + 6, dt, 0.9); break; }
+            if (Math.hypot(v.x - hut.x, v.y - (hut.y + 6)) > 12) {
+              this.moveTo(v, hut.x, hut.y + 6, dt, 0.9);
+              // a home at the water's edge can hold a sleeper at the bank all night:
+              // after a few seconds they doze off right where they stand
+              v.sleepT = (v.sleepT || 0) + dt;
+              if (v.sleepT > 8) {
+                v.sleepT = 0;
+                v.task = { type: 'rest', t: 0, dur: 9999, doze: true, tx: v.x, ty: v.y };
+                v.sleeping = true; v.moving = false;
+              }
+              break;
+            }
+            v.sleepT = 0;
             v.sleeping = true;
             v.moving = false;
             v.dir = hut.x >= v.x ? 1 : -1;
@@ -5762,7 +5985,18 @@ html[data-wide] .tTitle{font-size:48px}
     watchdog(v, dt) {
       const t = v.task;
       const watching = t && WATCH_TASKS.indexOf(t.type) >= 0 && !(t.type === 'sleep' && v.sleeping);
-      if (!watching) { v.watchT = 0; v.stuckT = 0; v.watchX = v.x; v.watchY = v.y; return; }
+      if (!watching) { v.watchT = 0; v.stuckT = 0; v.watchX = v.x; v.watchY = v.y; v.progT = 0; v.progX = v.x; v.progY = v.y; return; }
+      // a walker can swing back and forth along a bank for ever without being still
+      // for even one second: net travel over a longer window tells that apart
+      v.progT = (v.progT || 0) + dt;
+      if (v.progT > 4) {
+        const goal = this.taskGoal(v);
+        const far = goal && Math.hypot(goal.x - v.x, goal.y - v.y) > 20;
+        const net = Math.hypot(v.x - (v.progX === undefined ? v.x : v.progX),
+          v.y - (v.progY === undefined ? v.y : v.progY));
+        if (far && net < 12) v.stuckT = (v.stuckT || 0) + 2;
+        v.progX = v.x; v.progY = v.y; v.progT = 0;
+      }
       v.watchT = (v.watchT || 0) + dt;
       if (v.watchT < 1) return;
       v.watchT = 0;
@@ -5919,6 +6153,7 @@ html[data-wide] .tTitle{font-size:48px}
     serialize() {
       return {
         villagers: this.villagers.filter(v => !v.dead).map(v => ({
+          id: v.id,
           name: v.name, gender: v.gender, age: v.age, ageDays: v.ageDays, lifeSpan: v.lifeSpan,
           hp: v.hp, hunger: v.hunger, warmth: v.warmth, energy: v.energy,
           skills: v.skills, xp: v.xp, x: Math.round(v.x), y: Math.round(v.y),
@@ -5933,7 +6168,7 @@ html[data-wide] .tTitle{font-size:48px}
         })),
         decor: this.decor.filter(d => !d.destroyed).map(d => ({
           type: d.type, x: d.x, y: d.y, built: d.built, progress: d.progress, style: d.style,
-          familyId: d.familyId, crop: d.crop, planted: d.planted, water: d.water, name: d.name
+          familyId: d.familyId, crop: d.crop, planted: d.planted, water: d.water, name: d.name, id: d.id
         })),
         families: this.families.map(f => ({ id: f.id, members: f.members, hutId: f.hutId, name: f.name, campId: f.campId || 0 })),
         graves: this.graves.slice(-40),
@@ -5948,13 +6183,23 @@ html[data-wide] .tTitle{font-size:48px}
       this.decor = [];
       this.families = [];
       this.usedNames = new Set();
+      // old saves carry no villager ids: every reference (family member, pair,
+      // bond, the chief) is translated through this map instead of being trusted
+      const idMap = {};
+      let idx = 0;
       for (const sv of (d.villagers || [])) {
         const v = this.addVillager({
           name: sv.name, gender: sv.gender, age: sv.age, ageDays: sv.ageDays, lifeSpan: sv.lifeSpan,
           x: sv.x, y: sv.y, hp: sv.hp, hunger: sv.hunger, warmth: sv.warmth, energy: sv.energy,
-          skills: sv.skills, trait: sv.trait, trait2: sv.trait2, familyId: sv.familyId, pairId: sv.pairId,
+          skills: sv.skills, trait: sv.trait, trait2: sv.trait2, familyId: sv.familyId, pairId: 0,
           coat: sv.coat
         });
+        idx++;
+        const oldId = (sv.id && Number.isFinite(sv.id)) ? sv.id : idx;
+        // keep the saved id: the family, the bonds and the chief point at people by id
+        if (!this.villagers.some(o => o !== v && o.id === oldId)) v.id = oldId;
+        idMap[oldId] = v.id;
+        this.nextId = Math.max(this.nextId, v.id + 1);
         v.emotion = sv.emotion || 'content';
         if (sv.thought) v.thought = sv.thought;
         if (sv.moodLog) v.moodLog = sv.moodLog;
@@ -5978,6 +6223,23 @@ html[data-wide] .tTitle{font-size:48px}
         v.seedSaved = sv.seed;
         this.usedNames.add(v.name);
       }
+      // bond and grudge tables are keyed by id too
+      for (let i = 0; i < this.villagers.length; i++) {
+        const v = this.villagers[i];
+        const sv = (d.villagers || [])[i] || {};
+        const remap = (tbl) => {
+          const out = {};
+          for (const k in (tbl || {})) {
+            const nk = idMap[k];
+            if (nk && nk !== v.id) out[nk] = tbl[k];
+          }
+          return out;
+        };
+        v.bonds = remap(sv.bonds);
+        v.grudge = remap(sv.grudge);
+        v.pairId = (sv.pairId && idMap[sv.pairId]) || 0;
+        if (v.pairId === v.id) v.pairId = 0;
+      }
       // families and their hut ids must survive the reload
       const oldFamilies = d.families || [];
       for (const b of (d.decor || [])) {
@@ -5988,21 +6250,32 @@ html[data-wide] .tTitle{font-size:48px}
         dd.progress = b.progress || (b.built ? 1 : 0);
         dd.built = !!b.built;
         dd.water = b.water || 0;
+        if (b.id && Number.isFinite(b.id) && !this.decor.some(o => o !== dd && o.id === b.id)) dd.id = b.id;
+        this.nextId = Math.max(this.nextId, dd.id + 1);
       }
       // rebuild family records; hut ids are matched by familyId
       for (const f of oldFamilies) {
-        const members = (f.members || []).filter(id => this.villagers.some(v => v.id === id));
+        const members = (f.members || []).map(id => idMap[id]).filter(id => id && this.villagers.some(v => v.id === id));
         const fam = { id: f.id, members, hutId: 0, name: f.name, campId: f.campId || 0, lastBirth: G.simT };
         const hut = this.decor.find(dd => dd.type === 'hut' && dd.familyId === f.id);
         if (hut) fam.hutId = hut.id;
         this.families.push(fam);
         this.nextFamily = Math.max(this.nextFamily, f.id + 1);
       }
+      // the game keeps a chief and a night watch by id as well
+      if (G) {
+        G.chief = idMap[G.chief] || 0;
+        G.watchId = idMap[G.watchId] || 0;
+      }
       for (const v of this.villagers) {
         if (!v.familyId) v.familyId = 0;
       }
       this.graves = d.graves || [];
       if (d.pet) this.pet = { x: d.pet.x, y: d.pet.y, t: 0, dir: 1, phase: 0, moving: false, state: 'follow', emoji: null, emojiT: 0, wag: 0, barkCd: 0 };
+      // decor ids are kept as well, so a saved camp / selected thing still points
+      // at the same building after the reload
+      this.nextId = Math.max(this.nextId, 1);
+      for (const dd of this.decor) this.nextId = Math.max(this.nextId, dd.id + 1);
       // a save made while someone was stuck in the river comes back fixed:
       // nobody loads standing in water or outside the map
       const w = this.G.world;
@@ -7570,6 +7843,10 @@ html[data-wide] .tTitle{font-size:48px}
             ? Math.abs(Math.sin(v.phase)) * 1.5 : Math.sin(v.phase * 0.5) * 0.7);
       const x = v.x, y = v.y;
       const H = 46 * sc * (look.w ? 1 : 1);
+      // On screen these people are barely 40px tall at the default zoom, where the
+      // tiny bead and freckle strokes cost a third of the frame and show as noise.
+      // The coarse shapes (silhouette, clothes, hair, two eyes, mouth) are always drawn.
+      const detail = (z || 1) * sc >= 1.15;
 
       ctx.save();
       ctx.translate(x, y);
@@ -7631,20 +7908,22 @@ html[data-wide] .tTitle{font-size:48px}
       ctx.fill();
       // tunic grain
       ctx.strokeStyle = 'rgba(60,40,24,0.4)'; ctx.lineWidth = 0.7 * sc;
-      for (let i = -1; i <= 1; i++) {
+      if (detail) for (let i = -1; i <= 1; i++) {
         ctx.beginPath();
         ctx.moveTo(i * 3 * sc, bodyY + 2 * sc);
         ctx.lineTo(i * 3.4 * sc, hipY);
         ctx.stroke();
       }
       // fur hem
-      ctx.fillStyle = '#c7a878';
-      for (let i = -2; i <= 2; i++) {
-        ctx.beginPath();
-        ctx.moveTo(i * 2.5 * sc - 1.3 * sc, hipY + 2 * sc);
-        ctx.lineTo(i * 2.5 * sc, hipY + 4.8 * sc);
-        ctx.lineTo(i * 2.5 * sc + 1.3 * sc, hipY + 2 * sc);
-        ctx.fill();
+      if (detail) {
+        ctx.fillStyle = '#c7a878';
+        for (let i = -2; i <= 2; i++) {
+          ctx.beginPath();
+          ctx.moveTo(i * 2.5 * sc - 1.3 * sc, hipY + 2 * sc);
+          ctx.lineTo(i * 2.5 * sc, hipY + 4.8 * sc);
+          ctx.lineTo(i * 2.5 * sc + 1.3 * sc, hipY + 2 * sc);
+          ctx.fill();
+        }
       }
       // clothes: hide coat → wolf cloak → mammoth robe → chief's feather robe
       const outfit = v.outfit || (v.coat ? 1 : 0);
@@ -7707,11 +7986,13 @@ html[data-wide] .tTitle{font-size:48px}
         }
       }
       // necklace of bone beads & a feather
-      ctx.fillStyle = '#efe6cc';
-      for (let i = -1; i <= 1; i++) {
-        ctx.beginPath(); ctx.arc(i * 1.9 * sc, bodyY + 3.4 * sc, 0.95 * sc, 0, TAU); ctx.fill();
+      if (detail) {
+        ctx.fillStyle = '#efe6cc';
+        for (let i = -1; i <= 1; i++) {
+          ctx.beginPath(); ctx.arc(i * 1.9 * sc, bodyY + 3.4 * sc, 0.95 * sc, 0, TAU); ctx.fill();
+        }
       }
-      if (v.deeds && v.deeds.length) {
+      if (detail && v.deeds && v.deeds.length) {
         ctx.strokeStyle = '#c9a86a'; ctx.lineWidth = 1.2 * sc;
         ctx.beginPath(); ctx.moveTo(5.4 * sc, bodyY); ctx.lineTo(7 * sc, bodyY - 4 * sc); ctx.stroke();
         ctx.fillStyle = '#e0c890';
@@ -7804,8 +8085,10 @@ html[data-wide] .tTitle{font-size:48px}
       // face
       ctx.fillStyle = skin;
       ctx.beginPath(); ctx.arc(0, headY, HR, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(255,238,208,0.16)';
-      ctx.beginPath(); ctx.arc(-HR * 0.22, headY - HR * 0.2, HR * 0.78, Math.PI * 0.92, Math.PI * 1.75); ctx.fill();
+      if (detail) {
+        ctx.fillStyle = 'rgba(255,238,208,0.16)';
+        ctx.beginPath(); ctx.arc(-HR * 0.22, headY - HR * 0.2, HR * 0.78, Math.PI * 0.92, Math.PI * 1.75); ctx.fill();
+      }
 
       // beard
       if (v.gender === 'M' && v.age !== 'child' && look.beard !== 2) {
@@ -7873,7 +8156,7 @@ html[data-wide] .tTitle{font-size:48px}
         ctx.quadraticCurveTo(0, headY - HR * 0.62, HR * 1.02, headY - HR * 0.42);
         ctx.stroke();
       }
-      if (look.paint === 1) {
+      if (detail && look.paint === 1) {
         ctx.strokeStyle = 'rgba(176,86,52,0.75)'; ctx.lineWidth = 1.3 * sc;
         for (const sgn of [-1, 1]) {
           ctx.beginPath();
@@ -7881,7 +8164,7 @@ html[data-wide] .tTitle{font-size:48px}
           ctx.lineTo(sgn * HR * 0.42, headY + HR * 0.12);
           ctx.stroke();
         }
-      } else if (look.paint === 2) {
+      } else if (detail && look.paint === 2) {
         ctx.strokeStyle = 'rgba(230,220,200,0.65)'; ctx.lineWidth = 1 * sc;
         for (let i = 0; i < 3; i++) {
           ctx.beginPath();
@@ -7889,7 +8172,7 @@ html[data-wide] .tTitle{font-size:48px}
           ctx.lineTo(HR * 0.12, headY - HR * 0.62 + i * HR * 0.14);
           ctx.stroke();
         }
-      } else if (look.paint === 3) {
+      } else if (detail && look.paint === 3) {
         ctx.fillStyle = 'rgba(60,70,90,0.5)';
         ctx.beginPath(); ctx.ellipse(-HR * 0.66, headY + HR * 0.34, HR * 0.3, HR * 0.16, 0, 0, TAU); ctx.fill();
         ctx.beginPath(); ctx.ellipse(HR * 0.66, headY + HR * 0.34, HR * 0.3, HR * 0.16, 0, 0, TAU); ctx.fill();
@@ -7903,7 +8186,7 @@ html[data-wide] .tTitle{font-size:48px}
         }
       }
       // feather in the hair for those with deeds
-      if (v.deeds && v.deeds.length) {
+      if (detail && v.deeds && v.deeds.length) {
         ctx.strokeStyle = '#5a432c'; ctx.lineWidth = 0.9 * sc;
         ctx.beginPath(); ctx.moveTo(HR * 0.6, headY - HR * 0.9); ctx.lineTo(HR * 1.4, headY - HR * 1.9); ctx.stroke();
         ctx.fillStyle = '#d8b878';
@@ -7911,18 +8194,20 @@ html[data-wide] .tTitle{font-size:48px}
       }
 
       // ---- face: two clear eyes
-      ctx.strokeStyle = U.shade(hairCol, -0.05);
-      ctx.lineWidth = Math.max(0.7, HR * 0.12);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-eyeDx - eyeR * 1.15, browY);
-      ctx.lineTo(-eyeDx + eyeR * 1.1, browY - HR * 0.03);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(eyeDx - eyeR * 1.1, browY - HR * 0.03);
-      ctx.lineTo(eyeDx + eyeR * 1.15, browY);
-      ctx.stroke();
-      ctx.lineCap = 'butt';
+      if (detail) {
+        ctx.strokeStyle = U.shade(hairCol, -0.05);
+        ctx.lineWidth = Math.max(0.7, HR * 0.12);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-eyeDx - eyeR * 1.15, browY);
+        ctx.lineTo(-eyeDx + eyeR * 1.1, browY - HR * 0.03);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(eyeDx - eyeR * 1.1, browY - HR * 0.03);
+        ctx.lineTo(eyeDx + eyeR * 1.15, browY);
+        ctx.stroke();
+        ctx.lineCap = 'butt';
+      }
 
       const blink = (sleeping || Math.sin(G.animT * 1.15 + v.id * 2.7) > 0.982) ? 0.14 : 1;
       ctx.fillStyle = '#fdf7ea';
@@ -7933,9 +8218,11 @@ html[data-wide] .tTitle{font-size:48px}
         const gazeX = eyeR * 0.24 + ((v.task && v.task.type === 'social') ? (v.dir >= 0 ? eyeR * 0.34 : -eyeR * 0.34) : 0);
         ctx.beginPath(); ctx.ellipse(-eyeDx + gazeX, eyeY, eyeR * 0.62, eyeR * 1.0, 0, 0, TAU); ctx.fill();
         ctx.beginPath(); ctx.ellipse(eyeDx + gazeX, eyeY, eyeR * 0.62, eyeR * 1.0, 0, 0, TAU); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.92)';
-        ctx.beginPath(); ctx.arc(-eyeDx + eyeR * 0.5, eyeY - eyeR * 0.46, eyeR * 0.26, 0, TAU); ctx.fill();
-        ctx.beginPath(); ctx.arc(eyeDx + eyeR * 0.5, eyeY - eyeR * 0.46, eyeR * 0.26, 0, TAU); ctx.fill();
+        if (detail) {
+          ctx.fillStyle = 'rgba(255,255,255,0.92)';
+          ctx.beginPath(); ctx.arc(-eyeDx + eyeR * 0.5, eyeY - eyeR * 0.46, eyeR * 0.26, 0, TAU); ctx.fill();
+          ctx.beginPath(); ctx.arc(eyeDx + eyeR * 0.5, eyeY - eyeR * 0.46, eyeR * 0.26, 0, TAU); ctx.fill();
+        }
       } else {
         ctx.strokeStyle = 'rgba(70,44,30,0.85)';
         ctx.lineWidth = Math.max(0.6, HR * 0.1);
@@ -7943,12 +8230,14 @@ html[data-wide] .tTitle{font-size:48px}
         ctx.beginPath(); ctx.moveTo(eyeDx - eyeR, eyeY); ctx.lineTo(eyeDx + eyeR, eyeY); ctx.stroke();
       }
       // nose
-      ctx.strokeStyle = 'rgba(148,92,66,0.5)';
-      ctx.lineWidth = Math.max(0.55, HR * 0.085);
-      ctx.beginPath();
-      ctx.moveTo(-HR * 0.05, eyeY + HR * 0.26);
-      ctx.lineTo(HR * 0.07, eyeY + HR * 0.30);
-      ctx.stroke();
+      if (detail) {
+        ctx.strokeStyle = 'rgba(148,92,66,0.5)';
+        ctx.lineWidth = Math.max(0.55, HR * 0.085);
+        ctx.beginPath();
+        ctx.moveTo(-HR * 0.05, eyeY + HR * 0.26);
+        ctx.lineTo(HR * 0.07, eyeY + HR * 0.30);
+        ctx.stroke();
+      }
       // mouth follows the mood
       const mouthY = headY + HR * 0.52;
       const happy = ['happy', 'content', 'excited', 'proud', 'loving'].indexOf(v.emotion) >= 0;
@@ -7962,10 +8251,12 @@ html[data-wide] .tTitle{font-size:48px}
       else { ctx.moveTo(-HR * 0.2, mouthY); ctx.lineTo(HR * 0.2, mouthY); }
       ctx.stroke();
       // cheeks
-      ctx.fillStyle = 'rgba(230,140,110,0.22)';
-      ctx.beginPath(); ctx.ellipse(-HR * 0.72, headY + HR * 0.36, HR * 0.22, HR * 0.13, 0, 0, TAU); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(HR * 0.72, headY + HR * 0.36, HR * 0.22, HR * 0.13, 0, 0, TAU); ctx.fill();
-      if (v.age === 'elder' || v.age === 'frail') {
+      if (detail) {
+        ctx.fillStyle = 'rgba(230,140,110,0.22)';
+        ctx.beginPath(); ctx.ellipse(-HR * 0.72, headY + HR * 0.36, HR * 0.22, HR * 0.13, 0, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(HR * 0.72, headY + HR * 0.36, HR * 0.22, HR * 0.13, 0, 0, TAU); ctx.fill();
+      }
+      if (detail && (v.age === 'elder' || v.age === 'frail')) {
         ctx.strokeStyle = 'rgba(120,80,60,0.35)';
         ctx.lineWidth = 0.5 * sc;
         ctx.beginPath(); ctx.moveTo(-HR * 0.5, headY + HR * 0.1); ctx.lineTo(-HR * 0.3, headY + HR * 0.12); ctx.stroke();
@@ -9196,6 +9487,35 @@ html[data-wide] .tTitle{font-size:48px}
       $('hud').classList.add('on');
     }
 
+    /* A new story (or a reloaded one) must not inherit the open panel, the
+       inspector, an event card, old toasts or the pending dot of the last game. */
+    resetForNewGame() {
+      this.panel = null;
+      this.panelDecor = null;
+      this.refreshT = 0;
+      this.lastToast = 0;
+      this.muralNew = false;
+      this.eventOpen = false;
+      this.eventHidden = false;
+      this.inspectorOpen = false;
+      this.animalSel = null;
+      this.titleShown = false;
+      this.toastSeen = new Map();
+      this.G.event = null;
+      this.G.selected = null;
+      this.G.selectedDecor = null;
+      this.G.followOn = false;
+      const sheet = $('sheet');
+      if (sheet) sheet.classList.add('hide');
+      $('hud').classList.remove('sheetOpen');
+      $('inspector').classList.add('hide');
+      $('eventCard').classList.add('hide');
+      const wrap = $('toasts');
+      if (wrap) wrap.innerHTML = '';
+      document.querySelectorAll('#actions button').forEach(b => b.classList.remove('on'));
+      $('hint').classList.add('hide');
+    }
+
     toast(msg, kind, ms) {
       const wrap = $('toasts');
       if (!wrap) return;
@@ -9376,39 +9696,46 @@ html[data-wide] .tTitle{font-size:48px}
     villageHTML() {
       const G = this.G;
       const score = G.prosperity().score;
-      const order = ['path', 'fence', 'chair', 'torch', 'cache', 'totem', 'herbGarden', 'stoneWall', 'dryrack', 'field', 'shelter', 'boneArch'];
-      let html = `<div class="sechead">놓을 것 <i>— 번영도가 오르면 더 열립니다</i></div><div class="buildGrid">`;
-      for (const t of order) {
-        const def = EC.DECOR[t];
-        if (!def) continue;
-        const cost = EC.decorCost(t);
-        const locked = !!(def.unlock && score < def.unlock);
-        const afford = G.canAffordCost(cost);
-        const count = G.colony.decorOf(t).length;
-        html += `<button class="bcard ${locked ? 'no' : afford ? '' : 'no'}" data-act="build" data-t="${t}" ${locked ? 'disabled' : ''}>
-          <span class="cnt">${locked ? '🔒' : count ? count + '개' : ''}</span>
-          <div class="bh"><span class="bi">${locked ? '🔒' : def.icon}</span>${def.name}</div>
-          <div class="bd">${locked ? '번영도 ' + def.unlock + '점에서 해금' : def.desc}</div>
-          <div class="bc">${locked ? `<div class="costrow"><span class="ci">🌍</span><span class="cv">${score}/${def.unlock}</span><span class="cg"><i style="width:${Math.min(100, score / def.unlock * 100)}%"></i></span></div>` : this.costRows(cost)}</div>
-        </button>`;
-      }
-      html += `</div>
-      <div class="expHint" style="margin-top:7px">🛖 가족의 움막은 부족이 직접 좋은 터를 골라 짓습니다. 집을 탭하면 가족과 지붕 모양을 볼 수 있습니다.</div>
-      <div class="sechead">놓인 것 <i>— 탭해서 옮기고 치우기</i></div><div class="decorList">`;
-      const typeCount = {};
-      for (const d of G.colony.decor) {
-        if (d.destroyed || d.type === 'grave' || d.type === 'camp') continue;
-        typeCount[d.type] = (typeCount[d.type] || 0) + 1;
-      }
-      const rows = Object.keys(typeCount);
-      if (!rows.length) html += `<div class="disc locked">아직 놓인 것이 없습니다</div>`;
-      for (const t of rows) {
-        const def = EC.DECOR[t];
-        html += `<button class="decorRow" data-act="picktype" data-t="${t}">
-          <span class="di">${def.icon}</span><span class="dn">${def.name}</span>
-          <span class="dd">${typeCount[t]}개 · 탭해서 보기</span></button>`;
+      // 사람이 땅에 하나하나 짓지 않습니다: 밭도 망루도 부족이 스스로 필요와
+      // 날씨를 보고 세우는 것이 이 마을의 결입니다. 여기는 무엇이 서 있고,
+      // 무엇이 다음에 열리는지를 보는 자리입니다.
+      const HOMES = [
+        { type: 'hut', name: '가죽 움막', icon: '🛖' },
+        { type: 'field', name: '밭', icon: '🌾' },
+        { type: 'dryrack', name: '훈연 건조대', icon: '🧺' },
+        { type: 'workshop', name: '가죽 공방', icon: '🧵' },
+        { type: 'cache', name: '식량 구덩이', icon: '🕳️' },
+        { type: 'torch', name: ' 횃불 기둥', icon: '🔥' },
+        { type: 'totem', name: '수호 토템', icon: '🗿' },
+        { type: 'chair', name: '모닥불 돌 의자', icon: '🪑' },
+        { type: 'monument', name: '마을 조형물', icon: '🗿' },
+        { type: 'herbGarden', name: '약초 화단', icon: '🌿' },
+        { type: 'shelter', name: '가죽 그늘막', icon: '⛺' },
+        { type: 'boneArch', name: '뼈 장식 문', icon: '🦴' }
+      ];
+      let html = `<div class="expHint">🛖 부족이 스스로 살림을 늘립니다 — 곳간이 비면 밭을 일고, 비가 오면 그늘막을 세우고, 번영도가 오르면 새 것을 깨우칩니다. 당신은 지켜보고, 가족의 집 모양만 골라 주면 됩니다.</div>`;
+      html += `<div class="sechead">부족이 세운 것 <i>— 저절로 자랍니다</i></div><div class="decorList">`;
+      const standing = HOMES.filter(h => G.colony.decorOf(h.type).length);
+      if (!standing.length) html += `<div class="disc locked">아직 지은 것이 없습니다. 불을 피우면 부족이 움막부터 세웁니다.</div>`;
+      for (const h of standing) {
+        const list = G.colony.decorOf(h.type);
+        const built = list.filter(d => d.built).length;
+        html += `<button class="decorRow" data-act="picktype" data-t="${h.type}">
+          <span class="di">${h.icon}</span><span class="dn">${h.name}</span>
+          <span class="dd">${built ? built + '곳 완성' : '짓는 중'}${list.length > built ? ' · ' + (list.length - built) + '곳 공사 중' : ''}</span></button>`;
       }
       html += `</div>`;
+      // what the tribe will raise next, when the world lets it
+      const next = HOMES.filter(h => {
+        const d = EC.DECOR[h.type];
+        return d && d.unlock && score < d.unlock;
+      }).sort((a, b) => EC.DECOR[a.type].unlock - EC.DECOR[b.type].unlock)[0];
+      if (next) {
+        const at = EC.DECOR[next.type].unlock;
+        html += `<div class="sechead">다음 해금 <i>번영도 ${score} / ${at}</i></div>
+          <div class="disc locked"><span class="ic">🔒</span><span class="nm">${next.icon} ${next.name}</span>
+          <span class="ds">번영도 ${at}에서 부족이 스스로 깨웁니다</span></div>`;
+      }
       // list each hut by family for quick access
       const huts = G.colony.decorOf('hut');
       if (huts.length) {
@@ -9418,7 +9745,7 @@ html[data-wide] .tTitle{font-size:48px}
           const nm = f ? G.colony.familyName(f) + '의 움막' : (h.built ? '빈 움막' : '짓는 중인 움막');
           html += `<button class="decorRow" data-act="pick" data-id="${h.id}">
             <span class="di">🛖</span><span class="dn">${nm}</span>
-            <span class="dd">${EC.HUT_STYLES[h.style % 4]} · ${h.built ? '완성' : Math.round(h.progress * 100) + '%'}</span></button>`;
+            <span class="dd">${EC.HUT_STYLES[(h.style || 0) % 4]} · ${h.built ? '완성' : Math.round(h.progress * 100) + '%'}</span></button>`;
         }
         html += `</div>`;
       }
@@ -9660,6 +9987,7 @@ html[data-wide] .tTitle{font-size:48px}
     /* --------------------------------------------------------------- inspector */
     showInspector(v) {
       this.G.selected = v;
+      this.animalSel = null;
       this.inspectorOpen = true;
       this.closePanel();
       $('inspector').classList.remove('hide');
@@ -9667,10 +9995,99 @@ html[data-wide] .tTitle{font-size:48px}
       this.renderInspector();
     }
 
+    /* a wild animal, a wolf or the dog: what it is, what it is doing, how it fares */
+    showAnimalInspector(kind, ref) {
+      this.G.selected = null;
+      this.animalSel = { kind, ref };
+      this.inspectorOpen = true;
+      this.closePanel();
+      $('inspector').classList.remove('hide');
+      $('eventCard').classList.add('hide');
+      this.renderAnimalInspector();
+    }
+
     hideInspector() {
       this.inspectorOpen = false;
+      this.animalSel = null;
       this.G.selected = null;
       $('inspector').classList.add('hide');
+    }
+
+    animalInfo(kind, ref) {
+      const G = this.G;
+      const TEMPERS = ['겁이 많은', '영리한', '사나운', '온순한', '호기심 많은', '굶주린'];
+      const temper = (n) => TEMPERS[Math.abs(n) % TEMPERS.length];
+      if (kind === 'pet') {
+        const near = G.colony.villagers.filter(v => !v.dead)
+          .sort((a, b) => Math.hypot(a.x - ref.x, a.y - ref.y) - Math.hypot(b.x - ref.x, b.y - ref.y))[0];
+        const state = ref.state === 'sleep' ? '불가 곁에서 자는 중' : ref.state === 'bark' ? '어둠을 향해 짖는 중' : '가장 가까운 사람을 따라다니는 중';
+        const bond = Math.min(100, 30 + Math.round((ref.wag || 0) * 30) + (G.simT > 600 ? 20 : 0));
+        return {
+          icon: '🐕', name: '보리', meta: '반려견 · 부족의 친구', emoji: '🐕',
+          state, note: '첫 불 뒤에 불빛을 보고 다가온 강아지입니다. 늑대가 오면 먼저 짖습니다.',
+          hp: 100, hpMax: 100, extra: [['주인', near ? near.name + ' 곁' : '부족'], ['유대감', bond + ' / 100']]
+        };
+      }
+      if (kind === 'enemy') {
+        const t = EC.ENEMY_TYPES[ref.type] || { name: '늑대', hp: 40 };
+        const tg = ref.target;
+        const chasing = tg && (tg.kind === 'villager' || tg.name) ? '사냥감을 노리는 중' : '불빛 밖을 맴도는 중';
+        const state = ref.moving ? chasing : '어둠 속에 서 있는 중';
+        return {
+          icon: '🐺', name: temper(ref.x + ref.y) + ' 회색 늑대', meta: '야생동물 · 무리의 사냥꾼', emoji: '🐺',
+          state, note: '불빛 가까이 오면 뜨겁다 못해 물러갑니다. 해가 뜨면 어둠으로 돌아갑니다.',
+          hp: ref.hp, hpMax: ref.maxHp || t.hp,
+          extra: [['공격력', String(Math.round(ref.dmg || 4))], ['무리', G.world.enemies.filter(e => e.hp > 0).length + '마리']]
+        };
+      }
+      const t = EC.ANIMAL_TYPES[ref.type] || { name: '짐승', hp: 10, meat: 1 };
+      const hunted = (ref.huntedBy || []).length;
+      const state = ref.state === 'flee' ? (hunted ? '무리 사냥에 쫓기는 중' : '인기척을 피해 달아나는 중')
+        : ref.moving ? '어슬렁거리며 풀을 찾는 중' : '풀을 뜯는 중';
+      const notes = {
+        rabbit: '빠르지만 몸집이 작아 사냥꾼 둘이면 충분합니다.',
+        deer: '사슴 떼는 숲가에 모입니다. 가죽과 뼈가 값집니다.',
+        boar: '성질이 급합니다. 혼자서는 상대하기 어렵습니다.',
+        mammoth: '큰 무리 사냥이 필요합니다. 한 마리면 한겨울이 넉넉합니다.'
+      };
+      return {
+        icon: t.name === '매머드' ? '🦣' : ref.type === 'rabbit' ? '🐇' : ref.type === 'deer' ? '🦌' : '🐗',
+        name: temper(ref.x + ref.y) + ' ' + (t.name || '짐승'),
+        meta: '야생동물' + (hunted ? ' · 지금 쫓기는 중' : ''), emoji: ref.type === 'rabbit' ? '🐇' : '🦌',
+        state, note: notes[ref.type] || '부족의 사냥감이 되는 짐승입니다.',
+        hp: ref.hp, hpMax: ref.maxHp || t.hp,
+        extra: [['고기', String(t.meat || 0)], ['가죽', String(Number(t.hide || 0).toFixed(1))],
+          ['쫓는 사냥꾼', hunted ? hunted + '명' : '없음']]
+      };
+    }
+
+    renderAnimalInspector() {
+      const sel = this.animalSel;
+      if (!sel || !sel.ref) { this.hideInspector(); return; }
+      const G = this.G;
+      const ref = sel.ref;
+      const alive = sel.kind === 'pet' ? !!G.colony.pet && G.colony.pet === ref
+        : sel.kind === 'enemy' ? ref.hp > 0 && G.world.enemies.indexOf(ref) >= 0
+          : ref.hp > 0 && G.world.animals.indexOf(ref) >= 0;
+      if (!alive) { this.hideInspector(); return; }
+      const el = $('inspector');
+      if (el.classList.contains('hide')) return;
+      const info = this.animalInfo(sel.kind, ref);
+      const pct = U.clamp((info.hp / Math.max(1, info.hpMax)) * 100, 0, 100);
+      el.innerHTML = `
+        <div class="inspHead">
+          <div class="inspName">${info.icon} ${info.name}</div>
+          <div class="inspMeta">${info.meta}</div>
+          <button class="inspClose" data-iact="close">✕</button>
+        </div>
+        <div class="roleLine">🕒 <b>${info.state}</b></div>
+        <div class="bars">
+          <span>체력</span><div class="bar"><i class="hp" style="width:${pct}%"></i></div><span>${Math.round(info.hp)}</span>
+        </div>
+        <div class="thought">💭 ${info.note}</div>
+        <div class="moodRow">
+          ${info.extra.map(([k, v]) => `<span class="chip">${k} · <b>${v}</b></span>`).join('')}
+        </div>`;
     }
 
     renderInspector() {
@@ -9823,7 +10240,7 @@ html[data-wide] .tTitle{font-size:48px}
         if (this.refreshT > 0.22) this.updateHud();
         if (this.refreshT > 0.4) {
           if (this.panel) this.renderPanel();
-          if (this.inspectorOpen) this.renderInspector();
+          if (this.inspectorOpen) { if (this.animalSel) this.renderAnimalInspector(); else this.renderInspector(); }
           if (this.eventOpen) this.updateEventTimer();
         }
         if (this.refreshT > 1.1) this.refreshT = 0;
@@ -9963,6 +10380,18 @@ html[data-wide] .tTitle{font-size:48px}
       this.nextCave = 0;
       this.nextTrader = 0;
       this.trader = null;
+      // every countdown starts as a number — one left undefined turns NaN on its
+      // first subtraction and never fires again (the night wolves never came for
+      // exactly this reason)
+      this.threatT = 0;
+      this.troubleT = 0;
+      this.wanderT = 0;
+      this.spoilT = 0;
+      this.revealT = 0;
+      this.unlockT = 0;
+      this.saveT = 0;
+      this.scarce = false;
+      this.lastSimAt = 0;
       this.selected = null;
       this.selectedDecor = null;
       this.followOn = false;
@@ -9984,6 +10413,10 @@ html[data-wide] .tTitle{font-size:48px}
     }
 
     setupOpeningScene() {
+      // a new story starts in a new world: no leftovers from the last one —
+      // wolves still hunting, exhausted nodes, the map already uncovered
+      if (this.world.resetLife) this.world.resetLife();
+      if (this.world.makeFog) this.world.makeFog();
       this.colony.villagers.forEach(v => { v.dead = true; });
       this.colony.villagers = [];
       this.colony.decor = [];
@@ -10042,6 +10475,7 @@ html[data-wide] .tTitle{font-size:48px}
       this.started = true;
       this.ui.hideTitle();
       this.ui.setHint(null);
+      if (this.ui.resetForNewGame) this.ui.resetForNewGame();
       this.ui.updateHud();
       try { this.audio.unlock(); this.audio.ambient(true); this.audio.play('event'); } catch (e) { /* ignore */ }
       this.cam.x = this.world.cx;
@@ -10093,10 +10527,15 @@ html[data-wide] .tTitle{font-size:48px}
       this.tribeName = d.tribeName || '새벽 불씨';
       this.colony.load(d.colony || {});
       if (!this.colony.villagers.length) { this.startNew(); return; }
+      // the saved chief / watchman are villager ids: the colony load keeps every
+      // id it was given, and drops those whose person is gone
+      if (this.chief && !this.colony.villagers.some(v => v.id === this.chief && !v.dead)) this.chief = 0;
+      if (this.watchId && !this.colony.villagers.some(v => v.id === this.watchId && !v.dead)) this.watchId = 0;
       this.recomputeFx();
       this.core.lightR = this.core.lit ? this.lightTarget() : 0;
       this.world.revealAt(this.world.cx, this.world.cy, Math.max(240, this.core.lightR));
       this.ui.hideTitle();
+      if (this.ui.resetForNewGame) this.ui.resetForNewGame();
       this.ui.updateHud();
       try { this.audio.ambient(true); } catch (e) { /* ignore */ }
       this.toast('📜 ' + this.day + '일차 — 부족이 살아온 기록을 이어서 봅니다.', 'story', 4200);
@@ -10108,11 +10547,14 @@ html[data-wide] .tTitle{font-size:48px}
     save(force) {
       if (!this.started) return;
       try {
+        // a state that went non-finite must never be written down: it would come
+        // back from storage and poison every frame after it
+        const num = (v, d) => (Number.isFinite(v) ? v : d);
         const d = {
-          v: 3, t: Date.now(), day: this.day, dayT: this.dayT, simT: this.simT,
+          v: 3, t: Date.now(), day: num(this.day, 1), dayT: num(this.dayT, 0.01), simT: num(this.simT, 0),
           res: this.res, disc: this.disc, exp: this.exp, murals: this.murals,
           ancestors: this.ancestors, graves: this.graves, camps: this.camps,
-          core: { lit: this.core.lit, fuel: this.core.fuel, ember: this.core.ember },
+          core: { lit: this.core.lit, fuel: num(this.core.fuel, 0), ember: this.core.ember },
           weather: this.weather, stats: this.stats, cave: this.cave,
           riverFound: this.riverFound, chief: this.chief, companions: this.companions,
           fireStyle: this.fireStyle || 0, tribeName: this.tribeName,
@@ -10435,6 +10877,16 @@ html[data-wide] .tTitle{font-size:48px}
       this.world.addFloat(this.world.cx, this.world.cy - 40, '+연료', '#f0c08a');
     }
 
+    /* how fast the flame eats fuel right now: the hot part of the day is lazy,
+       the cold night asks for more, and rain drinks a little of its own */
+    fuelUseRate() {
+      const seasonMul = EC.SEASONS[this.season].fuelMul;
+      const night = this.nightAmt();
+      const dayFactor = 0.72 + night * 0.6;
+      const rainFactor = this.weather && this.weather.rain > 0.5 ? 1.12 : 1;
+      return EC.FUEL_BURN * seasonMul * (1 - Math.min(0.6, this.fx.fuelSave || 0)) * dayFactor * rainFactor;
+    }
+
     lightTarget() {
       const torches = this.colony.decorOf('torch').length;
       const huts = this.colony.decorOf('hut').filter(h => h.built).length;
@@ -10444,6 +10896,8 @@ html[data-wide] .tTitle{font-size:48px}
 
     /* ---------------------------------------------------------------- placement */
     beginPlacement(type) {
+      // 흠길·울타리 같은 직접 까는 도로/바리케이드는 메뉴에서 사라졌습니다
+      if (type === 'path' || type === 'fence' || type === 'stoneWall') return;
       if (!this.isUnlocked('decor', type)) {
         const d = EC.DECOR[type];
         this.toast('🔒 ' + d.name + '은(는) 지구 번영도 ' + d.unlock + '점에서 해금됩니다.', 'warn');
@@ -10626,6 +11080,7 @@ html[data-wide] .tTitle{font-size:48px}
       // the dead fire pit itself lights the first fire
       if (!this.core.lit && dFire < Math.max(56, 50 / z)) {
         if (this.ui.panel) this.ui.closePanel();
+        this.ui.hideInspector();
         this.firstFire();
         return;
       }
@@ -10640,22 +11095,37 @@ html[data-wide] .tTitle{font-size:48px}
       }
       if (bv) { this.ui.showInspector(bv); this.audio.play('tap'); return; }
 
-      // decor (huts, totems, paths …)
+      // the dog first of all: people tap it far more than they mean to
+      const pet = this.colony.pet;
+      if (pet && Math.hypot(pet.x - wx, pet.y - wy + 6) < Math.max(30, 24 / z)) {
+        this.ui.showAnimalInspector('pet', pet);
+        this.audio.play('tap');
+        return;
+      }
+
+      // a wild animal or a wolf: its own card, not just a toast
+      let ba = null, bad = 1e9;
+      for (const a of this.world.animals) {
+        if (a.hp <= 0) continue;
+        const d = Math.hypot(a.x - wx, a.y - wy);
+        if (d < Math.max(26, (a.r || 10) + 14 / z) && d < bad) { bad = d; ba = a; }
+      }
+      if (ba) { this.ui.showAnimalInspector('animal', ba); this.audio.play('tap'); return; }
+      let be = null, bed = 1e9;
+      for (const e of this.world.enemies) {
+        if (e.hp <= 0) continue;
+        const d = Math.hypot(e.x - wx, e.y - wy);
+        if (d < Math.max(30, 26 / z) && d < bed) { bed = d; be = e; }
+      }
+      if (be) { this.ui.showAnimalInspector('enemy', be); this.audio.play('tap'); return; }
+
+      // decor (huts, totems, workshops …)
       const dec = this.colony.decorAt(wx, wy, 4);
       if (dec) {
         this.selectedDecor = dec;
         this.ui.openPanel('decor', dec);
         this.audio.play('tap');
         return;
-      }
-
-      // wolf?
-      for (const e of this.world.enemies) {
-        if (e.hp <= 0) continue;
-        if (Math.hypot(e.x - wx, e.y - wy) < Math.max(30, 26 / z)) {
-          this.toast('🐺 늑대입니다. 파수꾼과 사냥꾼이 마주 섭니다.', 'warn');
-          return;
-        }
       }
 
       // resource node?
@@ -10669,7 +11139,6 @@ html[data-wide] .tTitle{font-size:48px}
         this.world.focusNode = bn;
         this.world.focusUntil = this.simT + 40;
         this.world.rally = null;
-        this.world.addFloat(bn.x, bn.y - 26, '🎯 여기서', '#ffe0a0');
         this.audio.play('tap');
         return;
       }
@@ -10677,12 +11146,13 @@ html[data-wide] .tTitle{font-size:48px}
       // the fire itself?
       if (dFire < Math.max(56, 46 / z)) { this.ui.openPanel('fire'); return; }
 
-      // ground → gather marker near here
-      this.world.rally = { x: wx, y: wy };
-      this.world.rallyUntil = this.simT + 30;
+      // empty ground: nothing pops up, nothing is marked — the board simply clears
+      // and the player is left looking at the village (a "🎯 여기" marker here used
+      // to look like an order that did nothing at all)
+      if (this.ui.inspectorOpen) this.ui.hideInspector();
+      this.world.rally = null;
       this.world.focusNode = null;
-      this.world.addFloat(wx, wy - 10, '🎯 여기', '#ffe0a0');
-      this.audio.play('tap');
+      this.world.focusUntil = 0;
     }
 
     /* ----------------------------------------------------------------- feedback */
@@ -10705,7 +11175,10 @@ html[data-wide] .tTitle{font-size:48px}
     toast(msg, kind, ms) { this.ui.toast(msg, kind, ms); }
 
     onVillagerDeath(v, enemy) {
-      if (v.dead) return;
+      if (!v || v.dead) return;
+      // only people die here — a hut chewed by a wolf is broken, not mourned
+      if (v.kind && v.kind !== 'villager') return;
+      v.deeds = v.deeds || [];
       const cause = enemy ? (enemy.type === 'wolf' ? '늑대에게' : '맹수에게') : '병으로';
       this.colony.removeVillager(v);
       this.stats.deaths++;
@@ -10719,6 +11192,9 @@ html[data-wide] .tTitle{font-size:48px}
       grave.epitaph = v.name;
       this.graves.push({ id: grave.id, name: v.name, days: v.ageDays, x: gx, y: gy });
       this.ancestors.push({ name: v.name, nickname: v.nickname, days: v.ageDays, deeds: v.deeds.slice() });
+      if (this.ancestors.length > 150) this.ancestors.splice(0, this.ancestors.length - 150);
+      if (this.graves.length > 150) this.graves.splice(0, this.graves.length - 150);
+      if (this.colony.trimGraves) this.colony.trimGraves();
       this.addMural('death', { who: v.name, days: Math.round(v.ageDays) });
       for (const o of this.colony.villagers) if (!o.dead) o.griefUntil = this.simT + 80;
       this.save(true);
@@ -10738,7 +11214,7 @@ html[data-wide] .tTitle{font-size:48px}
       this.started = false;
       this.toast('🕯 부족이 모두 사라졌습니다. 처음부터 다시 시작할 수 있습니다.', 'warn', 6000);
       this.save(true);
-      setTimeout(() => this.ui.showTitle(), 4200);
+      setTimeout(() => { if (this.gameOver) this.ui.showTitle(); }, 4200);
     }
 
     /* ------------------------------------------------------------------- events */
@@ -10757,6 +11233,7 @@ html[data-wide] .tTitle{font-size:48px}
       if (!ev) return;
       this.event = null;
       this.ui.hideEvent();
+      if (!ev.choices || !ev.choices.length) { this.save(true); return; }
       const c = ev.choices[i] || ev.choices[ev.choices.length - 1];
       if (c && c.act) { try { c.act(this); } catch (e) { /* never break the sim */ } }
       this.save(true);
@@ -10930,7 +11407,13 @@ html[data-wide] .tTitle{font-size:48px}
         return;
       }
       if (this.res.food >= cost) this.res.food -= cost;
-      else { this.res.food = 0; this.res.meat = Math.max(0, this.res.meat - (cost - (this.res.food || 0))); }
+      else {
+        // the rest comes out of the meat — counted before the food store is emptied,
+        // or the whole cost would fall on the meat a second time
+        const rest = Math.max(0, cost - (this.res.food || 0));
+        this.res.food = 0;
+        this.res.meat = Math.max(0, this.res.meat - rest);
+      }
       this.colony.incomingWanderer(true, 2);
       this.toast('🚶 가족을 받아들였습니다. 부족이 조금 더 커집니다.', 'good');
     }
@@ -11002,8 +11485,8 @@ html[data-wide] .tTitle{font-size:48px}
         this.world.enemies = this.world.enemies.filter(e => e.hp > 0);
       }
       if (!this.started || !this.core.lit) return;
-      this.threatT -= dt;
-      if (this.day >= 4 && night > 0.66 && this.threatT <= 0 && !this.event) {
+      this.threatT = (this.threatT || 0) - dt;
+      if (this.day >= 4 && night > 0.66 && this.threatT <= 0 && !this.event && this.pop >= 3) {
         const maxAlive = Math.min(1 + Math.floor(this.day / 8) + Math.floor(this.pop / 14), 3);
         if (this.world.enemies.length < maxAlive) {
           this.world.spawnEnemy('wolf', this);
@@ -11230,10 +11713,9 @@ html[data-wide] .tTitle{font-size:48px}
       this.unlockT = (this.unlockT || 0) - dt;
       if (this.unlockT <= 0) { this.unlockT = 2.5; this.checkUnlocks(); }
 
-      // fire fuel
+      // fire fuel: slow by day, a little hungrier at night and in the rain
       if (this.core.lit) {
-        const seasonMul = EC.SEASONS[this.season].fuelMul;
-        const use = EC.FUEL_BURN * seasonMul * (1 - Math.min(0.6, this.fx.fuelSave));
+        const use = this.fuelUseRate();
         this.core.fuel = Math.max(0, this.core.fuel - use * dt);
         if (this.core.fuel <= 0) {
           if (this.disc.ember) {
@@ -11378,7 +11860,7 @@ html[data-wide] .tTitle{font-size:48px}
           this.toast('❄️ 겨울이 왔습니다. 땔감과 말린 고기를 아껴야 합니다.', 'warn', 5000);
           if (!this.muralCount('winter')) this.addMural('winter', {});
         }
-        if (this.season === 0 && this.day > 4) this.addMural('winter', {});
+        if (this.season === 0 && this.day > 4 && !this.muralCount('winter')) this.addMural('winter', {});
         this.audio.play('event');
         this.voiceEvent(this.season === 3 ? 'winter' : 'dawn', 1);
       } else {
@@ -11444,10 +11926,13 @@ html[data-wide] .tTitle{font-size:48px}
     }
 
     /* -------------------------------------------------------------------- tests */
-    tick(seconds, force) {
+    tick(seconds, force, hz) {
       if (this.paused && !force) return 0;
-      const n = Math.round(seconds * 30);
-      for (let i = 0; i < n; i++) this.step(1 / 30);
+      // hz is a test hook: a long soak at 30 Hz queues hundreds of thousands of
+      // steps in one call and the browser kills the tab; 10 Hz is fine for days
+      const h = hz || 30;
+      const n = Math.round(seconds * h);
+      for (let i = 0; i < n; i++) this.step(1 / h);
       return n;
     }
 
