@@ -2515,6 +2515,7 @@ body.ui-scaled .chron{font-size:calc(12px * var(--ui-scale))}
     'hub.newTribe': '➕ 새 부족 만들기',
     'hub.back': '← 뒤로',
     'hub.continue': '이어하기',
+    'hub.noSave': '아직 불을 피우지 않음',
     'hub.empty': '아직 키운 부족이 없습니다',
     'hub.dupInline': '이미 있는 부족은 그 부족으로 이어집니다',
 
@@ -2646,6 +2647,7 @@ body.ui-scaled .chron{font-size:calc(12px * var(--ui-scale))}
     'hub.newTribe': '➕ New tribe',
     'hub.back': '← Back',
     'hub.continue': 'Continue',
+    'hub.noSave': 'No fire lit yet',
     'hub.empty': 'No tribe raised on this device yet',
     'hub.dupInline': 'An existing tribe keeps its own save',
 
@@ -2777,6 +2779,7 @@ body.ui-scaled .chron{font-size:calc(12px * var(--ui-scale))}
     'hub.newTribe': '➕ 新しい一族',
     'hub.back': '← 戻る',
     'hub.continue': '続きから',
+    'hub.noSave': 'まだ火を焚いていない',
     'hub.empty': 'まだ育てた一族がいません',
     'hub.dupInline': '既にある一族はそのまま続きます',
 
@@ -6619,7 +6622,10 @@ body.ui-scaled .chron{font-size:calc(12px * var(--ui-scale))}
     goSleep(v) {
       const G = this.G;
       const hut = this.familyHut(v);
-      if (hut && !G.world.otherBank(v.x, v.y, hut.x, hut.y)) {
+      // a home on the far bank is still a home: they walk the ford to it. If the
+      // water or a blocked path keeps them out, the sleep task itself gives up
+      // after a few seconds and they doze where they stand.
+      if (hut && !hut.destroyed) {
         v.task = { type: 'sleep', hut, t: 0 };
       } else {
         v.task = { type: 'rest', t: 0, dur: 9999, doze: true };
@@ -11516,7 +11522,8 @@ body.ui-scaled .chron{font-size:calc(12px * var(--ui-scale))}
       // the name card is a window into the galaxy: a finger on it turns the sky
       // right round, 360°, like holding a sphere of stars in the hand
       this.galYaw = 0.6;
-      this.galPitch = 0.42;
+      // the disc is seen most of the way open, so the arms read at first sight
+      this.galPitch = 0.86;
       this.galVel = 0;
       this.galSpin = 0.05;
       this.satWindow = 0;       // a tap on the satellite opens the little window
@@ -11557,14 +11564,18 @@ body.ui-scaled .chron{font-size:calc(12px * var(--ui-scale))}
       const rng = U.mulberry32(90210);
       this.galaxy = [];
       const arms = 3;
-      for (let i = 0; i < 700; i++) {
+      for (let i = 0; i < 900; i++) {
+        // nine in ten stars ride an arm; the rest are the loose disc between them
+        const loose = rng() < 0.12;
         const arm = i % arms;
-        const f = Math.pow(rng(), 0.62);
-        const spin = arm * (TAU / arms) + f * 2.6;
-        const jitter = (rng() - 0.5) * (0.3 + f * 0.55);
+        const f = Math.pow(rng(), 0.55);
+        const spin = arm * (TAU / arms) + f * 2.5;
+        const jitter = loose ? (rng() - 0.5) * TAU
+          : (rng() - 0.5) * (0.16 + f * 0.3) * (rng() < 0.15 ? 2.2 : 1);
         this.galaxy.push({
-          f: f, a: spin + jitter, jr: 0.9 + rng() * 0.35,
-          s: 0.4 + rng() * 1.5, p: rng() * TAU,
+          f: f, a: spin + jitter, jr: loose ? 1.02 + rng() * 0.3 : 0.96 + rng() * 0.14,
+          s: (loose ? 0.3 : 0.45) + rng() * (loose ? 0.7 : 1.15), p: rng() * TAU,
+          loose: loose,
           hue: rng() < 0.24 ? '#ffd9a8' : rng() < 0.5 ? '#c8d8ff' : '#ffffff',
           tw: 0.4 + rng() * 1.1
         });
@@ -11719,7 +11730,7 @@ body.ui-scaled .chron{font-size:calc(12px * var(--ui-scale))}
         this.drag.moved += Math.abs(dx) + Math.abs(dy);
         this.drag.v = dx;
         this.galYaw += dx * 0.009;
-        this.galPitch = U.clamp(this.galPitch + dy * 0.004, -0.9, 0.95);
+        this.galPitch = U.clamp(this.galPitch + dy * 0.004, 0.12, 1.18);
         return;
       }
       const sp = this.spacing();
@@ -12163,14 +12174,14 @@ body.ui-scaled .chron{font-size:calc(12px * var(--ui-scale))}
        and a vertical drag tips the disc from face-on to edge-on. */
     projectGalaxy(x, y, z, cx, cy, R) {
       const yaw = this.galYaw || 0;
-      const pitch = this.galPitch === undefined ? 0.42 : this.galPitch;
+      const pitch = this.galPitch === undefined ? 0.86 : this.galPitch;
       const cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
       const cp = Math.cos(pitch), sp = Math.sin(pitch);
       const X = x * cyaw - z * syaw;
       const Z0 = x * syaw + z * cyaw;
       const Y = y * cp - Z0 * sp;
       const Z = y * sp + Z0 * cp;
-      const D = R * 2.6;
+      const D = R * 6;
       const k = D / Math.max(R * 0.25, D + Z * 0.75);
       return { x: cx + X * k, y: cy + Y * k, k: k, z: Z };
     }
@@ -12197,10 +12208,25 @@ body.ui-scaled .chron{font-size:calc(12px * var(--ui-scale))}
         const p = this.projectGalaxy(Math.cos(ang) * rr, (d.p % 1 - 0.5) * R * 0.05, Math.sin(ang) * rr, cx, cy, R);
         const rad = d.r * R * U.clamp(p.k, 0.5, 2.2);
         const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
-        g.addColorStop(0, 'rgba(' + d.c + ',' + (0.17 * U.clamp(p.k, 0.4, 1.6)).toFixed(3) + ')');
+        g.addColorStop(0, 'rgba(' + d.c + ',' + (0.13 * U.clamp(p.k, 0.4, 1.6)).toFixed(3) + ')');
         g.addColorStop(1, 'rgba(' + d.c + ',0)');
         ctx.fillStyle = g;
         ctx.fillRect(p.x - rad, p.y - rad, rad * 2, rad * 2);
+      }
+      // a soft glow laid along each arm, so the spiral is read before the stars
+      for (let arm = 0; arm < 3; arm++) {
+        ctx.beginPath();
+        for (let f = 0.05; f <= 1.001; f += 0.04) {
+          const ang = arm * (TAU / 3) + f * 2.5 + t * 0.045 * (1.25 - f);
+          const rr = f * R;
+          const p = this.projectGalaxy(Math.cos(ang) * rr, 0, Math.sin(ang) * rr, cx, cy, R);
+          if (f < 0.051) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        }
+        ctx.strokeStyle = arm === 0 ? 'rgba(214,198,255,0.075)' : arm === 1 ? 'rgba(170,190,255,0.06)' : 'rgba(255,220,190,0.05)';
+        ctx.lineWidth = R * 0.085;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
       }
       // the stars of the three arms
       for (const s of this.galaxy) {
@@ -12210,7 +12236,7 @@ body.ui-scaled .chron{font-size:calc(12px * var(--ui-scale))}
         const p = this.projectGalaxy(Math.cos(ang) * rr, thick, Math.sin(ang) * rr, cx, cy, R);
         const tw = 0.55 + 0.45 * Math.sin(t * s.tw + s.p);
         const k = U.clamp(p.k, 0.45, 2.3);
-        ctx.globalAlpha = fade * (0.22 + 0.78 * tw) * (0.5 + 0.5 * (1 - s.f)) * U.clamp(k * 0.85, 0.35, 1.3);
+        ctx.globalAlpha = fade * (0.30 + 0.70 * tw) * (s.loose ? 0.5 : 0.85) * U.clamp(k * 0.85, 0.35, 1.3);
         ctx.fillStyle = s.hue;
         ctx.beginPath(); ctx.arc(p.x, p.y, s.s * k * 0.9, 0, TAU); ctx.fill();
       }
@@ -19166,7 +19192,7 @@ body.ui-scaled .chron{font-size:calc(12px * var(--ui-scale))}
       if (list) {
         list.innerHTML = rows.length ? rows.map(p => {
           const info = (() => { try { return JSON.parse(localStorage.getItem(EC.Profiles.saveKey(p.id)) || 'null'); } catch (e) { return null; } })();
-          const sub = info ? (info.day || 1) + '일차 · 인구 ' + ((info.stats && info.stats.maxPop) || 0) + '명' : '새 부족';
+          const sub = info ? (info.day || 1) + '일차 · 인구 ' + ((info.stats && info.stats.maxPop) || 0) + '명' : EC.t('hub.noSave');
           return `<button class="pfRow ${p.id === cur ? 'on' : ''}" data-pf="${p.id}">
             <span class="pfIcon">${p.id === cur ? '🔥' : '🛖'}</span>
             <span class="pfWho"><b>${p.name}</b><i>${sub}</i></span>
@@ -19792,7 +19818,9 @@ body.ui-scaled .chron{font-size:calc(12px * var(--ui-scale))}
       html += `<div class="sechead">${EC.t('hut.selfMadeNow')} <i>— ${EC.t('hut.wealth')} ${Math.round(wealth)}</i></div>`;
       html += `<div class="hmHint">${next
         ? EC.t('hut.nextUp') + ': ' + next.icon + ' ' + next.name + ' · ' + (next.desc || '')
-        : '살림이 넉넉합니다. 부족이 가진 것으로 집을 다 채웠습니다.'}</div>`;
+        : wealth < 12
+          ? '아직 살림이 거의 없습니다. 부족이 모으는 대로 하나씩 들여놓습니다.'
+          : '살림이 넉넉합니다. 부족이 가진 것으로 집을 다 채웠습니다.'}</div>`;
       html += `<div class="hmFoot">
         <button data-hact="move">↔ 옮기기</button>
         <button class="gold" data-hact="close">${EC.t('hut.close')}</button>
@@ -21416,6 +21444,7 @@ body.ui-scaled .chron{font-size:calc(12px * var(--ui-scale))}
        its own save (or begun from an empty fire), never carried over from the
        tribe that was on screen a moment ago */
     resetForProfile() {
+      const keepName = this.tribeName;
       this.started = false;
       this.paused = true;
       this.lastTheme = null;
@@ -21423,6 +21452,9 @@ body.ui-scaled .chron{font-size:calc(12px * var(--ui-scale))}
       this.theme = 'stone';
       this.planetId = 'stone';
       this.initState();
+      // the tribe being opened keeps its name through the wipe
+      this.tribeName = keepName;
+      this.setTribeName(keepName);
       this.setupOpeningScene();
       this.cam.x = this.world.cx;
       this.cam.y = this.world.cy + 20;
@@ -21598,6 +21630,8 @@ body.ui-scaled .chron{font-size:calc(12px * var(--ui-scale))}
     leaveVisit(toHub) {
       this.readOnly = false;
       this.visitRow = null;
+      // the banner and the blackout belong to the visit, not to what comes next
+      if (this.ui) this.ui.hideVisit();
       this.mode = toHub === true ? 'planet' : 'hub';
       if (this.mode === 'hub') {
         if (this.ui) this.ui.showHub();
