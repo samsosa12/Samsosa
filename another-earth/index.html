@@ -179,6 +179,7 @@ button{font-family:inherit;touch-action:manipulation;-webkit-tap-highlight-color
 
 /* hint strip */
 #toasts,#hint,#pausedTag{pointer-events:none}
+#toasts .toast{pointer-events:auto;cursor:pointer}
 #hint{position:absolute;left:50%;transform:translateX(-50%);bottom:5px;max-width:calc(100vw - 22px);text-align:center;
   background:rgba(22,18,13,.88);border:1px solid var(--line);border-radius:9px;padding:5px 11px;
   font-size:11px;color:#e9dfcb;line-height:1.35}
@@ -1082,7 +1083,7 @@ button,.btn,.decorRow,.tribeRow,.chip[data-act],#actions button,.sp,.iconBtn,.pz
   align-items:center;justify-content:center;gap:2px;padding:5px 9px}
 #petActions button span{font-size:18px;line-height:1}
 #petSheet{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);
-  max-height:min(56vh,420px);overflow:auto;background:linear-gradient(170deg,rgba(34,26,22,.98),rgba(18,14,12,.99));
+  max-height:min(64vh,480px);overflow:auto;background:linear-gradient(170deg,rgba(34,26,22,.98),rgba(18,14,12,.99));
   border:1px solid rgba(232,163,74,.36);border-radius:16px;padding:11px 12px;pointer-events:auto;
   box-shadow:0 14px 40px rgba(0,0,0,.6);animation:evIn .3s ease both;z-index:6}
 #petSheet.hide{display:none}
@@ -1092,6 +1093,7 @@ button,.btn,.decorRow,.tribeRow,.chip[data-act],#actions button,.sp,.iconBtn,.pz
 #petSheet .psHead button{margin-left:auto;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);
   background:rgba(255,255,255,.06);color:var(--ink);font-size:15px}
 #petSheet .psPose{font-size:13px;line-height:1.6;color:#f2e7d2}
+#petSheet .psPose b{color:#ffe6c0}
 #petSheet .psRow{font-size:12.5px;color:var(--dim);line-height:1.6;margin-top:4px}
 #petSheet .psBtns{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
 #petSheet .psBtns button{min-height:42px;border-radius:10px;border:1px solid rgba(240,220,180,.2);
@@ -1099,6 +1101,9 @@ button,.btn,.decorRow,.tribeRow,.chip[data-act],#actions button,.sp,.iconBtn,.pz
 #petSheet .psBtns button.on{background:rgba(232,163,74,.28);border-color:rgba(232,163,74,.6)}
 #petSheet .psTip{margin-top:8px;font-size:12px;line-height:1.6;color:#e6d6b8;background:rgba(232,163,74,.09);
   border:1px solid rgba(232,163,74,.2);border-radius:10px;padding:8px 10px}
+#petSheet .psSec{margin-top:10px;font-size:11.5px;font-weight:700;color:#e8c890;letter-spacing:.02em;
+  border-top:1px solid rgba(240,220,180,.14);padding-top:8px}
+#petSheet .psHint{margin:2px 0 6px;font-size:11.5px;line-height:1.5;color:#cbb894}
 #petSheet .psUnlock{font-size:11.5px;color:#a8d090;margin-top:6px}
 #petHud .petBubble{position:absolute;pointer-events:none;font-size:15px;transform:translate(-50%,-100%)}
 
@@ -1158,6 +1163,17 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
   border:1px solid rgba(255,200,120,.65);color:#ffe6c0;font-size:12.5px;font-weight:700;
   box-shadow:0 6px 18px rgba(0,0,0,.5);white-space:nowrap}
 #eventJump.hide{display:none}
+.gbOwner{display:flex;gap:8px;margin-top:6px}
+.gbOwner button{min-height:38px;padding:6px 12px;border-radius:8px;border:1px solid rgba(232,200,160,.4);background:rgba(40,30,20,.7);color:#f0dfc0;font-size:12.5px}
+/* the bottom row of tabs is a thumb's row: always on top of the canvas, never
+   hidden behind a notch or the home indicator, and always tactile */
+#actions,#petHud,#actionsAlien{z-index:32;pointer-events:auto;touch-action:manipulation;
+  padding-bottom:calc(4px + env(safe-area-inset-bottom,0px))}
+#actions button,#petHud button,#actionsAlien button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#hud,#mid,#toasts{pointer-events:none}
+#hud button,#hud .btn,#mid button,#mid .sp{pointer-events:auto}
+#sheet,#inspector,#eventCard,#unlockCard{pointer-events:auto}
+#unlockCard:not(.on),#unlockFx:not(.on),#inspector.hide,#eventCard.hide{pointer-events:none!important}
 .hubEvo{display:flex;gap:5px;flex-wrap:wrap;margin-top:3px}
 .hubEvo span{font-size:11px;padding:2px 7px;border-radius:999px;border:1px solid rgba(240,220,180,.22);color:#e6d6b8}
 .hubEvo span.on{background:rgba(232,163,74,.24);border-color:rgba(232,163,74,.6);color:#ffe6b0}
@@ -1250,15 +1266,13 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
     </div>
     <div id="actions">
       <button data-panel="fire"><span>🔥</span><em data-i18n="hud.tabFire">불</em></button>
-      <button data-panel="village"><span>🏡</span><em data-i18n="hud.tabVillage">마을</em></button>
+      <button data-panel="village"><span>📜</span><em data-i18n="hud.tabVillage">기록</em></button>
       <button data-panel="tribe"><span>👥</span><em data-i18n="hud.tabTribe">부족</em><b class="dot" id="discDot"></b></button>
-      <button data-panel="mural"><span>🎨</span><em data-i18n="hud.tabMural">벽화</em><b class="dot" id="muralDot"></b></button>
       <button data-panel="codex"><span>📖</span><em data-i18n="hud.tabCodex">도감</em><b class="dot" id="codexDot"></b></button>
     </div>
     <div id="actionsAlien" class="hide">
       <button data-alien="hive"><span>🪺</span><em>둥지</em></button>
       <button data-alien="folk"><span>👽</span><em>동족</em></button>
-      <button data-alien="barter"><span>🧺</span><em>교환</em></button>
       <button data-alien="codex"><span>📖</span><em>도감</em><b class="dot" id="alienDot"></b></button>
     </div>
   </div>
@@ -2654,7 +2668,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
     'hud.fire1ember': '🔥 불씨를 꺼내 살리기',
     'hud.fire1emberSub': '잿더미 속에 묻어 둔 불씨',
     'hud.tabFire': '불',
-    'hud.tabVillage': '마을',
+    'hud.tabVillage': '기록',
     'hud.tabTribe': '부족',
     'hud.tabMural': '벽화',
     'hud.tabCodex': '도감',
@@ -2786,7 +2800,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
     'hud.fire1ember': '🔥 Wake the buried ember',
     'hud.fire1emberSub': 'An ember kept under the ash',
     'hud.tabFire': 'Fire',
-    'hud.tabVillage': 'Village',
+    'hud.tabVillage': 'Records',
     'hud.tabTribe': 'Tribe',
     'hud.tabMural': 'Murals',
     'hud.tabCodex': 'Codex',
@@ -2918,7 +2932,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
     'hud.fire1ember': '🔥 埋めた火種を起こす',
     'hud.fire1emberSub': '灰の下に残した火種',
     'hud.tabFire': '火',
-    'hud.tabVillage': '村',
+    'hud.tabVillage': '記録',
     'hud.tabTribe': '一族',
     'hud.tabMural': '壁画',
     'hud.tabCodex': '図鑑',
@@ -4882,7 +4896,11 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       this.caveCamp = { x: 3780, y: 520 };
       this.ruins = { x: 3050, y: 880, rx: 165, ry: 120 };
       this.obsidianField = { x: 3150, y: 2150, rx: 330, ry: 240 };
-      this.mammothPlain = { x: 3180, y: 1480, rx: 420, ry: 300 };
+      // the mammoth reserve, across the river in the north-east. These numbers
+      // are on the first map; widen() below stretches them to the final
+      // x 2900–3700, y 500–1300. No mammoth is ever born outside it.
+      const KX = 5400 / 4200, KY = 3800 / 3000;
+      this.mammothPlain = { x: 3300 / KX, y: 900 / KY, rx: 400 / KX, ry: 400 / KY };
       this.gridStep = 60;
       this.fords = [];
       this.bridges = { 1: 0, 2: 0 };
@@ -4892,6 +4910,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       // the shop street, the lake park, the river and the far hunting grounds all
       // have room instead of crowding the fire
       this.widen(5400 / this.w, 3800 / this.h);
+      this.settleWild();
       this.makeFog();
     }
 
@@ -5163,10 +5182,9 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       scatter('rabbit', 6, 420, 1400);
       scatter('deer', 4, 500, 1500);
       scatter('boar', 2, 460, 1300);
-      scatter('mammoth', 1, 700, 1500);
       herd('deer', 2, SX(2250), SY(1300), 320);
-      // the great herd grazes the east plain, just past the southern ford
-      herd('mammoth', 2, this.mammothPlain.x, this.mammothPlain.y, 300);
+      // the great herd grazes only inside its own reserve, far across the water
+      herd('mammoth', 3, this.mammothPlain.x, this.mammothPlain.y, 260);
       herd('boar', 1, this.ruins.x + 120, this.ruins.y + 260, 180);
     }
 
@@ -5424,6 +5442,25 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
     spawnAnimal(type, x, y) {
       const t = ANIMAL_TYPES[type];
       if (!isFinite(x) || !isFinite(y)) { x = this.cx; y = this.cy; }
+      if (type === 'mammoth') {
+        // a mammoth is born in its reserve and stays there
+        if (!this.inMammothPlain(x, y)) {
+          const p = this.mammothPlain;
+          const a = Math.random() * Math.PI * 2, r = 0.2 + Math.random() * 0.6;
+          x = p.x + Math.cos(a) * p.rx * r;
+          y = p.y + Math.sin(a) * p.ry * r;
+        }
+      } else {
+        // nothing wild is born within 850px of the fire: the village is ours
+        const d = Math.hypot(x - this.cx, y - this.cy);
+        if (d < 850) {
+          const k = 850 / (d || 1);
+          x = this.cx + (x - this.cx) * k;
+          y = this.cy + (y - this.cy) * k;
+        }
+      }
+      x = U.clamp(x, 80, this.w - 80);
+      y = U.clamp(y, 80, this.h - 80);
       // no beast starts its life standing in the river
       if (this.inPond(x, y)) { const sp = this.safeSpot(x, y); x = sp.x; y = sp.y; }
       const a = {
@@ -5434,6 +5471,35 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       };
       this.animals.push(a);
       return a;
+    }
+
+    /* the reserve, an ellipse across the river: 2,900–3,700 × 500–1,300 */
+    inMammothPlain(x, y) {
+      const p = this.mammothPlain;
+      if (!p) return false;
+      const dx = (x - p.x) / (p.rx || 1), dy = (y - p.y) / (p.ry || 1);
+      return dx * dx + dy * dy <= 1;
+    }
+
+    /* an older save or a stray spawn may leave a beast in the village: every
+       animal is put back where it belongs the moment the world is made */
+    settleWild() {
+      for (const a of this.animals) {
+        if (a.type === 'mammoth') {
+          if (!this.inMammothPlain(a.x, a.y)) {
+            const p = this.mammothPlain;
+            a.x = p.x + U.rand(-0.4, 0.4) * p.rx;
+            a.y = p.y + U.rand(-0.4, 0.4) * p.ry;
+          }
+          continue;
+        }
+        const d = Math.hypot(a.x - this.cx, a.y - this.cy);
+        if (d < 850) {
+          const k = 850 / (d || 1);
+          a.x = this.cx + (a.x - this.cx) * k;
+          a.y = this.cy + (a.y - this.cy) * k;
+        }
+      }
     }
 
     addFloat(x, y, text, color) {
@@ -5530,6 +5596,20 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
             a.aim = Math.atan2(a.y - this.cy, a.x - this.cx) + U.rand(-0.4, 0.4);
             nx = this.cx + (fdx / fd) * safeR;
             ny = this.cy + (fdy / fd) * safeR;
+            a.state = 'graze';
+          }
+        }
+        // a mammoth turns back at the edge of its reserve — never out of it
+        if (a.type === 'mammoth' && !this.inMammothPlain(nx, ny)) {
+          a.aim = Math.atan2(this.mammothPlain.y - a.y, this.mammothPlain.x - a.x) + U.rand(-0.5, 0.5);
+          nx = a.x; ny = a.y;
+        } else if (a.type !== 'mammoth') {
+          // no wild animal grazes into the village: 850px from the fire is the wall
+          const vdx = nx - this.cx, vdy = ny - this.cy, vd = Math.hypot(vdx, vdy) || 1;
+          if (vd < 850) {
+            a.aim = Math.atan2(a.y - this.cy, a.x - this.cx) + U.rand(-0.4, 0.4);
+            nx = this.cx + (vdx / vd) * 850;
+            ny = this.cy + (vdy / vd) * 850;
             a.state = 'graze';
           }
         }
@@ -11625,6 +11705,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       this.ensureBuilders(G, dt);
       this.nightGuard(dt);
       this.torchTick(G, dt);
+      this.keepWildOut(G);
       if (G.dinoRaid) this.raidTick(G, dt);
     },
 
@@ -11676,10 +11757,10 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
     },
 
     /* -------------------------------------------------- the dogs at night
-       By day the dogs play. After dark they stand at the edge of the firelight
-       facing the black and bark; if something large comes near the ring, the
-       watch and the nearest grown folk take a torch and a spear and drive it
-       off together. The village itself is never entered. */
+       By day the dogs play. After dark they lie by the fire and sleep; the bark
+       and the torch party come out only when something real crosses the 650px
+       line around the fire. No threat, no noise: a dog that barks at shadows
+       woke the whole village every night. */
     nightGuard(dt) {
       const G = this.G;
       const C = G.colony;
@@ -11687,27 +11768,31 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       if (!pets.length) return;
       const night = G.nightAmt ? G.nightAmt() : 0;
       const R = this.villageSafeR();
-      // the closest real threat outside the ring
+      const ALERT = 650;
+      // a real intruder: inside 650px of the fire, nothing else counts
       let threat = null, td = 1e9;
       for (const e of (G.world.enemies || [])) {
         if (e.hp <= 0) continue;
         const d = Math.hypot(e.x - G.world.cx, e.y - G.world.cy);
-        if (d < R + 320 && d < td) { td = d; threat = { kind: 'wolf', ref: e, x: e.x, y: e.y }; }
+        if (d <= ALERT && d < td) { td = d; threat = { kind: 'wolf', ref: e, x: e.x, y: e.y }; }
       }
       for (const a of (G.world.animals || [])) {
         if (a.hp <= 0 || ['bear', 'saber'].indexOf(a.type) < 0) continue;
         const d = Math.hypot(a.x - G.world.cx, a.y - G.world.cy);
-        if (d < R + 320 && d < td) { td = d; threat = { kind: 'beast', ref: a, x: a.x, y: a.y }; }
+        if (d <= ALERT && d < td) { td = d; threat = { kind: 'beast', ref: a, x: a.x, y: a.y }; }
       }
       for (const p of pets) {
-        if (night < 0.35) {
-          p.state = p.state === 'bark' ? null : p.state;
+        // the dark alone is nothing to bark at
+        if (!threat || night < 0.35) {
           p.guard = false;
+          p.guardX = null; p.guardY = null;
+          if (p.state === 'bark') p.state = null;
+          p.emoji = null; p.emojiT = 0;
           continue;
         }
         p.guard = true;
-        // stand between the fire and the dark, facing out
-        const ang = Math.atan2(p.y - G.world.cy, p.x - G.world.cx);
+        // stand between the fire and the intruder, facing out
+        const ang = Math.atan2(threat.y - G.world.cy, threat.x - G.world.cx);
         const r = Math.max(90, Math.min(R - 20, 150));
         p.guardX = G.world.cx + Math.cos(ang) * r;
         p.guardY = G.world.cy + Math.sin(ang) * r;
@@ -11715,9 +11800,9 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         p.barkT = (p.barkT || 0) - dt;
         if (p.barkT <= 0) {
           p.barkT = 2.6 + Math.random() * 2;
-          p.emoji = threat ? '🐾🔊' : '🐾';
+          p.emoji = '🐾🔊';
           p.emojiT = 1.8;
-          if (threat && Math.hypot(p.x - threat.x, p.y - threat.y) < 520) {
+          if (Math.hypot(p.x - threat.x, p.y - threat.y) < 520) {
             G.world.addFloat(p.x, p.y - 30, '🔊 멍!', '#ffd0a0');
           }
         }
@@ -11904,6 +11989,44 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           a.aim = Math.atan2(dy, dx);
           a.state = 'graze';
         }
+      }
+    },
+
+    /* every wild animal keeps its distance: 850px from the fire, 450 from any
+       roof or stall, so a mammoth never wanders through the evening meal. A
+       beast inside the line is put back outside it in the same frame. */
+    keepWildOut(G) {
+      const w = G.world;
+      const homes = (G.colony.decor || []).filter(d => !d.destroyed && (d.type === 'hut' || d.shop || d.type === 'stall'));
+      for (const a of (w.animals || [])) {
+        if (a.hp <= 0) continue;
+        if (a.tame || a.pet || a.comp || a.huntedBy && a.huntedBy.length) continue;
+        // a mammoth belongs to its reserve and nowhere else
+        if (a.type === 'mammoth') {
+          if (w.inMammothPlain && !w.inMammothPlain(a.x, a.y)) {
+            const p = w.mammothPlain;
+            a.x = p.x + U.rand(-0.4, 0.4) * p.rx;
+            a.y = p.y + U.rand(-0.4, 0.4) * p.ry;
+            a.state = 'graze';
+          }
+          continue;
+        }
+        const dx = a.x - w.cx, dy = a.y - w.cy;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d < 850) {
+          const k = 850 / d;
+          a.x = w.cx + dx * k; a.y = w.cy + dy * k;
+          a.state = 'flee'; a.fleeT = 1.2;
+        }
+        for (const hm of homes) {
+          const hx = a.x - hm.x, hy = a.y - hm.y, hd = Math.hypot(hx, hy) || 1;
+          if (hd < 450) {
+            const k = 450 / hd;
+            a.x = hm.x + hx * k; a.y = hm.y + hy * k;
+          }
+        }
+        a.x = U.clamp(a.x, 60, w.w - 60);
+        a.y = U.clamp(a.y, 60, w.h - 60);
       }
     },
 
@@ -14494,10 +14617,12 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       ctx.fillStyle = band;
       ctx.fillRect(0, 0, W, H);
 
-      // the two of them, drifting in the middle
+      // the two of them, drifting, well apart
       const s = Math.max(0.85, Math.min(W / 240, H / 300));
-      const left = W * 0.34, right = W * 0.66;
-      const midY = H * 0.52;
+      // one on each side, a fifth of the width away from the edge: at 390px
+      // the heads are ~200px apart, so their bubbles can never meet
+      const left = W * 0.24, right = W * 0.76;
+      const midY = H * 0.54;
       this.drawSpacePerson(ctx, left + Math.sin(t * 0.7) * 8, midY, s, 'sam', t);
       this.drawSpacePerson(ctx, right + Math.cos(t * 0.62) * 8, midY + 10, s, 'gangmul', t);
 
@@ -14510,35 +14635,58 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       ctx.fillStyle = '#d8b8ec';
       ctx.fillText('강물', right, midY + 72 * s);
 
-      // ---- one bubble above each head, not one line for the pair
-      const bubble = (cx, cy, text, edge) => {
-        ctx.font = '600 ' + Math.round(10.5 * s) + 'px system-ui,sans-serif';
-        const tw = Math.min(W - 30, ctx.measureText(text).width + 20);
-        const bx = U.clamp(cx, tw / 2 + 10, W - tw / 2 - 10);
-        const by = cy;
+      // ---- one bubble above each head, each in its own half of the window
+      const measure = (text) => {
+        const fs = Math.max(9.5, Math.round(10.5 * s));
+        ctx.font = '600 ' + fs + 'px system-ui,sans-serif';
+        const maxW = Math.min(W * 0.44, W - 24);
+        const words = String(text).split(' ');
+        const lines = [];
+        let line = '';
+        for (const w2 of words) {
+          const tryLine = line ? line + ' ' + w2 : w2;
+          if (ctx.measureText(tryLine).width > maxW - 16 && line) { lines.push(line); line = w2; }
+          else line = tryLine;
+        }
+        if (line) lines.push(line);
+        const hgt = lines.length * (fs + 3) + 8;
+        const tw = Math.min(maxW, Math.max(...lines.map(l => ctx.measureText(l).width)) + 16);
+        return { fs, lines, hgt, tw };
+      };
+      const drawBubble = (m, cx, bottom, edge) => {
         const rr = 8;
+        const bx = U.clamp(cx, m.tw / 2 + 8, W - m.tw / 2 - 8);
+        const top = bottom - m.hgt, bot = bottom;
         ctx.fillStyle = 'rgba(20,16,28,0.92)';
         ctx.strokeStyle = edge;
         ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(bx - tw / 2 + rr, by - 12);
-        ctx.arcTo(bx + tw / 2, by - 12, bx + tw / 2, by + 12, rr);
-        ctx.arcTo(bx + tw / 2, by + 12, bx - tw / 2, by + 12, rr);
-        ctx.arcTo(bx - tw / 2, by + 12, bx - tw / 2, by - 12, rr);
-        ctx.arcTo(bx - tw / 2, by - 12, bx + tw / 2, by - 12, rr);
+        ctx.beginPath(); ctx.moveTo(bx - m.tw / 2 + rr, top);
+        ctx.arcTo(bx + m.tw / 2, top, bx + m.tw / 2, bot, rr);
+        ctx.arcTo(bx + m.tw / 2, bot, bx - m.tw / 2, bot, rr);
+        ctx.arcTo(bx - m.tw / 2, bot, bx - m.tw / 2, top, rr);
+        ctx.arcTo(bx - m.tw / 2, top, bx + m.tw / 2, top, rr);
         ctx.closePath();
         ctx.fill(); ctx.stroke();
         // the tail of the bubble, pointing at the head below it
         ctx.beginPath();
-        ctx.moveTo(bx - 5, by + 12);
-        ctx.lineTo(cx, by + 22);
-        ctx.lineTo(bx + 5, by + 12);
+        ctx.moveTo(bx - 5, bot);
+        ctx.lineTo(bx + (cx - bx) * 0.5, bot + 10);
+        ctx.lineTo(bx + 5, bot);
         ctx.closePath(); ctx.fill();
         ctx.fillStyle = '#f4ead6';
-        ctx.fillText(text, bx, by + 4);
+        ctx.textAlign = 'center';
+        m.lines.forEach((l, i2) => ctx.fillText(l, bx, top + m.fs + i2 * (m.fs + 3)));
       };
-      bubble(left, midY - 70 * s, '안녕, 난 Sam이야! ✌️', 'rgba(140,190,255,0.75)');
-      bubble(right, midY + 10 - 78 * s, '안녕, 나는 강물이야! ✨', 'rgba(200,150,240,0.78)');
+      const half = W / 2;
+      const m1 = measure('안녕, 난 Sam이야! ✌️');
+      const m2 = measure('안녕, 나는 강물이야! ✨');
+      // the left bubble is kept inside the left half, the right one inside the
+      // right half — the hard guarantee that they never touch
+      const bx1 = Math.min(Math.max(left, m1.tw / 2 + 8), Math.max(m1.tw / 2 + 8, half - 6 - m1.tw / 2));
+      const bx2 = Math.max(Math.min(right, W - m2.tw / 2 - 8), Math.min(W - m2.tw / 2 - 8, half + 6 + m2.tw / 2));
+      // and they sit at different heights, so the tails never cross either
+      drawBubble(m1, bx1, midY - 62 * s, 'rgba(140,190,255,0.75)');
+      drawBubble(m2, bx2, midY - 24 * s, 'rgba(200,150,240,0.78)');
       ctx.restore();
     }
 
@@ -14670,6 +14818,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
 
   const BUILDS = {
     nest: { key: 'nest', name: 'UFO 돔 집', icon: '🛸', cost: { spore: 26 }, desc: '포자와 별빛 이슬로 엮은 비행선 돔. 동족이 여기에 물건을 쌓고 잠을 자고, 연료가 차면 여기서 이륙한다.' },
+    ufoHome: { key: 'ufoHome', name: '나의 UFO 집', icon: '🛸', cost: { spore: 12, crystal: 3 }, desc: '동족 한 명이 자기 몫의 포자와 크리스탈로 세우는 작은 비행선 집. 밤이면 이 안에서 잠들고, 연료가 차면 이 배를 타고 떠난다.' },
     dome: { key: 'dome', name: '거대 UFO 모선', icon: '🛸', cost: { spore: 88, crystal: 31 }, desc: '여럿이 함께 사는 큰 모선. 밤이면 동체 전체가 은은하게 빛나고, 여러 명이 함께 타고 떠난다.' },
     furnace: { key: 'furnace', name: '에너지 화로', icon: '🔆', cost: { meteor: 20, crystal: 15 }, desc: '운석을 태워 은하의 열을 붙잡는 화로. 밤에도 주변이 환하다.' },
     stall: { key: 'stall', name: '외계 노점', icon: '🧺', cost: { spore: 15, crystal: 10 }, desc: '포자 그물 아래 물건을 늘어놓는 자리. 동족이 스스로 물물교환한다.' },
@@ -14955,6 +15104,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         },
         age: id <= 2 ? 'adult' : (id % 5 === 0 ? 'young' : 'adult'),
         familyId: 0, pairId: 0, born: 0,
+        homeId: 0,
         energy: 156 + U.rand(0, 30),
         full: 70 + U.rand(0, 20),
         carry: { good: null, n: 0 },
@@ -15041,6 +15191,38 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       return best;
     }
 
+    /* a folk's own UFO: the one they built, else the home they sleep nearest */
+    homeOf(f) {
+      if (!f) return null;
+      const own = f.homeId ? this.builds.find(b => b.id === f.homeId && b.built) : null;
+      if (own) return own;
+      return null;
+    }
+
+    /* the parts for a home come out of that folk's own satchel first, then the
+       common pile — so a house is something a person really saved up for */
+    payFor(f, cost) {
+      const stash = f.stash || {};
+      const use = {};
+      let total = 0;
+      for (const k in cost) {
+        const fromStash = Math.min(stash[k] || 0, cost[k]);
+        use[k] = fromStash;
+        total += cost[k];
+      }
+      let have = 0;
+      for (const k in cost) have += Math.min(cost[k], (stash[k] || 0) + (this.res[k] || 0));
+      if (have < total) return false;
+      for (const k in cost) {
+        let left = cost[k];
+        const s = Math.min(stash[k] || 0, left);
+        stash[k] = (stash[k] || 0) - s;
+        left -= s;
+        if (left > 0) this.res[k] = Math.max(0, (this.res[k] || 0) - left);
+      }
+      return true;
+    }
+
     /* nobody walks in another's skin: a soft push keeps the folk an arm's
        length apart, so a crowd stands as a crowd and not as one body */
     separate(dt) {
@@ -15089,7 +15271,15 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
     }
 
     chooseJob(f) {
-      if (f.energy < 26) { f.job = 'rest'; f.target = this.pickBuild(f, ['nest', 'dome']) || this.nearestBuild(f, 'nest'); return; }
+      const home = this.homeOf(f);
+      const night = this.nightAmt ? this.nightAmt() > 0.55 : false;
+      // tired, or the sky has gone dark: the folk go into their own UFO, not a
+      // shared barracks
+      if (f.energy < 30 || (night && f.energy < 62)) {
+        f.job = 'rest';
+        f.target = home || this.pickBuild(f, ['ufoHome', 'nest', 'dome']) || this.nearestBuild(f, 'nest');
+        return;
+      }
       if (f.carry.n >= f.cap) {
         // the emptiest nest, not simply the closest one
         const nest = this.pickBuild(f, ['nest', 'dome']);
@@ -15144,7 +15334,8 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           if (Math.random() < dt * 1.4) this.float(n.x, n.y - 18, '+' + GOODS[n.good].icon, GOODS[n.good].color);
         }
       } else if (f.job === 'haul') {
-        const nest = f.target || this.pickBuild(f, ['nest', 'dome']) || this.nearestBuild(f, 'nest');
+        // carry it home: a folk's own UFO first, then the shared dome
+        const nest = this.homeOf(f) || f.target || this.pickBuild(f, ['nest', 'dome']) || this.nearestBuild(f, 'nest');
         if (!nest) { f.job = null; return; }
         const d = this.moveToward(f, nest.x, nest.y + 16, 66, dt);
         if (d < 34) {
@@ -15162,8 +15353,8 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           f.job = null;
         }
       } else if (f.job === 'rest') {
-        const nest = f.target || this.pickBuild(f, ['nest', 'dome']) || this.nearestBuild(f, 'nest');
-        if (nest) this.moveToward(f, nest.x + 22, nest.y + 18, 52, dt);
+        const nest = this.homeOf(f) || f.target || this.pickBuild(f, ['nest', 'dome']) || this.nearestBuild(f, 'nest');
+        if (nest) this.moveToward(f, nest.x + 10, nest.y + 14, 52, dt);
         f.energy = Math.min(100, f.energy + 9 * dt);
         f.full = Math.max(0, f.full - 0.5 * dt);
         if (f.full < 45 && (this.res.energy || 0) >= 1) {
@@ -15184,6 +15375,17 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
             b.built = true;
             this.buildSite = null;
             this.stats.builds = (this.stats.builds || 0) + 1;
+            if (b.owner) {
+              const own = this.folk.find(q => q.id === b.owner);
+              if (own) {
+                own.homeId = b.id;
+                own.job = 'rest';
+                own.target = b;
+                this.pushLog('🛸 ' + own.name + '이(가) 자기 UFO 집을 얻었습니다. 오늘 밤은 자기 배 안에서 잡니다.');
+                this.float(b.x, b.y - 30, '🛸 ' + own.name + '의 집', GOODS.spore.color);
+                if (this.G && this.G.started && this.G.planet === 'alien') this.G.toast('🛸 ' + own.name + '이(가) 자기 UFO 집을 세우고 들어갔습니다.', 'good', 4200);
+              }
+            }
             this.pushLog(BUILDS[b.type].icon + ' 동족이 ' + BUILDS[b.type].name + '을(를) 세웠습니다.');
             if (this.G && this.G.started && this.G.planet === 'alien') this.G.toast(BUILDS[b.type].icon + ' 동족이 ' + BUILDS[b.type].name + '을(를) 스스로 세웠습니다.', 'good', 4200);
             if (this.G && this.G.audio) this.G.audio.play('chime');
@@ -15249,8 +15451,28 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
     tryBuild(dt) {
       this.nextBuildT -= dt;
       if (this.buildSite || this.nextBuildT > 0) return;
-      if (this.builds.filter(b => b.built).length >= 8) return;
-      this.nextBuildT = 9 + Math.random() * 8;
+      if (this.builds.filter(b => b.built).length >= 16) return;
+      this.nextBuildT = 7 + Math.random() * 6;
+      // before stalls and lamps: every folk wants a UFO of their own to sleep in
+      const homeless = this.folk.filter(f => !this.homeOf(f) && !this.builds.some(b => b.owner === f.id && !b.built));
+      if (homeless.length) {
+        const f = homeless[0];
+        const def = BUILDS.ufoHome;
+        if (this.payFor(f, def.cost)) {
+          const ang = f.bias + U.rand(-0.5, 0.5);
+          const rad = 70 + Math.random() * 90;
+          const site = {
+            id: ++this.buildId, type: 'ufoHome',
+            x: U.clamp(f.x + Math.cos(ang) * rad, 70, this.w - 70),
+            y: U.clamp(f.y + Math.sin(ang) * rad * 0.8, 70, this.h - 70),
+            built: false, progress: 0.02, helperId: 0, phase: Math.random() * TAU, owner: f.id
+          };
+          this.builds.push(site);
+          this.buildSite = site;
+          this.pushLog('🛸 ' + f.name + '이(가) 자기 UFO 집을 짓기 시작했습니다.');
+          return;
+        }
+      }
       const plan = ['nest', 'stall', 'furnace', 'lamp', 'nest', 'shrine', 'dome', 'lamp'];
       for (const type of plan) {
         const def = BUILDS[type];
@@ -15468,8 +15690,10 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         if (pilot.length) {
           const who = U.pick(pilot);
           const planets = ['석기 지구', '강아지 행성', '고양이 행성'];
+          const home = this.homeOf(who);
           this.fuel = 0;
-          this.tours.push({ who: who.name, planet: U.pick(planets), t: 0, dur: 20 + Math.random() * 10, done: false });
+          this.tours.push({ who: who.name, planet: U.pick(planets), t: 0, dur: 20 + Math.random() * 10, done: false,
+            x: home ? home.x : this.cx, y: home ? home.y : this.cy });
           this.pushLog('🛸 ' + who.name + '이(가) UFO 연료를 가득 채우고 조용히 이륙했습니다.');
           if (G && G.started && G.planet === 'alien') G.toast('🛸 연료가 가득 찼습니다 — ' + who.name + '이(가) UFO를 타고 몰래 이륙합니다.', 'story', 5200);
           if (G && G.audio) G.audio.play('warp');
@@ -15770,8 +15994,10 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       // saucers on their way out, and the souvenirs already home
       for (const tour of (A.tours || [])) {
         const p = U.clamp(tour.t / tour.dur, 0, 1);
-        const sx = A.cx + Math.cos(p * 2.2) * (60 + p * 160);
-        const sy = A.cy - 30 - p * 160;
+        const ox = tour.x === undefined ? A.cx : tour.x;
+        const oy = tour.y === undefined ? A.cy : tour.y;
+        const sx = ox + Math.cos(p * 2.2) * (20 + p * 160);
+        const sy = oy - 30 - p * 160;
         ctx.save();
         ctx.globalAlpha = 0.9;
         ctx.fillStyle = '#9fb8c8';
@@ -15945,9 +16171,9 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         ctx.beginPath(); ctx.arc(b.x, b.y - 6, 20, -Math.PI / 2, -Math.PI / 2 + TAU * b.progress); ctx.stroke();
         return;
       }
-      if (b.type === 'nest' || b.type === 'dome') {
+      if (b.type === 'nest' || b.type === 'dome' || b.type === 'ufoHome') {
         // a UFO home: a glass dome on a saucer hull, legs folded under it
-        const R = b.type === 'dome' ? 46 : 32;
+        const R = b.type === 'dome' ? 46 : b.type === 'ufoHome' ? 24 : 32;
         const lift = Math.sin(t * 0.9 + b.phase) * 2;
         // legs
         ctx.strokeStyle = '#5a4a78';
@@ -16127,6 +16353,13 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         ctx.fillStyle = gl;
         ctx.beginPath(); ctx.arc(x, y - 16, 34, 0, TAU); ctx.fill();
       }
+      // asleep in its own UFO: a quiet 💤 over the hull
+      if (f.job === 'rest' && f.energy > 40) {
+        ctx.fillStyle = 'rgba(220,240,255,.9)';
+        ctx.font = '700 13px system-ui,sans-serif';
+        const zz = Math.sin(t * 2 + f.phase) * 2;
+        ctx.fillText('💤', x + 14 + zz, y - 40);
+      }
     }
   };
 
@@ -16302,6 +16535,27 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       this.load();
     }
 
+    get cx() { return this.w / 2; }
+    get cy() { return this.h / 2; }
+
+    /* the middle of the park, at a zoom that shows the pack at once */
+    center() {
+      this.cam = this.cam || { x: 0, y: 0, zoom: 1 };
+      this.cam.x = this.cx;
+      this.cam.y = this.cy;
+      this.cam.zoom = 1;
+      // and the pack itself is gathered round the middle, not scattered
+      (this.pets || []).forEach((p, i) => {
+        if (Math.hypot(p.x - this.cx, p.y - this.cy) > 120) {
+          const a2 = i * 2.1;
+          p.x = this.cx + Math.cos(a2) * (60 + i * 14);
+          p.y = this.cy + Math.sin(a2) * (50 + i * 12);
+          p.tx = null; p.ty = null;
+        }
+      });
+      return this;
+    }
+
     layout(W, H) {
       this.viewW = W || 390;
       this.viewH = H || 844;
@@ -16310,7 +16564,39 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       this.viewOx = (this.viewW - this.w * s) / 2;
       if (this.viewOx < -0.5) this.viewOx = (this.viewW - this.w * s) / 2;
       this.viewOy = (this.viewH - this.h * s) / 2;
+      // the park is covered to the screen: on a tall phone the sides are cut
+      // away, so a pack that wandered to the edge would walk out of sight.
+      // Everyone already out there is brought back into the yard.
+      for (const p of (this.pets || [])) this.clampYard(p);
       return this;
+    }
+
+    /* ---- the middle of the park that is on screen on every screen ----
+       Cover scaling crops one axis, so the safe yard is read from the screen
+       itself: about a third of what is really visible each way. Whatever the
+       phone, the pack stays in this box and is always in front of the eye. */
+    yard() {
+      const s = this.viewScale || 1;
+      const visW = (this.viewW || 390) / s;
+      const visH = (this.viewH || 844) / s;
+      const rx = Math.max(80, Math.min(260, visW * 0.36));
+      const ry = Math.max(64, Math.min(220, visH * 0.28));
+      return { cx: this.cx, cy: this.cy, rx: rx, ry: ry };
+    }
+
+    clampYard(p) {
+      if (!p) return p;
+      const y = this.yard();
+      const x = Math.max(y.cx - y.rx, Math.min(y.cx + y.rx, Number.isFinite(p.x) ? p.x : y.cx));
+      const yy = Math.max(y.cy - y.ry, Math.min(y.cy + y.ry, Number.isFinite(p.y) ? p.y : y.cy));
+      p.x = x; p.y = yy;
+      // a target outside the yard would keep it pressed against the fence
+      if (p.tx !== null && p.tx !== undefined) {
+        if (p.tx < y.cx - y.rx || p.tx > y.cx + y.rx || p.ty < y.cy - y.ry || p.ty > y.cy + y.ry) {
+          p.tx = null; p.ty = null; p.speed = 0;
+        }
+      }
+      return p;
     }
 
     screenToWorld(sx, sy) {
@@ -16328,13 +16614,27 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       this.dayT = this.kind === 'cat' ? 0.72 : 0.3;
       this.pets = [];
       this.items = [];
+      const yard = this.yard();
       const start = [
-        { key: this.kind === 'dog' ? 'doghouse' : 'cushion', x: this.w * 0.34, y: this.h * 0.46 },
-        { key: this.kind === 'dog' ? 'bowl' : 'box', x: this.w * 0.52, y: this.h * 0.55 }
+        { key: this.kind === 'dog' ? 'doghouse' : 'cushion', x: this.cx - yard.rx * 0.64, y: this.cy + yard.ry * 0.3 },
+        { key: this.kind === 'dog' ? 'bowl' : 'box', x: this.cx + yard.rx * 0.58, y: this.cy + yard.ry * 0.52 }
       ];
       for (const it of start) this.items.push({ key: it.key, x: it.x, y: it.y, at: 0 });
-      const n = this.kind === 'dog' ? 3 : 3;
-      for (let i = 0; i < n; i++) this.pets.push(this.makePet({ breed: this.def.breeds[i % this.def.breeds.length].key }));
+      // the first pack: three of them, different breeds, born right in front of
+      // the camera in the middle of the yard — the world is never empty when the
+      // player walks in
+      const breeds = this.def.breeds.slice();
+      for (let i = 0; i < 3; i++) {
+        const pick = breeds.length ? breeds.splice(Math.floor(Math.random() * breeds.length), 1)[0] : null;
+        const a = (i / 3) * TAU + 0.4;
+        const spot = { x: this.cx + Math.cos(a) * 52 + U.rand(-26, 26), y: this.cy + Math.sin(a) * 44 + U.rand(-22, 22) };
+        this.pets.push(this.makePet({
+          breed: pick ? pick.key : null,
+          x: Math.max(this.cx - 80, Math.min(this.cx + 80, spot.x)),
+          y: Math.max(this.cy - 70, Math.min(this.cy + 70, spot.y))
+        }));
+      }
+      this.center();
       this.log = ['🌤️ ' + this.def.name + '에 도착했습니다. ' + this.pets.length + '마리가 꼬리를 흔들며 다가옵니다.'];
       this.save(true);
     }
@@ -16366,15 +16666,16 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         }
         if (!name) name = U.pick(def.names) + (id);
       }
-      return {
+      return this.clampYard({
         id: id, kind: this.kind, name: name, gender: gender,
         breedKey: genes.breed, breedName: o.breedName || this.breedNameOf(genes),
         genes: genes,
         age: o.age || (o.baby ? 'young' : 'adult'),
         ageDays: o.ageDays || 0,
-        x: o.x !== undefined ? o.x : this.w * (0.4 + Math.random() * 0.25),
-        y: o.y !== undefined ? o.y : this.h * (0.42 + Math.random() * 0.2),
-        dir: 1, phase: Math.random() * TAU,
+        // born in the middle of the park, where the camera already looks
+        x: o.x !== undefined ? o.x : this.cx + U.rand(-80, 80),
+        y: o.y !== undefined ? o.y : this.cy + U.rand(-70, 70),
+        dir: 1, dirVis: 1, phase: Math.random() * TAU,
         pose: 'stand', poseT: 1.5, poseDur: 2.5,
         tx: null, ty: null, speed: 0,
         bond: o.bond !== undefined ? o.bond : 0,
@@ -16386,7 +16687,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         petT: 0, playT: 0, pounceT: 0,
         parentId: o.parentId || 0,
         born: this.t
-      };
+      });
     }
 
     breedNameOf(genes) {
@@ -16477,6 +16778,9 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       p.bond = Math.min(100, p.bond + 1.6);
       p.happy = Math.min(100, p.happy + 5);
       p.pose = 'pet'; p.poseT = 0; p.poseDur = 2.6; p.petT = 2.6;
+      // every third belly rub puts something back in the pouch
+      p.pets = (p.pets || 0) + 1;
+      if (p.pets % 3 === 0) this.grantTreat(1);
       p.emoji = this.kind === 'dog' ? '💗🐶' : '💗🐱'; p.emojiT = 2.4;
       this.spark(p.x, p.y - 26, this.kind === 'dog' ? '#ffd0a0' : '#ffc0d8', 10);
       this.G.audio && this.G.audio.play('chime');
@@ -16484,13 +16788,100 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       this.checkUnlocks(p);
     }
 
+    initTreats() {
+      if (!this.treatStock) {
+        this.treatStock = {};
+        (this.def.treats || []).forEach(t => { if (this.treatStock[t.key] === undefined) this.treatStock[t.key] = 3; });
+      }
+      (this.def.treats || []).forEach(t => { if (this.treatStock[t.key] === undefined) this.treatStock[t.key] = 0; });
+      return this.treatStock;
+    }
+
+    /* care buys treats: petting, a won tug, a pounced feather and every new
+       level of bond put one or two back in the pouch */
+    grantTreat(n) {
+      this.initTreats();
+      const list = (this.def.treats || []).map(t => t.key);
+      if (!list.length) return null;
+      const key = list[Math.floor(Math.random() * list.length)];
+      this.treatStock[key] = Math.min(5, (this.treatStock[key] || 0) + (n || 1));
+      this.save(true);
+      return key;
+    }
+
+    /* --------------------------------------------------------- the hand itself
+       A stroke is a finger rubbed across the animal: bond and mood rise as it
+       moves, the body squashes under the hand and leans after it, and hearts
+       come off the fur. */
+    petAt(x, y) {
+      let best = null, bd = 90;
+      for (const p of this.pets) {
+        const d = Math.hypot(p.x - x, p.y - y);
+        if (d < bd) { bd = d; best = p; }
+      }
+      return best;
+    }
+
+    stroke(p, dx, dy, speed) {
+      if (!p) return false;
+      const now = (this.G && this.G.simT) || 0;
+      p.strokeT = (p.strokeT || 0) + 1;
+      p.pose = 'pet'; p.poseT = 0; p.poseDur = 1.2; p.petT = 1.2;
+      // the hand gives the body a push: the springs take it from here and the
+      // animal wobbles after the finger, ears and tail a beat behind
+      p.squashXV = U.clamp((p.squashXV || 0) + dx * 0.3, -6, 6);
+      p.squashYV = U.clamp((p.squashYV || 0) + Math.abs(dy) * 0.26 - Math.abs(dx) * 0.04, -6, 6);
+      p.leanV = U.clamp((p.leanV || 0) + dx * 1.1, -8, 8);
+      p.wiggleV = U.clamp((p.wiggleV || 0) + speed * 2.2, 0, 12);
+      p.bond = Math.min(100, (p.bond || 0) + 0.22);
+      p.happy = Math.min(100, (p.happy || 0) + 0.3);
+      p.petT = 1.2;
+      if (now - (p.lastHeart || -9) > 0.22) {
+        p.lastHeart = now;
+        this.float(p.x + U.rand(-14, 14), p.y - 34, U.pick(['💕', '💗', '✨']), '#ffb0c8');
+        this.G.audio && this.G.audio.play(this.kind === 'dog' ? 'pet' : 'soft');
+      }
+      if ((p.strokeT || 0) % 6 === 0) this.grantTreat(1);
+      this.checkUnlocks(p);
+      return true;
+    }
+
+    endStroke(p) {
+      if (!p) return;
+      p.petT = Math.max(p.petT || 0, 1.4);
+      this.save(true);
+    }
+
     treat(p, key) {
       const t = this.def.treats.find(x => x.key === key);
       if (!t || !p) return false;
       if (this.bondAvg() < t.unlock) { this.G.toast('🔒 ' + t.name + '은(는) 유대감 ' + t.unlock + '부터 열립니다.', 'warn'); return false; }
+      // a full belly and a just-fed mouth: no endless clicking
+      p.treatCool = Math.max(0, (p.treatCool || 0));
+      if (p.treatCool > 0) {
+        this.G.toast('지금은 배가 불러서 조금 쉬었다가 줄 수 있어요! (' + Math.ceil(p.treatCool) + '초)', 'info', 2600);
+        this.float(p.x, p.y - 40, '⏳ ' + Math.ceil(p.treatCool) + '초', '#ffd9a0');
+        return false;
+      }
+      if ((p.full || 0) >= 90 || (p.hunger || 0) >= 92) {
+        this.G.toast('지금은 배가 불러서 조금 쉬었다가 줄 수 있어요!', 'info', 2600);
+        this.float(p.x, p.y - 40, '🍽 배부름', '#ffd9a0');
+        return false;
+      }
+      // a pouch, not a bottomless bag: every treat is counted and used up
+      this.initTreats();
+      const have = this.treatStock[key] || 0;
+      if (have <= 0) {
+        this.G.toast('🎒 ' + t.name + '이(가) 다 떨어졌습니다 — 쓰다듬거나 놀아 주면 다시 채워집니다.', 'warn', 3000);
+        this.float(p.x, p.y - 40, '0개', '#ffb0a0');
+        return false;
+      }
+      this.treatStock[key] = have - 1;
       p.happy = Math.min(100, p.happy + t.happy);
       p.bond = Math.min(100, p.bond + t.bond);
       p.hunger = Math.max(0, p.hunger - 20);
+      p.full = Math.min(100, (p.full || 0) + 34);
+      p.treatCool = 32 + Math.random() * 10;
       p.pose = 'eat'; p.poseT = 0; p.poseDur = 2.4;
       p.emoji = t.icon; p.emojiT = 2.2;
       this.float(p.x, p.y - 38, t.icon + ' 냠', '#ffe0a8');
@@ -16535,6 +16926,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         p.bond = Math.min(100, p.bond + 3);
         p.happy = Math.min(100, p.happy + 8);
         p.pose = 'jump'; p.poseT = 0; p.poseDur = 1.6;
+        this.grantTreat(1);
         p.emoji = '🎾💨'; p.emojiT = 2.4;
         this.spark(p.x, p.y - 26, '#ffe0a0', 16);
         this.float(p.x, p.y - 44, '터그 승리!', '#ffe0a0');
@@ -16569,6 +16961,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           const step = Math.min(d - 26, 2.2);
           p.x += (x - p.x) / d * step;
           p.y += (y - p.y) / d * step;
+          this.clampYard(p);
         }
       }
       return w;
@@ -16581,6 +16974,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       if (p && w.stillT >= 0.75 && !w.pounced) {
         w.pounced = true;
         p.pose = 'pounce'; p.poseT = 0; p.poseDur = 1.5; p.pounceT = 1.5;
+        this.grantTreat(1);
         p.bond = Math.min(100, p.bond + 2.4);
         p.happy = Math.min(100, p.happy + 7);
         p.emoji = '💥🐾'; p.emojiT = 2;
@@ -16672,7 +17066,9 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       this.saveT += dt;
       if (this.saveT > 10) { this.saveT = 0; this.save(); }
       this.updateHud();
-      if (this.sheet) this.renderSheet();
+      // the card is alive while it is open: the portrait keeps wobbling under
+      // the finger instead of freezing into a still picture
+      if (this.sheetMode === 'pet' && this.sel) this.drawPortrait(this.sel);
     }
 
     nightAmt() {
@@ -16692,11 +17088,35 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
     updatePet(p, dt, night) {
       p.hunger = Math.min(100, p.hunger + dt * 0.28);
       p.happy = Math.max(0, p.happy - dt * 0.035);
+      if (p.treatCool > 0) p.treatCool = Math.max(0, p.treatCool - dt);
+      if (p.full > 0) p.full = Math.max(0, p.full - dt * 0.35);
       if (p.pose === 'sleep') p.energy = Math.min(100, p.energy + dt * 3);
       else p.energy = Math.max(0, p.energy - dt * (p.speed > 4 ? 0.5 : 0.12));
       p.poseT += dt;
       if (p.emojiT > 0) p.emojiT -= dt;
       if (p.playT > 0) p.playT -= dt;
+      if (p.petT > 0) p.petT = Math.max(0, p.petT - dt);
+
+      // ---- a soft body, not a sprite: every push the hand gave is a spring
+      // that swings back, so the animal wobbles instead of snapping.
+      const springTo = (key, vkey, k, damp) => {
+        const v0 = p[key] || 0, vel = p[vkey] || 0;
+        const nv = vel + (-k * v0 - damp * vel) * dt;
+        p[vkey] = nv;
+        p[key] = v0 + nv * dt;
+      };
+      springTo('squashX', 'squashXV', 210, 15);
+      springTo('squashY', 'squashYV', 210, 15);
+      springTo('lean', 'leanV', 165, 14);
+      springTo('wiggle', 'wiggleV', 240, 11);
+      p.squashX = U.clamp(p.squashX || 0, -0.4, 0.4);
+      p.squashY = U.clamp(p.squashY || 0, -0.34, 0.34);
+      p.lean = U.clamp(p.lean || 0, -1.2, 1.2);
+      p.wiggle = U.clamp(p.wiggle || 0, 0, 1.6);
+      // turning round is a lean, not a jump cut
+      const wantDir = p.dir >= 0 ? 1 : -1;
+      p.dirVis = p.dirVis === undefined ? wantDir : p.dirVis + (wantDir - p.dirVis) * Math.min(1, dt * 9);
+      if (Math.abs(p.dirVis - wantDir) < 0.02) p.dirVis = wantDir;
 
       if (this.tug && this.tug.petId === p.id && !this.tug.done) {
         p.pose = 'play';
@@ -16708,6 +17128,12 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         p.pose = p.pounceT > 0 ? 'pounce' : 'pounce';
         if (p.pounceT > 0) p.pounceT -= dt;
         p.poseT = 0;
+        return;
+      }
+
+      // a hand on the fur stops the walk: the animal stands and leans into it
+      if (p.petT > 0 && !this.tug && !this.wand) {
+        p.pose = 'pet'; p.poseT = 0; p.speed = 0; p.phase += dt * 3;
         return;
       }
 
@@ -16727,6 +17153,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         }
         p.x = U.clamp(p.x, 60, this.w - 60);
         p.y = U.clamp(p.y, this.h * 0.26, this.h - 60);
+        this.clampYard(p);
         return;
       }
       p.speed = 0;
@@ -16760,16 +17187,21 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         if (this.kind === 'dog') return ['doghouse', 'bowl', 'playground', 'tunnel', 'hoop'].indexOf(it.key) >= 0;
         return ['cushion', 'box', 'tower', 'scratcher', 'window'].indexOf(it.key) >= 0;
       });
+      const y = this.yard();
+      const inYard = (x, yy) => ({
+        x: U.clamp(x, y.cx - y.rx, y.cx + y.rx),
+        y: U.clamp(yy, y.cy - y.ry, y.cy + y.ry)
+      });
       if (own.length && Math.random() < 0.7) {
         const it = U.pick(own);
-        return { x: it.x + U.rand(-18, 18), y: it.y + U.rand(6, 22) };
+        return inYard(it.x + U.rand(-18, 18), it.y + U.rand(6, 22));
       }
       const friend = this.pets.filter(q => q !== p);
       if (friend.length && Math.random() < 0.5) {
         const f = U.pick(friend);
-        return { x: f.x + U.rand(-20, 20), y: f.y + U.rand(4, 18) };
+        return inYard(f.x + U.rand(-20, 20), f.y + U.rand(4, 18));
       }
-      return { x: U.clamp(p.x + U.rand(-260, 260), 70, this.w - 70), y: U.clamp(p.y + U.rand(-150, 150), this.h * 0.28, this.h - 60) };
+      return inYard(p.x + U.rand(-220, 220), p.y + U.rand(-140, 140));
     }
 
     onNewDay() {
@@ -16811,6 +17243,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
 
     select(p) {
       this.sel = p || null;
+      this.sheetMode = p ? 'pet' : null;
       if (p) { p.bond = Math.min(100, p.bond + 0.2); }
       this.renderSheet();
     }
@@ -16869,6 +17302,8 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       });
       this.unlockedKeys = d.unlocked || [];
       this.__friendJoined = !!d.friend;
+      // an older save may hold a pet that was standing off the side of a phone
+      for (const pet of this.pets) this.clampYard(pet);
       this.pushLog('💾 ' + this.def.name + '의 ' + this.pets.length + '마리가 기억되어 있습니다.');
       return true;
     }
@@ -16929,33 +17364,82 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       switch (act) {
         case 'treat': this.treat(p, key || this.def.treats[0].key); break;
         case 'pet': this.pet(p); break;
+        case 'stroke': this.pet(p); break;
         case 'dress': this.dress(p, key || this.def.clothes[0].key); break;
-        case 'place': this.pendingPlace = key || this.def.items[0].key; this.G.toast('📍 놓을 자리를 화면에서 눌러 주세요 — ' + (this.itemDef(this.pendingPlace) || {}).name, 'info'); break;
+        case 'place': {
+          this.pendingPlace = key || this.def.items[0].key;
+          this.sheetMode = null;
+          const sh = document.getElementById('petSheet');
+          if (sh) { sh.classList.add('hide'); }
+          this.G.toast('📍 놓을 자리를 화면에서 눌러 주세요 — ' + (this.itemDef(this.pendingPlace) || {}).name, 'info');
+          break;
+        }
+        case 'yard': this.openYard(); break;
+        case 'satchel': this.openSatchel(); break;
         case 'tug': if (this.kind === 'dog') this.startTug(p); break;
         case 'wand': if (this.kind === 'cat') this.startWand(p, key || 'feather'); break;
         case 'laser': if (this.kind === 'cat') this.startWand(p, 'laser'); break;
-        case 'breeds': this.openBreeds(); break;
+        case 'breeds': this.openCodex(); break;
         case 'codex': this.openCodex(); break;
         case 'panel': this.openList(); break;
         default: break;
       }
       this.renderPetActions();
-      this.renderSheet();
+      if (this.sheetMode === 'pet') this.renderSheet();
     }
 
-    /* the bottom row: care, play, place, dress, family book */
+    /* the bottom row is a management strip, not a toy box: a finger on an
+       animal is what plays with it. This row only sets the yard and opens the
+       satchel / codex. */
     renderPetActions() {
       const el = document.getElementById('petActions');
       if (!el) return;
       const rows = [
-        { act: 'treat', icon: '🦴', label: '간식', key: this.def.treats[Math.min(this.def.treats.length - 1, this.unlockCount('treats'))].key },
-        { act: this.kind === 'dog' ? 'tug' : 'wand', icon: this.kind === 'dog' ? '🪢' : '🪶', label: this.def.playName },
-        { act: 'place', icon: '🏗️', label: '용품 놓기', key: this.def.items[Math.min(this.def.items.length - 1, this.unlockCount('items'))].key },
-        { act: 'dress', icon: '🎀', label: '꾸미기', key: this.def.clothes[Math.min(this.def.clothes.length - 1, this.unlockCount('clothes'))].key },
-        { act: 'panel', icon: '📖', label: '식구들' },
-        { act: 'codex', icon: '🧬', label: '유전 도감' }
+        { act: 'yard', icon: '🏡', label: '마당 배치' },
+        { act: 'satchel', icon: '🎒', label: '보유함·도감' }
       ];
       el.innerHTML = rows.map(r => `<button data-petact="${r.act}" data-key="${r.key || ''}"><span>${r.icon}</span>${r.label}</button>`).join('');
+    }
+
+    /* ---- the yard: pick a house, a tower or a cushion, then tap the ground ---- */
+    openYard() {
+      const el = document.getElementById('petSheet');
+      if (!el) return;
+      this.sheetMode = 'yard';
+      el.classList.remove('hide');
+      const b = this.bondAvg();
+      const items = this.def.items.map(it => {
+        const open = b >= it.unlock;
+        return `<button data-petsheet="place" data-key="${it.key}" ${open ? '' : 'disabled'}>${it.icon} ${it.name}${open ? '' : ' · 🔒 ' + it.unlock}</button>`;
+      }).join('');
+      const now = this.items.map(i => { const d = this.itemDef(i.key); return d ? d.icon + d.name : i.key; });
+      el.innerHTML = `<div class="psHead"><b>🏡 마당 배치</b><i>${this.def.name} · ${this.items.length}개</i><button data-petsheet="close">✕</button></div>
+        <div class="psTip">놓을 물건을 고른 다음, 마당의 원하는 자리를 눌러 주세요. 집·방석 곁으로 아이들이 스스로 찾아갑니다.</div>
+        <div class="psBtns">${items}</div>
+        <div class="psRow">지금 놓여 있는 것 — ${now.join(' · ') || '없음'}</div>
+        <div class="psRow">💗 유대감 ${Math.round(b)}가 오르면 새 용품이 열립니다.</div>`;
+    }
+
+    /* ---- the satchel: what the pack owns, and the pure-reading codex ---- */
+    openSatchel() {
+      const el = document.getElementById('petSheet');
+      if (!el) return;
+      this.sheetMode = 'satchel';
+      el.classList.remove('hide');
+      const b = this.bondAvg();
+      const stock = this.initTreats();
+      const treats = this.def.treats.map(t => `${t.icon} ${t.name} <b>×${stock[t.key] || 0}</b>${b >= t.unlock ? '' : ' 🔒' + t.unlock}`).join(' · ');
+      const count = (list) => {
+        const arr = this.def[list] || [];
+        return arr.filter(x => b >= x.unlock).length + '/' + arr.length;
+      };
+      el.innerHTML = `<div class="psHead"><b>🎒 보유함·도감</b><i>유대감 ${Math.round(b)}</i><button data-petsheet="close">✕</button></div>
+        <div class="psRow">🍖 간식 — ${treats}</div>
+        <div class="psRow">🧺 용품 ${count('items')} · 🪀 장난감 ${count('toys')} · 🎀 꾸미기 ${count('clothes')}</div>
+        <div class="psRow">🐾 품종 ${this.def.breeds.length} · 믹스 ${this.pets.filter(p => p.genes.breed === 'mix').length} · 식구 ${this.pets.length}마리</div>
+        <div class="psTip">간식과 장난감은 아이를 눌러 열리는 카드에서 하나씩 씁니다. 여기서는 가진 것만 볼 수 있어요.</div>
+        <div class="psBtns"><button data-petsheet="panel">📖 식구들</button><button data-petsheet="codex">🧬 유전 도감</button></div>
+        <div class="psUnlock">${this.nextUnlockLine()}</div>`;
     }
 
     unlockCount(list) {
@@ -16996,6 +17480,9 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
     renderSheet() {
       const el = document.getElementById('petSheet');
       if (!el) return;
+      // a list, the yard or the satchel may own the panel: the card must not
+      // overwrite it while the player is reading
+      if (this.sheetMode && this.sheetMode !== 'pet') return;
       const p = this.sel;
       if (!p) { el.classList.add('hide'); return; }
       el.classList.remove('hide');
@@ -17006,26 +17493,67 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       const cloth = this.def.clothes.filter(t => this.bondAvg() >= t.unlock);
       el.innerHTML = `<div class="psHead"><b>${this.def.icon} ${p.name}</b><i>${p.breedName} · ${p.gender === 'F' ? '암컷' : '수컷'} · ${p.age === 'young' ? this.def.young : '성체'}</i>
         <button data-petsheet="close">✕</button></div>
-        <canvas id="petPortrait" width="330" height="150" style="width:100%;height:150px;display:block;border-radius:10px;background:rgba(0,0,0,.18);margin-bottom:6px"></canvas>
+        <canvas id="petPortrait" width="330" height="118" style="width:100%;height:118px;display:block;border-radius:10px;background:rgba(0,0,0,.18);margin-bottom:6px;touch-action:none"></canvas>
+        <div class="psHint">🖐️ 사진 위를 문질러도, 마당의 아이를 직접 문질러도 쓰다듬이 됩니다.</div>
         <div class="psPose"><b>${pose.icon} ${pose.name}</b><br>${pose.line}</div>
         <div class="psRow">유대감 ${Math.round(p.bond)} · 행복 ${Math.round(p.happy)} · 배고픔 ${Math.round(p.hunger)} · 기운 ${Math.round(p.energy)}</div>
         <div class="psRow">유전 — 털 ${p.genes.fur} · 귀 ${p.genes.ears} · 꼬리 ${p.genes.tail} · 크기 ${p.genes.size.toFixed(2)}</div>
-        <div class="psTip">💡 ${tip}</div>
+        <div class="psSec">🖐️ 쓰다듬기</div>
         <div class="psBtns">
-          <button data-petsheet="pet">💗 쓰다듬기</button>
+          <button data-petsheet="pet">💗 쓰다듬어 주기 <b>+유대감</b></button>
+        </div>
+        <div class="psSec">🪀 장난감</div>
+        <div class="psBtns">
           ${this.kind === 'dog'
-            ? `<button data-petsheet="tug">🪢 터그 놀이</button>`
+            ? `<button data-petsheet="tug">🪢 터그 놀이 — 밧줄을 당겨 보세요</button>`
             : `<button data-petsheet="wand" data-key="feather">🪶 깃털 낚시대</button><button data-petsheet="laser">🔴 레이저</button>`}
         </div>
+        <div class="psSec">🍖 간식 주기</div>
         <div class="psBtns">
-          ${treat.map(t => `<button data-petsheet="treat" data-key="${t.key}" ${p.hunger < 6 ? 'disabled' : ''}>${t.icon} ${t.name}</button>`).join('')}
+          ${treat.map(t => { const n = (this.initTreats()[t.key] || 0); return `<button data-petsheet="treat" data-key="${t.key}" ${n <= 0 || p.treatCool > 0 ? 'disabled' : ''}>${t.icon} ${t.name} <b>×${n}</b></button>`; }).join('')}
         </div>
+        <div class="psSec">🎀 옷 입히기</div>
         <div class="psBtns">
-          ${cloth.map(c => `<button data-petsheet="dress" data-key="${c.key}" class="${p.clothes === c.key ? 'on' : ''}">${c.icon} ${c.name}</button>`).join('')}
+          ${cloth.length ? cloth.map(c => `<button data-petsheet="dress" data-key="${c.key}" class="${p.clothes === c.key ? 'on' : ''}">${c.icon} ${c.name}</button>`).join('') : '<span class="psRow">유대감이 오르면 옷이 열립니다.</span>'}
         </div>
+        <div class="psTip">💡 ${tip}</div>
         <div class="psUnlock">${this.nextUnlockLine()}</div>
         <div class="hmNav"><button data-petsheet="prev">◀ 이전</button><button data-petsheet="next">다음 ▶</button></div>`;
       this.drawPortrait(p);
+      this.bindPortrait(p);
+    }
+
+    /* the picture in the card is a hand's width of fur too: rubbing it strokes */
+    bindPortrait(p) {
+      const cv = document.getElementById('petPortrait');
+      if (!cv || !p) return;
+      const at = (e) => {
+        const r = cv.getBoundingClientRect();
+        const w = r.width || 1, h = r.height || 1;
+        return { x: (e.clientX - r.left) * (cv.width / w), y: (e.clientY - r.top) * (cv.height / h) };
+      };
+      const onPet = (q) => Math.pow((q.x - cv.width / 2) / 96, 2) + Math.pow((q.y - (cv.height - 46)) / 68, 2) < 1.4;
+      let down = null;
+      cv.addEventListener('pointerdown', (e) => {
+        const q = at(e);
+        if (!onPet(q)) return;
+        e.preventDefault();
+        try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+        down = { x: q.x, y: q.y };
+        if (this.stroke) this.stroke(p, 0, 0, 0);
+      });
+      cv.addEventListener('pointermove', (e) => {
+        if (!down) return;
+        const q = at(e);
+        const dx = (q.x - down.x) / 1.7, dy = (q.y - down.y) / 1.7;
+        const sp = Math.hypot(dx, dy);
+        if (sp > 0.25) this.stroke(p, dx, dy, sp);
+        down.x = q.x; down.y = q.y;
+      });
+      const up = () => { if (down) { this.endStroke(p); down = null; } };
+      cv.addEventListener('pointerup', up);
+      cv.addEventListener('pointercancel', up);
+      cv.addEventListener('pointerleave', up);
     }
 
     nextUnlockLine() {
@@ -17052,13 +17580,15 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, cv.width, cv.height);
       const keepX = p.x, keepY = p.y;
-      EC.PetScene.drawOne(ctx, p, cv.width / 2, cv.height - 34, 2.05, this.t, this.kind);
+      const sc = Math.min(2.05, Math.max(1.35, (cv.height - 18) / 46));
+      EC.PetScene.drawOne(ctx, p, cv.width / 2, cv.height - 12, sc, this.t, this.kind);
       p.x = keepX; p.y = keepY;
     }
 
     openList() {
       const el = document.getElementById('petSheet');
       if (!el) return;
+      this.sheetMode = 'list';
       el.classList.remove('hide');
       el.innerHTML = `<div class="psHead"><b>${this.def.icon} 우리 식구들</b><i>${this.pets.length}마리</i><button data-petsheet="close">✕</button></div>` +
         this.pets.map((p, i) => `<div class="psBtns"><button data-petlist="${p.id}" style="text-align:left">${p.name} · ${p.breedName} · ${p.age === 'young' ? this.def.young : '성체'} · 💗 ${Math.round(p.bond)}<br><i style="font-style:normal;color:#b9a98d;font-size:11.5px">${(POSES[p.pose] || POSES.stand).icon} ${(POSES[p.pose] || POSES.stand).name}</i></button></div>`).join('') +
@@ -17076,6 +17606,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
     openCodex() {
       const el = document.getElementById('petSheet');
       if (!el) return;
+      this.sheetMode = 'codex';
       el.classList.remove('hide');
       const rows = this.def.breeds.map(b => {
         const own = this.pets.find(p => p.genes.breed === b.key);
@@ -17497,9 +18028,24 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       if (pose === 'eat') { bodyY = -12; headY = -12; headX = 14; }
       if (pose === 'play') { bodyY = -16; bodySX = 1.06; headY = -26; headX = 12; }
       const bob = pose === 'walk' ? Math.abs(walk) * 2 : (pose === 'sleep' ? Math.sin(t * 1.2) * 0.8 : Math.sin(t * 1.6 + p.id) * 0.6);
+      // the soft body: the springs the hand set off, the step, and a tilt after
+      // the finger. Nothing here snaps — it overshoots and settles.
+      const sqx = U.clamp(p.squashX || 0, -0.4, 0.4);
+      const sqy = U.clamp(p.squashY || 0, -0.34, 0.34);
+      const lean = U.clamp(p.lean || 0, -1.2, 1.2);
+      const wig = U.clamp(p.wiggle || 0, 0, 1.6);
+      const walkSq = walk * 0.045;
+      const bSX = U.clamp(bodySX * (1 + sqx - walkSq * 0.55), 0.55, 1.6);
+      const bSY = U.clamp(bodySY * (1 + sqy + walkSq * 0.55), 0.5, 1.5);
+      // ears and tail trail the body by a beat
+      const earJ = wig * Math.sin(t * 15 + p.id * 1.7) * 3.2;
+      const flipV = p.dirVis === undefined ? dir : p.dirVis;
+      const flip = Math.abs(flipV) < 0.22 ? (flipV < 0 ? -0.22 : 0.22) : flipV;
       ctx.save();
       ctx.translate(x, y);
-      ctx.scale(dir * S, S);
+      ctx.scale(flip * S, S);
+      ctx.rotate(lean * 0.09 + Math.sin(t * 9 + p.id) * wig * 0.03);
+      void tilt;
       // shadow stays on the ground even when the body lifts
       ctx.fillStyle = 'rgba(0,0,0,' + (pose === 'jump' ? 0.18 : 0.26) + ')';
       ctx.beginPath(); ctx.ellipse(0, 1, 22, 7, 0, 0, TAU); ctx.fill();
@@ -17508,7 +18054,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       // tail
       ctx.save();
       ctx.translate(-18, bodyY + 6);
-      const tailWag = Math.sin(t * (p.happy > 60 ? 9 : 4) + p.id) * (kind === 'dog' ? 0.5 : 0.22);
+      const tailWag = Math.sin(t * (p.happy > 60 ? 9 : 4) + p.id) * (kind === 'dog' ? 0.5 : 0.22) + lean * 0.5 + wig * Math.sin(t * 12 + p.id) * 0.4;
       ctx.rotate(tailWag);
       if (g.tail === 'curl') {
         ctx.strokeStyle = fur; ctx.lineWidth = 6; ctx.lineCap = 'round';
@@ -17533,9 +18079,9 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       ctx.beginPath(); ctx.moveTo(10, bodyY + 8); ctx.lineTo(10 + legSwing, legY); ctx.stroke();
       // body
       ctx.fillStyle = fur;
-      ctx.beginPath(); ctx.ellipse(0, bodyY, 20 * bodySX, 12 * bodySY, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, bodyY, 20 * bSX, 12 * bSY, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = belly;
-      ctx.beginPath(); ctx.ellipse(2, bodyY + 4, 15 * bodySX, 7 * bodySY, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(2, bodyY + 4, 15 * bSX, 7 * bSY, 0, 0, TAU); ctx.fill();
       if (g.coat === 'thick' || g.coat === 'long') {
         ctx.strokeStyle = U.shade ? U.shade(fur, 0.12) : 'rgba(255,255,255,.15)';
         ctx.lineWidth = 1.2;
@@ -17550,21 +18096,21 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       ctx.fillStyle = belly;
       ctx.beginPath(); ctx.ellipse(12 + legSwing, legY - 1, 3.4, 2, 0, 0, TAU); ctx.fill();
       ctx.beginPath(); ctx.ellipse(-12 - legSwing, legY - 1, 3.4, 2, 0, 0, TAU); ctx.fill();
-      // head
-      const hx = headX, hy = headY;
+      // head: it follows the hand a little, and the ears swing behind it
+      const hx = headX + lean * 3.2, hy = headY + Math.abs(sqx) * 2;
       ctx.fillStyle = fur;
       ctx.beginPath(); ctx.arc(hx, hy, 11, 0, TAU); ctx.fill();
       // ears
       ctx.fillStyle = fur;
       if (g.ears === 'point') {
-        ctx.beginPath(); ctx.moveTo(hx - 8, hy - 7); ctx.lineTo(hx - 11, hy - 20); ctx.lineTo(hx - 1, hy - 10); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(hx + 8, hy - 7); ctx.lineTo(hx + 11, hy - 20); ctx.lineTo(hx + 1, hy - 10); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(hx - 8, hy - 7); ctx.lineTo(hx - 11 + earJ * 0.7, hy - 20 + Math.abs(earJ) * 0.3); ctx.lineTo(hx - 1, hy - 10); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(hx + 8, hy - 7); ctx.lineTo(hx + 11 + earJ * 0.7, hy - 20 + Math.abs(earJ) * 0.3); ctx.lineTo(hx + 1, hy - 10); ctx.closePath(); ctx.fill();
       } else if (g.ears === 'drop') {
-        ctx.beginPath(); ctx.ellipse(hx - 10, hy + 1, 4.5, 8, 0.3, 0, TAU); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(hx + 10, hy + 1, 4.5, 8, -0.3, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(hx - 10 - earJ * 0.3, hy + 1 + earJ * 0.5, 4.5, 8, 0.3 + earJ * 0.05, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(hx + 10 + earJ * 0.3, hy + 1 + earJ * 0.5, 4.5, 8, -0.3 + earJ * 0.05, 0, TAU); ctx.fill();
       } else {
-        ctx.beginPath(); ctx.arc(hx - 8, hy - 8, 5.6, 0, TAU); ctx.fill();
-        ctx.beginPath(); ctx.arc(hx + 8, hy - 8, 5.6, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(hx - 8 + earJ * 0.4, hy - 8 + earJ * 0.4, 5.6, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(hx + 8 + earJ * 0.4, hy - 8 + earJ * 0.4, 5.6, 0, TAU); ctx.fill();
       }
       // muzzle / cheeks / blaze
       ctx.fillStyle = mark;
@@ -17611,7 +18157,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
             ctx.beginPath(); ctx.arc(hx + 5, hy - 12, 1.7, 0, TAU); ctx.fill();
           } else if (c.key === 'sweater') {
             ctx.fillStyle = c.color;
-            ctx.beginPath(); ctx.ellipse(0, bodyY + 1, 19 * bodySX, 10 * bodySY, 0, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(0, bodyY + 1, 19 * bSX, 10 * bSY, 0, 0, TAU); ctx.fill();
             ctx.fillStyle = U.shade ? U.shade(c.color, 0.2) : c.color;
             ctx.fillRect(-6, bodyY - 7, 12, 3);
           } else if (c.key === 'collar') {
@@ -17824,9 +18370,17 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
 
       // ---- depth-sorted actors
       const items = [];
+      const fields = [];
       const inView = (x, y, m) => x > vx0 - (m || 70) && x < vx1 + (m || 70) && y > vy0 - (m || 70) && y < vy1 + (m || 70) + 90;
       for (const n of G.world.nodes) if (inView(n.x, n.y, 50)) items.push(n);
-      for (const d of G.colony.decor) if (!d.destroyed && inView(d.x, d.y, 110)) items.push(d);
+      for (const d of G.colony.decor) {
+        if (d.destroyed || !inView(d.x, d.y, 110)) continue;
+        // a field is ground, not an actor: its opaque soil used to be drawn over
+        // the farmer standing in it, leaving only a head and a bubble
+        if (d.type === 'field') { fields.push(d); continue; }
+        items.push(d);
+      }
+      for (const f of fields) this.drawDecor(ctx, G, f);
       for (const a of G.world.animals) if (inView(a.x, a.y, 60)) items.push(a);
       for (const ar of (G.world.arrows || [])) if (inView(ar.x, ar.y, 30)) items.push(ar);
       for (const e of G.world.enemies) if (e.hp > 0 && inView(e.x, e.y, 40)) items.push(e);
@@ -20061,7 +20615,9 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       // a sleeper does not bob, breathe the walk cycle or swing a leg: the body
       // stays exactly where it lay down
       const phaseNow = sleeping ? (v.__sleepPhase === undefined ? v.phase : v.__sleepPhase) : v.phase;
-      const bob = sleeping ? 0 : (v.moving ? Math.abs(Math.sin(phaseNow)) * 2.4
+      // a load in the arms is held steady: only a hint of the walk reaches it
+      const bobAmp = (v.carry && v.carry.amt > 0) ? 0.38 : 1;
+      const bob = sleeping ? 0 : bobAmp * (v.moving ? Math.abs(Math.sin(phaseNow)) * 2.4
         : dancing ? Math.abs(Math.sin(phaseNow)) * 4.2
           : (v.task && ['gather', 'hunt', 'build', 'buildHome', 'craft', 'cook'].indexOf(v.task.type) >= 0
             ? Math.abs(Math.sin(phaseNow)) * 1.5 : Math.sin(phaseNow * 0.5) * 0.7));
@@ -21966,16 +22522,84 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
 
     /* ---------------------------------------------------------- the guestbook
        One short line. No likes, no counters — just a note on someone's door. */
+    /* who wrote it: the same device may change or take back only its own line */
+    devId() {
+      try { return (EC.Profiles && EC.Profiles.deviceId && EC.Profiles.deviceId()) || 'local'; }
+      catch (e) { return 'local'; }
+    },
+
+    markMine(rows) {
+      const me = this.devId();
+      for (const r of rows) r.mine = !!(r.deviceId && r.deviceId === me);
+      return rows;
+    },
+
+    /* a line of my own: change it or take it down, here and on the server */
+    async editEntry(scope, row, text) {
+      const clean = String(text || '').trim().slice(0, 140);
+      if (!row || !clean) return { ok: false };
+      const me = this.devId();
+      if (row.deviceId && row.deviceId !== me) return { ok: false, reason: 'not_mine' };
+      const oldAt = row.at, oldKey = row.key;
+      const same = (r) => !!r && r.deviceId === me && ((oldKey && r.key === oldKey) || (!oldKey && r.at === oldAt));
+      const next = Object.assign({}, row, { text: clean, at: Date.now(), deviceId: me });
+      if (scope === 'book') {
+        const book = read(KEY_BOOK, {});
+        for (const v in book) book[v] = (book[v] || []).map(r => (same(r) ? Object.assign({}, next) : r));
+        write(KEY_BOOK, book);
+      } else {
+        const all = read(KEY_BOARD, {});
+        const k = scope === 'bug' ? 'bug' : 'board';
+        all[k] = (all[k] || []).map(r => (same(r) ? Object.assign({}, next) : r));
+        write(KEY_BOARD, all);
+      }
+      // the row the screen already holds changes with the cache
+      Object.assign(row, next);
+      if (this.online() && row.key) {
+        try {
+          const url = scope === 'book' ? GUESTS + '/' + row.villageId + '/' + row.key + '.json' : BOARDS + '/' + (scope === 'bug' ? 'bug' : 'board') + '/' + row.key + '.json';
+          await this.timeoutFetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(next) }, 5000);
+        } catch (e) { /* the local copy is already right */ }
+      }
+      return { ok: true, row: next };
+    },
+
+    async removeEntry(scope, row) {
+      if (!row) return { ok: false };
+      const me = this.devId();
+      if (row.deviceId && row.deviceId !== me) return { ok: false, reason: 'not_mine' };
+      const oldAt = row.at, oldKey = row.key;
+      const same = (r) => !!r && r.deviceId === me && ((oldKey && r.key === oldKey) || (!oldKey && r.at === oldAt));
+      if (scope === 'book') {
+        const book = read(KEY_BOOK, {});
+        for (const v in book) book[v] = (book[v] || []).filter(r => !same(r));
+        write(KEY_BOOK, book);
+      } else {
+        const all = read(KEY_BOARD, {});
+        const k = scope === 'bug' ? 'bug' : 'board';
+        all[k] = (all[k] || []).filter(r => !same(r));
+        write(KEY_BOARD, all);
+      }
+      if (this.online() && row.key) {
+        try {
+          const url = scope === 'book' ? GUESTS + '/' + row.villageId + '/' + row.key + '.json' : BOARDS + '/' + (scope === 'bug' ? 'bug' : 'board') + '/' + row.key + '.json';
+          await this.timeoutFetch(url, { method: 'DELETE' }, 5000);
+        } catch (e) { /* ignore */ }
+      }
+      return { ok: true };
+    },
+
     async guestbook(villageId) {
       const book = read(KEY_BOOK, {});
       const local = book[villageId] || [];
-      if (!this.online()) return { list: local, offline: true };
+      if (!this.online()) return { list: this.markMine(local.slice()), offline: true };
       try {
         const r = await this.timeoutFetch(GUESTS + '/' + villageId + '.json', {}, 4500);
         if (!r || !r.ok) throw new Error('bad');
         const data = await r.json();
-        const rows = Object.keys(data || {}).map(k => data[k]).filter(x => x && x.text)
-          .sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 30);
+        const rows = this.markMine(Object.keys(data || {}).map(k => Object.assign({ key: k, villageId }, data[k]))
+          .filter(x => x && x.text)
+          .sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 30));
         book[villageId] = rows;
         write(KEY_BOOK, book);
         return { list: rows, offline: false };
@@ -21986,8 +22610,9 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       const clean = String(text || '').trim().slice(0, 60);
       if (!clean) return { ok: false, reason: 'empty' };
       const entry = Object.assign({
-        from: String(fromName || '어떤 부족').slice(0, 12), text: clean, at: Date.now()
+        from: String(fromName || '어떤 부족').slice(0, 12), text: clean, at: Date.now(), deviceId: this.devId()
       }, extra || {});
+      entry.deviceId = this.devId();
       const book = read(KEY_BOOK, {});
       book[villageId] = [entry].concat(book[villageId] || []).slice(0, 30);
       write(KEY_BOOK, book);
@@ -22017,13 +22642,14 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       const k = kind === 'bug' ? 'bug' : 'board';
       const all = read(KEY_BOARD, {});
       const local = all[k] || [];
-      if (!this.online()) return { list: local, offline: true };
+      if (!this.online()) return { list: this.markMine(local.slice()), offline: true };
       try {
         const r = await this.timeoutFetch(BOARDS + '/' + k + '.json', {}, 4200);
         if (!r || !r.ok) throw new Error('bad');
         const data = await r.json();
-        const rows = Object.keys(data || {}).map(x => data[x]).filter(x => x && x.text)
-          .sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 40);
+        const rows = this.markMine(Object.keys(data || {}).map(k => Object.assign({ key: k }, data[k]))
+          .filter(x => x && x.text)
+          .sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 40));
         if (rows.length) { all[k] = rows; write(KEY_BOARD, all); }
         return { list: rows, offline: false };
       } catch (e) { return { list: local, offline: true }; }
@@ -22033,7 +22659,8 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       const k = kind === 'bug' ? 'bug' : 'board';
       const clean = String(text || '').trim().slice(0, 140);
       if (!clean && !img) return { ok: false, reason: 'empty' };
-      const entry = Object.assign({ from: String(fromName || '어떤 부족').slice(0, 12), text: clean, at: Date.now(), day: 0 }, extra || {});
+      const entry = Object.assign({ from: String(fromName || '어떤 부족').slice(0, 12), text: clean, at: Date.now(), day: 0, deviceId: this.devId() }, extra || {});
+      entry.deviceId = this.devId();
       // a photo rides along as a small JPEG data URL, already resized by ui.js
       if (img && /^data:image\/jpeg;base64,/.test(img) && img.length < 260000) entry.img = img;
       const all = read(KEY_BOARD, {});
@@ -22771,12 +23398,23 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
 
     bind() {
       const G = this.G;
+      // a tab is taken on the press itself: iOS sometimes swallows the click
+      // that follows a prevented touch on the canvas, so pointerdown opens it and
+      // the click only covers the desktop and keyboard case (one press, one open)
       document.querySelectorAll('#actions button').forEach(b => {
-        b.addEventListener('click', () => {
+        let pressAt = 0;
+        const open = (e, fromPointer) => {
+          if (e) { e.stopPropagation(); }
+          const now = performance.now();
+          if (!fromPointer && now - pressAt < 500) return;
+          if (fromPointer) { pressAt = now; if (e && e.cancelable) e.preventDefault(); }
           const p = b.dataset.panel;
           if (this.panel === p) this.closePanel();
           else this.openPanel(p);
-        });
+        };
+        b.addEventListener('pointerdown', (e) => open(e, true), { passive: false });
+        b.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+        b.addEventListener('click', (e) => open(e, false));
       });
       document.querySelectorAll('#speedGroup .sp, #speedGroupAlien .sp').forEach(b => {
         b.addEventListener('click', () => G.setSpeed(parseInt(b.dataset.speed, 10)));
@@ -23017,9 +23655,18 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       if (ejBtn) ejBtn.addEventListener('click', () => { this.G.followHunt(); });
       $('eventCard').addEventListener('click', (e) => {
         const el = e.target.closest('[data-choice]');
-        if (!el) return;
+        if (!el) {
+          // a tap anywhere on the card closes it: no popup stays in the way
+          $('eventCard').classList.add('hide');
+          this.eventHidden = true;
+          return;
+        }
         G.resolveEvent(parseInt(el.dataset.choice, 10));
       });
+      const ufx = $('unlockFx');
+      if (ufx) ufx.addEventListener('pointerdown', () => this.stopUnlock());
+      const ucard = $('unlockCard');
+      if (ucard) ucard.addEventListener('pointerdown', () => this.stopUnlock());
       const end = $('endingContinue');
       if (end) end.addEventListener('click', () => { const o = $('ending'); if (o) o.classList.add('hide'); });
       this.bindCanvas();
@@ -23071,9 +23718,10 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         if (!p) return;
         // ---- dog and cat worlds: their own taps, their own toys
         if (G.mode === 'planet' && G.planet === 'pet' && G.pet) {
-          petDown = { x: p.x, y: p.y, t: performance.now(), moved: 0 };
-          const w = G.pet.screenToWorld(p.x, p.y);
-          if (G.pet.wand) G.pet.moveWand(w.x, w.y);
+          const w0 = G.pet.screenToWorld(p.x, p.y);
+          const on = G.pet.petAt ? G.pet.petAt(w0.x, w0.y) : null;
+          petDown = { x: p.x, y: p.y, t: performance.now(), moved: 0, pet: on || null, lastWx: w0.x, lastWy: w0.y };
+          if (G.pet.wand) G.pet.moveWand(w0.x, w0.y);
           return;
         }
         // a new touch stops a flick that was still gliding
@@ -23099,7 +23747,15 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           G.pet.ghostPos = w;
           if (G.pet.wand) { G.pet.moveWand(w.x, w.y); return; }
           if (G.pet.tug && petDown) { G.pet.tugPull(w.x - (petDown.lastWx === undefined ? w.x : petDown.lastWx)); petDown.lastWx = w.x; return; }
-          if (petDown) petDown.moved += Math.abs(p.x - petDown.x) + Math.abs(p.y - petDown.y), petDown.x = p.x, petDown.y = p.y;
+          if (petDown) {
+            const dxw = w.x - (petDown.lastWx === undefined ? w.x : petDown.lastWx);
+            const dyw = w.y - (petDown.lastWy === undefined ? w.y : petDown.lastWy);
+            petDown.moved += Math.abs(p.x - petDown.x) + Math.abs(p.y - petDown.y);
+            petDown.x = p.x; petDown.y = p.y;
+            petDown.lastWx = w.x; petDown.lastWy = w.y;
+            // a finger rubbed over the animal is a real pet, not a drag
+            if (petDown.pet && G.pet.stroke) { G.pet.stroke(petDown.pet, dxw, dyw, Math.hypot(dxw, dyw)); return; }
+          }
           return;
         }
         if (G.mode === 'hub') {
@@ -23148,6 +23804,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           petDown = null;
           if (G.pet.wand) { G.pet.stopWand(); return; }
           if (G.pet.tug) return;
+          if (d0 && d0.pet && G.pet.endStroke) G.pet.endStroke(d0.pet);
           if (allowTap && p && d0 && d0.moved < 16 && performance.now() - d0.t < 900) {
             const w = G.pet.screenToWorld(p.x, p.y);
             G.pet.tap(w.x, w.y);
@@ -23852,6 +24509,9 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       this.toastSeen = this.toastSeen || new Map();
       const seenAt = this.toastSeen.get(shown);
       if (seenAt !== undefined && now - seenAt < 20000) return;
+      // news is rationed: at most one line every five seconds, so a busy evening
+      // cannot bury the village under words. A real unlock still gets its line.
+      if (now - (this.lastToast || -1e9) < 5000) { this.pendingToast = null; return; }
       // two pieces of news a breath apart are one moment: merge into the newest
       if (!force && this.lastToast && now - this.lastToast < 2400) {
         this.pendingToast = { msg: shown, kind: kind, at: now };
@@ -23871,6 +24531,13 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       const el = document.createElement('div');
       el.className = 'toast ' + (kind || '');
       el.textContent = shown;
+      // a finger on the line puts it away at once: no waiting out the timer
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        el.classList.add('out');
+        setTimeout(() => el.remove(), 50);
+      }, { passive: false });
       wrap.appendChild(el);
       // brief by default: 1.8–2.4s (a story gets a little longer)
       const def = kind === 'story' ? 3000 : 2100;
@@ -24077,12 +24744,12 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
             <span class="dd">${b.built ? '완성' : Math.round(b.progress * 100) + '% 짓는 중'}</span></div>`;
         }
         html += `</div>`;
-        html += `<div class="sechead">모은 것 <i>둥지에 쌓입니다</i></div><div class="stockGrid">`;
-        for (const k in EC.ALIEN_GOODS) {
-          const g = EC.ALIEN_GOODS[k];
-          html += `<div class="stock"><span>${g.icon}</span>${g.name}<b>${Math.floor(A.res[k] || 0)}</b></div>`;
-        }
-        html += `</div><div class="sechead">최근 이야기</div><div class="discList">`;
+        html += `<div class="sechead">동족의 살림 <i>— 재산은 사람과 둥지 카드에서 봅니다</i></div>
+          <div class="moodRow"><span class="chip">👽 동족 ${A.folk.length}명</span>
+          <span class="chip">🛸 지은 둥지 ${A.builds.filter(b => b.built && (b.type === 'nest' || b.type === 'dome')).length}곳</span>
+          <span class="chip">🤝 주고받은 것 ${A.stats.barters || 0}회</span></div>
+          <div class="expHint" style="margin-top:6px">가진 것은 동족 한 명, 둥지 하나를 눌러 보세요 — 그 사람·그 집의 살림과 최근 이야기가 나옵니다.</div>`;
+        html += `<div class="sechead">최근 이야기</div><div class="discList">`;
         for (const l of A.log.slice(0, 8)) html += `<div class="disc"><span class="ic">🪐</span><span class="nm">${l.day}일</span><span class="ds">${l.text}</span></div>`;
         html += `</div>`;
         return html;
@@ -24183,14 +24850,22 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       }
       if (hit.kind === 'build') {
         const b = hit.ref, def = EC.ALIEN_BUILDS[b.type];
-        const crowd = (b.type === 'nest' || b.type === 'dome')
-          ? (A.folk || []).filter(f => Math.hypot(f.x - b.x, f.y - b.y) < 90).length : 0;
+        const kin = (b.type === 'nest' || b.type === 'dome')
+          ? (A.folk || []).filter(f => Math.hypot(f.x - b.x, f.y - b.y) < 120) : [];
+        const crowd = kin.length;
+        // this nest's own family wealth: what the folk living round it carry
+        const pot = {};
+        for (const f of kin) for (const k in (f.stash || {})) pot[k] = (pot[k] || 0) + (f.stash[k] || 0);
+        const goods = EC.ALIEN_GOODS;
+        const potTxt = Object.keys(goods).filter(k => (pot[k] || 0) > 0)
+          .map(k => `${goods[k].icon}${goods[k].name} ${Math.round(pot[k])}`).join(' · ') || '아직 쌓인 것이 없습니다';
         el.innerHTML = `<div class="inspHead"><div class="inspName">${def.icon} ${def.name}</div>
           <div class="inspMeta">${b.built ? '완성' : '짓는 중 ' + Math.round(b.progress * 100) + '%'}</div><button class="inspClose" data-iact="close">✕</button></div>
           <div class="thought">💭 ${def.desc}</div>
-          ${b.built ? `<div class="moodRow"><span class="chip">👽 곁에 있는 동족 <b>${crowd}명</b></span>
-            <span class="chip">🍄 둥지에 쌓인 포자 <b>${Math.round(A.res.spore || 0)}</b></span>
-            <span class="chip">💎 크리스탈 <b>${Math.round(A.res.crystal || 0)}</b></span></div>` :
+          ${b.built ? `<div class="moodRow"><span class="chip">👽 이 둥지 곁에 사는 동족 <b>${crowd}명</b></span>
+            ${kin.slice(0, 3).map(f => `<span class="chip">${f.name}</span>`).join('')}</div>
+            <div class="sechead">이 둥지의 살림 <i>— 가족이 모아 둔 것</i></div>
+            <div class="moodRow"><span class="chip">${potTxt}</span></div>` :
             `<div class="bars"><span>공사</span><div class="bar"><i class="ok" style="width:${Math.round(b.progress * 100)}%"></i></div><span>${Math.round(b.progress * 100)}%</span></div>`}`;
         return;
       }
@@ -24248,7 +24923,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         sub.textContent = G.phaseName() + ' · ' + G.clock().text;
         body.innerHTML = this.fireHTML();
       } else if (this.panel === 'village') {
-        title.textContent = '마을 꾸미기';
+        title.textContent = '📜 부족 기록 · 세운 것';
         sub.textContent = '부족이 사는 땅 ' + Math.round(G.colony.villageRadius()) + '걸음';
         body.innerHTML = this.villageHTML();
       } else if (this.panel === 'tribe') {
@@ -24381,20 +25056,15 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         { type: 'boneArch', name: '뼈 장식 문', icon: '🦴' }
       ];
       let html = `<div class="expHint">🛖 부족이 스스로 살림을 늘립니다 — 곳간이 비면 밭을 일고, 비가 오면 그늘막을 세우고, 번영도가 오르면 새 것을 깨우칩니다. 당신은 지켜보고, 가족의 집 안을 꾸며 주면 됩니다.</div>`;
-      // the next doors the world is about to open: the "just a little more" line
-      const stats = G.unlockStats();
-      const nexts = G.nextUnlocks(3);
-      html += `<div class="cxTop" style="margin-bottom:4px">
-        <div class="cxBig"><span>📖</span>해금 도감<b>${stats.got} / ${stats.total}</b></div>
-        <div class="gauge" style="margin-top:5px"><i style="width:${Math.round(stats.total ? stats.got / stats.total * 100 : 0)}%"></i></div>
-        <div class="cxNext" style="margin-top:6px">`;
-      for (const u of nexts) {
-        html += `<div class="cxNextRow"><span class="ci">🔒</span>
-          <span class="cn"><b>${u.icon} ${u.name}</b><span>${EC.reqText(u.req)} · ${u.group}</span></span>
-          <span class="cg"><i style="width:${Math.round(u.pct * 100)}%"></i></span></div>`;
-      }
-      html += `</div>
-        <button class="btn gold block" data-act="codex" style="margin-top:7px">📖 해금 도감 전체 보기</button>
+      // 마을 현황: 해금 도감은 도감 탭이 맡습니다. 여기서는 지금 마을이 어떤지만.
+      const homes = G.colony.decorOf('hut');
+      const builtHomes = homes.filter(h => h.built).length;
+      const shops = G.colony.decorOf('market').filter(d => d.built).length;
+      html += `<div class="moodRow" style="margin:4px 0 2px">
+        <span class="chip">👥 부족민 <b>${G.pop}</b></span>
+        <span class="chip">🛖 집 <b>${builtHomes}</b></span>
+        <span class="chip">🏪 노점 <b>${shops}</b></span>
+        <span class="chip">✨ 번영도 <b>${EC.fmt(score)}</b></span>
       </div>`;
       html += `<div class="sechead">부족이 세운 것 <i>— 저절로 자랍니다</i></div><div class="decorList">`;
       const standing = HOMES.filter(h => G.colony.decorOf(h.type).length);
@@ -24450,20 +25120,12 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       </div>`;
       const wealthSum = G.colony.villagers.filter(v => !v.dead).reduce((s, v) => s + (G.colony.wealth(v) || 0), 0);
       const famSum = G.colony.families.reduce((s, f) => s + (G.colony.famWealth(f) || 0), 0);
-      html += `<div class="sechead">부족 공동 창고 <i>— 개인·가족 살림과 따로 센 공용 식량·재료</i></div><div class="stockGrid">`;
-      for (const k of order) {
-        const m = EC.MAT[k];
-        if (!m) continue;
-        if (k === 'clay' && !G.res.clay) continue;
-        if (k === 'obsidian' && !G.res.obsidian && !G.cave.met) continue;
-        html += `<div class="stock"><span>${m.icon}</span>${m.name}<b>${EC.fmt(G.res[k] || 0)}</b></div>`;
-      }
-      html += `</div>
-      <div class="moodRow" style="margin-top:5px">
+      html += `<div class="sechead">살림 <i>— 사람과 가족에게 있습니다</i></div>
+      <div class="moodRow">
         <span class="chip">👤 부족민 개인 살림 합계 <b>${EC.fmt(wealthSum)}</b></span>
         <span class="chip">🏡 가족 금고 합계 <b>${EC.fmt(famSum)}</b></span>
-        <span class="chip" style="opacity:.75">가족이 번 돈으로 집·가구를 스스로 삽니다</span>
-      </div>`;
+      </div>
+      <div class="expHint" style="margin-top:6px">가진 것은 부족민 한 명, 집 한 채를 눌러 보세요 — 그 사람·그 가족의 재산과 물품이 나옵니다.</div>`;
       html += `<div class="sechead">부족민 <i>— 탭하면 자세히 봅니다</i></div>
       <div class="rowBetween" style="font-size:11px;color:#b9a98d;margin-bottom:4px">
         <span>🍖 포만</span><span>🔥 온기</span><span>⚡ 기력</span><span>막대 세 개가 이 순서입니다</span>
@@ -25282,9 +25944,12 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           P.guestbook(v.id).then((bk) => {
             const el = $('gbList');
             if (!el) return;
-            el.innerHTML = (bk.list && bk.list.length)
-              ? bk.list.map(g => `<div class="gbRow"><b>${g.from || '어떤 부족'}</b>${g.prosperity !== undefined ? `<span style="color:#e8c890;font-size:11.5px">✨ 번영도 ${EC.fmt(g.prosperity)} · 해금 ${EC.fmt(g.unlocks || 0)}</span>` : ''}<span>${g.text}</span></div>`).join('')
+            const rows = bk.list || [];
+            el.innerHTML = rows.length
+              ? rows.map((g, i) => `<div class="gbRow"><b>${g.from || '어떤 부족'}</b>${g.prosperity !== undefined ? `<span style="color:#e8c890;font-size:11.5px">✨ 번영도 ${EC.fmt(g.prosperity)} · 해금 ${EC.fmt(g.unlocks || 0)}</span>` : ''}<span>${g.text}</span>` +
+                (g.mine ? `<div class="gbOwner"><button data-gbedit="${i}">✏️ 수정</button><button data-gbdel="${i}">🗑️ 삭​제</button></div>` : '') + '</div>').join('')
               : '<div class="gbRow empty"><span>' + EC.t('cm.emptyBook') + '</span></div>';
+            this.bindBookOwner(el, rows, v.id);
           });
         });
         return;
@@ -25308,11 +25973,27 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           html += `<button class="pzCard" data-cmintro="1" style="border-color:rgba(232,163,74,.5)"><span class="pzIcon">🏕</span>
             <div class="pzWho"><b>${EC.t('cm.intro')}</b><span>${EC.t('cm.notYet')}</span></div><span class="pzGo">›</span></button>`;
           if (!rows.length) html += `<div class="rkRow empty"><span class="no">🌌</span><span class="nm">${EC.t(tab === 'bug' ? 'cm.emptyBoard' : 'cm.emptyBoard')}</span><span class="sc"></span></div>`;
-          for (const p of rows.slice(0, 30)) {
+          const shownRows = rows.slice(0, 30);
+          shownRows.forEach((p, i) => {
             html += `<div class="gbRow"><b>${p.from || '어떤 부족'}</b>${p.prosperity !== undefined ? `<span style="color:#e8c890;font-size:11.5px">✨ 번영도 ${EC.fmt(p.prosperity)} · 해금 ${EC.fmt(p.unlocks || 0)}</span>` : ''}<span>${p.text}</span>` +
-              (p.img ? `<div class="gbPicWrap"><img class="gbPic" src="${p.img}" alt="첨부 사진"></div>` : '') + '</div>';
-          }
+              (p.img ? `<div class="gbPicWrap"><img class="gbPic" src="${p.img}" alt="첨부 사진"></div>` : '') +
+              (p.mine ? `<div class="gbOwner"><button data-cmedit="${i}">✏️ 수정</button><button data-cmdel="${i}">🗑️ 삭제</button></div>` : '') + '</div>';
+          });
           list.innerHTML = html;
+          // my own line: change it or take it down (the device that wrote it only)
+          list.querySelectorAll('[data-cmedit]').forEach(b => b.addEventListener('click', () => {
+            const r = shownRows[Number(b.dataset.cmedit)];
+            if (!r) return;
+            const next = window.prompt('글을 고쳐 주세요', r.text || '');
+            if (next === null) return;
+            EC.Plaza.editEntry(tab === 'bug' ? 'bug' : 'board', r, next).then(() => { G.toast('✏️ 고쳤습니다.', 'good', 2200); this.renderPlaza(); });
+          }));
+          list.querySelectorAll('[data-cmdel]').forEach(b => b.addEventListener('click', () => {
+            const r = shownRows[Number(b.dataset.cmdel)];
+            if (!r) return;
+            if (!window.confirm('이 글을 지울까요?')) return;
+            EC.Plaza.removeEntry(tab === 'bug' ? 'bug' : 'board', r).then(() => { G.toast('🗑️ 지웠습니다.', 'info', 2200); this.renderPlaza(); });
+          }));
           // the photo the player picked (or just took) rides on the next post
           const fi = $('cmFile');
           if (fi) fi.addEventListener('change', () => {
@@ -25369,12 +26050,48 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       sub.textContent = '우리 부족에 남겨진 방명록';
       list.innerHTML = '<div class="rkRow"><span class="no">…</span><span class="nm">불러오는 중</span><span class="sc"></span></div>';
       P.myBook(G).then((bk) => {
+        const rows = bk.list || [];
+        const me = P.safeId(G.tribeName);
         list.innerHTML = `<div class="pzHead"><b>💌 ${G.tribeName || '우리 부족'}</b><button data-plaza="back">← 광장으로</button></div>` +
-          ((bk.list && bk.list.length)
-            ? bk.list.map(g => `<div class="gbRow"><b>${g.from || '어떤 부족'}</b><span>${g.text}</span></div>`).join('')
+          (rows.length
+            ? rows.map((g, i) => `<div class="gbRow"><b>${g.from || '어떤 부족'}</b><span>${g.text}</span>` +
+              (g.mine ? `<div class="gbOwner"><button data-gbedit="${i}">✏️ 수정</button><button data-gbdel="${i}">🗑️ 삭제</button></div>` : '') + '</div>').join('')
             : '<div class="gbRow empty"><span>' + (EC.PLAZA_EMPTY ? EC.PLAZA_EMPTY.book : '아직 남겨진 방명록이 없어요') + '</span></div>');
-        foot.textContent = '💌 방명록은 내 부족 카드와 함께 열립니다.';
+        this.bindBookOwner(list, rows, me);
+        foot.textContent = '💌 방명록은 내 부족 카드와 함께 열립니다. 내가 쓴 한 줄은 고치거나 지울 수 있습니다.';
       });
+    }
+
+    /* a guestbook line of mine: change it or take it down, here and on the server */
+    bindBookOwner(root, rows, villageId) {
+      if (!root) return;
+      const G = this.G;
+      const P = EC.Plaza;
+      root.querySelectorAll('[data-gbedit]').forEach(b => b.addEventListener('click', () => {
+        const r = rows[Number(b.dataset.gbedit)];
+        if (!r) return;
+        const next = window.prompt('방명록 한 줄을 고쳐 주세요', r.text || '');
+        if (next === null) return;
+        const row = Object.assign({ villageId: r.villageId || villageId }, r);
+        P.editEntry('book', row, next).then((res) => {
+          if (res && res.ok === false) { G.toast('내가 쓴 글만 고칠 수 있어요.', 'warn', 2400); return; }
+          G.toast('✏️ 고쳤습니다.', 'good', 2200);
+          if (this.plazaView && this.plazaView.view === 'mine') this.renderPlazaMine();
+          else this.renderPlaza();
+        });
+      }));
+      root.querySelectorAll('[data-gbdel]').forEach(b => b.addEventListener('click', () => {
+        const r = rows[Number(b.dataset.gbdel)];
+        if (!r) return;
+        if (!window.confirm('이 방명록 한 줄을 지울까요?')) return;
+        const row = Object.assign({ villageId: r.villageId || villageId }, r);
+        P.removeEntry('book', row).then((res) => {
+          if (res && res.ok === false) { G.toast('내가 쓴 글만 지울 수 있어요.', 'warn', 2400); return; }
+          G.toast('🗑️ 지웠습니다.', 'info', 2200);
+          if (this.plazaView && this.plazaView.view === 'mine') this.renderPlazaMine();
+          else this.renderPlaza();
+        });
+      }));
     }
 
     /* ----------------------------------------------------------------- updates */
@@ -25485,8 +26202,10 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       });
       const pt = document.getElementById('pausedTag');
       if (pt) pt.classList.toggle('on', !!G.paused);
-      $('discDot').classList.toggle('on', !!G.discNew);
-      $('muralDot').classList.toggle('on', !!this.muralNew);
+      const dd = $('discDot');
+      if (dd) dd.classList.toggle('on', !!G.discNew);
+      const md = $('muralDot');
+      if (md) md.classList.toggle('on', !!this.muralNew);
       const cd = $('codexDot');
       if (cd) cd.classList.toggle('on', !!G.codexNew);
       // a hunt or a raid in progress: one press goes and watches it
@@ -26055,6 +26774,8 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         this.pet = this.petWorlds[id] || new EC.PetWorld(this, id);
         this.petWorlds[id] = this.pet;
         this.pet.layout(window.innerWidth, window.innerHeight);
+        // the middle of the park on the first frame, not a corner of it
+        if (this.pet.center) this.pet.center();
         this.started = true;
         this.paused = false;
         if (this.ui) { this.ui.hideTitle(); this.ui.resetForNewGame && this.ui.resetForNewGame(); this.ui.switchPlanet(id); }
@@ -26075,6 +26796,9 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         this.started = true;
         this.paused = false;
         if (this.ui) { this.ui.hideTitle(); this.ui.switchPlanet('alien'); }
+        this.alien.cam.x = this.alien.cx;
+        this.alien.cam.y = this.alien.cy;
+        this.alien.cam.zoom = 1.15;
         this.alien.clampCam();
         setTimeout(() => {
           if (this.planet === 'alien') this.toastSuper('👽 ' + this.alien.folk.length + '명의 동족이 포자 숲에서 일하고 있습니다. 둥지를 지켜보세요.', 'story', 5200);
@@ -26096,6 +26820,14 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           this.startNew(true);
         }
         this.lastTheme = this.theme;
+        // whatever the save said, the fire is in the middle of the screen
+        this.autoCam = false;
+        this.huntFollow = null;
+        this.camTarget = null;
+        this.cam.x = this.world.cx;
+        this.cam.y = this.world.cy + 20;
+        this.cam.zoom = Math.max(1.05, this.renderer ? this.renderer.minZoomForPad && 1.05 : 1.05);
+        this.renderer && this.renderer.clampCam && this.renderer.clampCam();
         this.audio.ambient(true);
       }
       return true;
@@ -27607,11 +28339,11 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       if (this.hunt) return;
       const a = this.world.animals.find(x => x.type === 'mammoth' && x.hp > 0);
       if (!a) {
-        const b = this.world.spawnAnimal('mammoth', this.world.cx + 260, this.world.cy - 180);
+        const b = this.world.spawnAnimal('mammoth', this.world.mammothPlain.x, this.world.mammothPlain.y);
         b.hp = b.maxHp;
       }
       this.colony.huntT = 0;
-      this.toast('🦣 매머드 몰이 사냥이 시작됩니다. 사냥꾼들이 창을 고쳐 쥡니다.', 'warn', 4200);
+      this.toast('🦣 매머드 몰이 사냥대가 강 건너 서식지로 출정합니다.', 'warn', 4200);
     }
     eventDrought(kind) {
       if (kind === 'carry') {
@@ -27877,7 +28609,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       // bury the screen in toasts (the 20-second repeat guard stays as it was)
       if (fresh.length) {
         const u = fresh[0];
-        this.toast('🔓 새 ' + label(u) + ' 해금! ' + u.icon + ' ' + u.name + ' — ' + EC.reqText(u.req) + ' 달성 · 📖 도감에서 적용해 보세요', 'good', 5200, true);
+        this.toast('🔓 새 ' + label(u) + ' 해금! ' + u.icon + ' ' + u.name + ' — ' + EC.reqText(u.req) + ' 달성 · 📖 도감에 기록되었습니다', 'good', 5200, true);
       }
       if (fresh.length > 1) {
         setTimeout(() => {
