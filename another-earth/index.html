@@ -878,6 +878,32 @@ html{font-size:calc(16px * var(--ui-scale))}
   max-height:2.7em;overflow:hidden}
 #visitBar button{padding:8px 11px;border-radius:10px;border:1px solid rgba(168,106,208,.55);background:rgba(120,80,200,.3);color:#fff;
   font-size:calc(11.5px * var(--ui-scale));font-weight:700;min-height:38px;white-space:nowrap}
+#visitBar{flex-wrap:wrap}
+#vbDoors{display:flex;gap:6px;width:100%;overflow-x:auto;padding-top:6px}
+#vbDoors button{padding:7px 10px;min-height:36px;font-size:calc(11.5px * var(--ui-scale));
+  border-color:rgba(232,163,74,.42);background:rgba(232,163,74,.16)}
+#vbDoors button.on{background:rgba(232,163,74,.34);border-color:rgba(232,163,74,.8)}
+/* a neighbour's room, cave or person, seen from the doorway */
+#visitCard{position:fixed;left:0;right:0;bottom:0;z-index:42;display:none;flex-direction:column;color:var(--ink);
+  max-height:62dvh;background:linear-gradient(180deg,rgba(28,24,38,.99),rgba(12,10,18,.99));
+  border-top:1px solid rgba(232,163,74,.4);border-radius:20px 20px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.6)}
+#visitCard.on{display:flex}
+#visitCard .vcHead{display:flex;align-items:center;gap:8px;padding:12px 12px 9px;border-bottom:1px solid rgba(240,220,180,.14)}
+#visitCard .vcHead b{font-size:14px}
+#visitCard .vcHead i{font-style:normal;font-size:11px;color:#b9a98d;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#visitCard .vcHead button{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink)}
+#vcBody{flex:1;overflow:auto;padding:8px 12px calc(env(safe-area-inset-bottom,0px) + 14px);font-size:12.5px;line-height:1.6}
+#vcBody .vcScene{margin:2px 0 8px;border-radius:14px;overflow:hidden;background:#120d0b}
+#vcBody .vcScene svg{display:block;width:100%;height:auto}
+#vcBody .vcRow{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:11px 12px;margin-bottom:6px;
+  border-radius:12px;border:1px solid rgba(160,150,210,.26);background:rgba(255,255,255,.05);color:var(--ink);min-height:52px}
+#vcBody .vcRow .vn{flex:1;min-width:0}
+#vcBody .vcRow .vn b{display:block;font-size:12.5px}
+#vcBody .vcRow .vn span{display:block;font-size:11px;color:#b9a98d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vcBody .vcNote{margin-top:8px;font-size:11px;color:#c8b8e8;background:rgba(168,106,208,.12);border:1px solid rgba(168,106,208,.3);
+  border-radius:10px;padding:8px 10px}
+#vcBody .vcBack{margin-bottom:8px;padding:7px 11px;border-radius:10px;border:1px solid rgba(240,220,180,.24);
+  background:rgba(255,255,255,.06);color:var(--ink);font-size:11.5px;min-height:36px}
 #profileModal .pfSub{width:min(94vw,420px);font-size:calc(11px * var(--ui-scale));color:var(--dim);line-height:1.55;margin-bottom:8px}
 .pfList{width:min(94vw,420px);max-height:min(56vh,430px);overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .pfRow{display:flex;align-items:center;gap:9px;padding:11px 12px;border-radius:12px;min-height:54px;text-align:left;
@@ -1067,8 +1093,9 @@ button,.btn,.decorRow,.tribeRow,.chip[data-act],#actions button,.sp,.iconBtn,.pz
 #zoomCtl button,#jumpCtl button{min-width:40px;min-height:40px}
 
 /* ---- pet worlds (dog / cat) — their own HUD, card and toy layer */
-#petHud{position:fixed;inset:0;pointer-events:none;display:none;z-index:5}
-#petHud.on{display:block}
+#petHud{position:fixed;inset:0;pointer-events:none;display:block;z-index:5;opacity:0;visibility:hidden;
+  transition:opacity .55s ease .05s,visibility 0s linear .6s}
+#petHud.on{opacity:1;visibility:visible;transition:opacity .55s ease .05s,visibility 0s linear 0s}
 #petTop{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;
   display:flex;align-items:center;gap:7px;background:linear-gradient(to bottom,rgba(10,8,6,.86),rgba(10,8,6,0));
   pointer-events:auto;flex-wrap:nowrap}
@@ -1108,16 +1135,17 @@ button,.btn,.decorRow,.tribeRow,.chip[data-act],#actions button,.sp,.iconBtn,.pz
 #petHud .petBubble{position:absolute;pointer-events:none;font-size:15px;transform:translate(-50%,-100%)}
 
 /* ---- cave sanctuary: its own screen, dark rock and painted walls */
-#caveModal{position:fixed;inset:0;z-index:40;display:none;background:#0a0806;color:var(--ink)}
+#caveModal{position:fixed;left:0;right:0;bottom:0;z-index:40;display:none;background:#0a0806;color:var(--ink);
+  max-height:56dvh;border-radius:20px 20px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.55);overflow:hidden}
 #caveModal.on{display:flex;flex-direction:column}
-#caveHead{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;
+#caveHead{display:flex;align-items:center;gap:8px;padding:10px 10px 8px;
   background:rgba(16,12,10,.94);border-bottom:1px solid rgba(232,163,74,.24)}
 #caveHead b{font-size:15px}
 #caveHead i{font-style:normal;font-size:11.5px;color:var(--dim)}
 #caveHead .grow{flex:1}
 #caveClose{width:40px;height:40px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font-size:16px}
-#caveScene{position:relative;margin:6px 8px 0;border-radius:14px;overflow:hidden;background:#120d0b;flex:none}
-#caveScene canvas{display:block;width:100%;height:auto;touch-action:none}
+#caveScene{position:relative;margin:6px 8px 0;border-radius:14px;overflow:hidden;background:#120d0b;flex:0 0 auto;max-height:22dvh}
+#caveScene canvas{display:block;width:100%;height:auto;max-height:22dvh;object-fit:cover;touch-action:none}
 #caveTools{display:flex;gap:5px;padding:8px 8px 4px;overflow-x:auto;flex:none}
 #caveTools button{flex:0 0 auto;min-height:42px;border-radius:11px;border:1px solid rgba(240,220,180,.18);
   background:rgba(255,255,255,.06);color:var(--ink);font-size:12px;padding:6px 10px;line-height:1.2}
@@ -1158,10 +1186,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
 
 /* ---- hub: planet evolution badges, relic ring, flying saucers */
 #hud.hidePet{display:none!important}
-#eventJump{position:absolute;left:50%;top:6px;transform:translateX(-50%);pointer-events:auto;z-index:4;
-  min-height:40px;border-radius:999px;padding:8px 15px;background:rgba(70,40,20,.94);
-  border:1px solid rgba(255,200,120,.65);color:#ffe6c0;font-size:12.5px;font-weight:700;
-  box-shadow:0 6px 18px rgba(0,0,0,.5);white-space:nowrap}
+#eventJump{display:none!important}
 #eventJump.hide{display:none}
 .gbOwner{display:flex;gap:8px;margin-top:6px}
 .gbOwner button{min-height:38px;padding:6px 12px;border-radius:8px;border:1px solid rgba(232,200,160,.4);background:rgba(40,30,20,.7);color:#f0dfc0;font-size:12.5px}
@@ -1271,7 +1296,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       <button data-panel="codex"><span>📖</span><em data-i18n="hud.tabCodex">도감</em><b class="dot" id="codexDot"></b></button>
     </div>
     <div id="actionsAlien" class="hide">
-      <button data-alien="hive"><span>🪺</span><em>둥지</em></button>
+      <button data-alien="hive"><span>🛸</span><em>기록</em></button>
       <button data-alien="folk"><span>👽</span><em>동족</em></button>
       <button data-alien="codex"><span>📖</span><em>도감</em><b class="dot" id="alienDot"></b></button>
     </div>
@@ -1332,6 +1357,13 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
   <span class="vbIcon">👀</span>
   <div class="vbText"><b id="vbName" data-i18n="cm.readonly">👀 구경 중</b><i id="vbSub"></i></div>
   <button id="vbBack" data-i18n="cm.readonlyBack">내 행성으로 돌아가기</button>
+  <div id="vbDoors"></div>
+</div>
+
+<!-- another tribe's house, cave or people: a window you may look through -->
+<div id="visitCard" class="hide">
+  <div class="vcHead"><b id="vcTitle">구경</b><i id="vcSub"></i><button id="vcClose" aria-label="닫기">✕</button></div>
+  <div id="vcBody"></div>
 </div>
 
 <div id="optModal" class="hide">
@@ -2426,7 +2458,13 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
     },
     {
       id: 'mammoth', major: true, icon: '🦣', weight: 3, timer: 34,
-      when: (G) => G.day >= 6 && G.colony.adults >= 3,
+      // only when the tribe can actually field a drive: daylight, enough grown
+      // hunters and something sharp in their hands (a mammoth nobody can take is
+      // not a crossroads, it is a passing animal)
+      when: (G) => G.day >= 6 && G.colony.adults >= 3 &&
+        (!G.nightAmt || G.nightAmt() < 0.3) &&
+        G.colony.villagers.filter(v => !v.dead && v.age === 'adult' && v.hp > v.hpMax * 0.5 &&
+          (v.hasSpear || v.hasBow)).length >= 2,
       title: '매머드 무리가 지나간다',
       text: () => '거대한 매머드가 마을 앞을 지나갑니다. 사냥꾼 셋이 에워싸면 한겨울을 버틸 고기가 생깁니다. 하지만 다칠 수 있습니다.',
       choices: [
@@ -4910,8 +4948,85 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       // the shop street, the lake park, the river and the far hunting grounds all
       // have room instead of crowding the fire
       this.widen(5400 / this.w, 3800 / this.h);
+      this.snapFordsToRiver();
+      this.pullCaveHome();
       this.settleWild();
       this.makeFog();
+    }
+
+    /* the centre line of the water at a given y: one river, one answer */
+    riverX(y) {
+      const pts = this.river.pts;
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i];
+        const lo = Math.min(a.y, b.y), hi = Math.max(a.y, b.y);
+        if (y >= lo && y <= hi) {
+          const t = (y - a.y) / ((b.y - a.y) || 1);
+          return a.x + (b.x - a.x) * t;
+        }
+      }
+      return this.river.pts[0].x;
+    }
+
+    /* a crossing is only a crossing if it stands on the water: every ford (and so
+       every log and stone bridge the tribe lays over it) is pulled onto the
+       river's own centre line, never left on a dry bank */
+    snapFordsToRiver() {
+      for (const f of (this.fords || [])) {
+        const pr = this.riverProject(f.x, f.y);
+        if (!pr || !Number.isFinite(pr.x)) continue;
+        f.x = Math.round(pr.x);
+        f.y = Math.round(pr.y);
+        if (Number.isFinite(pr.nx) && Number.isFinite(pr.ny)) { f.nx = pr.nx; f.ny = pr.ny; }
+        f.snapY = f.y;
+      }
+    }
+    /* a reseeded river bends elsewhere: every ford follows its own place on it */
+    repositionFords() {
+      const pts = this.river.pts;
+      for (const f of (this.fords || [])) {
+        const i = Math.min(pts.length - 2, Math.max(0, Number.isFinite(f.i) ? f.i : 1));
+        const a = pts[i], b = pts[i + 1] || a;
+        const t = Number.isFinite(f.t) ? f.t : 0.5;
+        f.x = Math.round(a.x + (b.x - a.x) * t);
+        f.y = Math.round(a.y + (b.y - a.y) * t);
+        const vx = b.x - a.x, vy = b.y - a.y, len = Math.hypot(vx, vy) || 1;
+        f.nx = -vy / len; f.ny = vx / len;
+      }
+    }
+
+    /* ------------------------------------------------------------- the cave
+       The cave used to wait far across the water in the north-east: a tribe that
+       had never crossed the river could not paint on its wall at all. It is now a
+       rocky knoll a short walk from the fire (480–580px), on the tribe's own
+       bank, so the first scout finds it and the wall is there to paint on. */
+    pullCaveHome() {
+      const want = 530;
+      let best = null, bs = -1e9;
+      for (let i = 0; i < 40; i++) {
+        const a = (i / 40) * Math.PI * 2;
+        for (const d of [want, want - 40, want + 48]) {
+          const x = this.cx + Math.cos(a) * d;
+          const y = this.cy + Math.sin(a) * d;
+          if (x < 260 || y < 260 || x > this.w - 260 || y > this.h - 260) continue;
+          if (this.waterAt(x, y, 130) || this.inPond(x, y)) continue;
+          if (this.otherBank(x, y, this.cx, this.cy)) continue;
+          let s = -Math.abs(d - want) * 0.01;
+          // north and west are open green; the shop street runs south-east
+          if (Math.sin(a) < -0.25) s += 3;
+          if (Math.cos(a) > 0.35 && Math.sin(a) > 0.2) s -= 8;
+          if (s > bs) { bs = s; best = { x: Math.round(x), y: Math.round(y) }; }
+        }
+      }
+      if (!best) return;
+      this.cave = { x: best.x, y: best.y, w: 200, h: 155 };
+      this.caveCamp = { x: best.x - 150, y: best.y + 120 };
+      this.ridge = { x0: best.x - 120, y0: best.y - 190, x1: best.x + 120, y1: best.y + 40 };
+      // the hill must be seen: no tree or bush grows over the mouth
+      this.nodes = (this.nodes || []).filter(n => {
+        if (n.type !== 'oak' && n.type !== 'pine' && n.type !== 'berry') return true;
+        return Math.hypot(n.x - best.x, n.y - best.y) > 380;
+      });
     }
 
     /* stretch everything that was placed on the smaller map onto the wider one:
@@ -5581,6 +5696,22 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           a.run = 0;
           a.aim = Math.random() * Math.PI * 2;
         }
+        // a grazing herd animal keeps its distance: a person walking up close
+        // startles it, and it runs before anyone can raise a spear
+        if (!hunters.length && (a.type === 'rabbit' || a.type === 'deer' || a.type === 'mammoth') && a.state !== 'flee') {
+          let near = null, nd = 140;
+          for (const v of G.colony.villagers) {
+            if (v.dead) continue;
+            const d = Math.hypot(v.x - a.x, v.y - a.y);
+            if (d < nd) { nd = d; near = v; }
+          }
+          if (near) {
+            a.state = 'flee';
+            a.run = 0;
+            a.aim = Math.atan2(a.y - near.y, a.x - near.x) + U.rand(-0.3, 0.3);
+            a.t = U.rand(1.2, 2.4);
+          }
+        }
         // even a scared animal tires: sprinting for ever made every hunt a joke
         const tired = (a.state === 'flee' && a.run > 3.5) ? Math.max(0.55, 1 - (a.run - 3.5) * 0.12) : 1;
         const spd = a.state === 'flee' ? t.speed * tired : 13;
@@ -5781,7 +5912,12 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       for (const v of G.colony.villagers) {
         if (v.dead || v.age === 'child') continue;
         const d = Math.hypot(v.x - e.x, v.y - e.y);
-        if (d < bd) { bd = d; best = v; }
+        if (d >= bd) continue;
+        // a predator picks the one who is alone: a hunter with friends within
+        // 180px is not worth the trouble
+        const mates = G.colony.villagers.filter(o => !o.dead && o !== v && Math.hypot(o.x - v.x, o.y - v.y) < 180).length;
+        if (mates > 0) continue;
+        bd = d; best = v;
       }
       if (!best) {
         let bb = null, bbd = 900;
@@ -6804,7 +6940,34 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           if (solo) { v.emoji = '🗡️'; v.emojiT = 3; }
           return;
         }
-        this.assignTask(v, { type: 'flee', t: 0 }); return;
+        // a cornered villager shouts for the tribe before running for the fire
+        v.emoji = '🆘'; v.emojiT = 4;
+        v.callHelp = { x: v.x, y: v.y, enemy: foe, at: G.simT };
+        if (!this.helpTold || G.simT - this.helpTold > 40) {
+          this.helpTold = G.simT;
+          G.toast('🆘 ' + v.name + '이(가) 혼자 ' + (foe.type === 'bear' ? '곰' : foe.type === 'sabertooth' ? '검치호' : '늑대') + '에게 쫓기고 있습니다! 가까운 부족민이 창과 횃불을 들고 달려갑니다.', 'warn', 5200);
+        }
+        this.assignTask(v, { type: 'flee', t: 0 });
+        return;
+      }
+
+      // somebody is calling for help nearby: drop the errand and go, with a
+      // spear if the tribe has one and a torch if it does not
+      if (G.world.enemies && G.world.enemies.length) {
+        for (const o of this.villagers) {
+          if (o === v || o.dead || o.age === 'child') continue;
+          const call = o.callHelp;
+          if (!call || !call.enemy || call.enemy.hp <= 0) continue;
+          if (G.simT - call.at > 30) continue;
+          const d = Math.hypot(v.x - call.x, v.y - call.y);
+          if (d > 780) continue;
+          if (v.task && SITE_WORK.indexOf(v.task.type) >= 0) continue;
+          const en = call.enemy;
+          this.assignTask(v, { type: 'fight', enemy: en, rescue: o.id });
+          v.emoji = v.hasSpear ? '🗡️🆘' : '🔥🆘';
+          v.emojiT = 4;
+          return;
+        }
       }
 
       // night
@@ -6813,6 +6976,14 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         this.goSleep(v); return;
       }
       if (v.task && (v.task.type === 'sleep')) { v.task = null; this.speak(v, 'wake'); }
+
+      // the one who saw the blue light wants nothing else until it is on the wall
+      if (v.ufoWitness && v.age !== 'child' && G.caveFound && G.caveFound() && !G.muralCount('ufo') &&
+          !(v.task && (v.task.type === 'hobby' || SITE_WORK.indexOf(v.task.type) >= 0))) {
+        v.task = { type: 'hobby', t: 0, dur: 9, paint: true };
+        v.thinkT = 0;
+        return;
+      }
 
       // free time — rain, or a quiet moment: everybody has their own small habit
       // (never in the middle of raising a wall)
@@ -7046,8 +7217,14 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       // family's home comes before every pretty thing they might raise instead
       for (const site of this.buildingSites()) {
         const isHome = site.type === 'hut';
+        // a family's roof is raised by that family: the couple who made the home
+        // carry the wood and tie the frame themselves, nobody else does it for them
         put('build:' + site.id, isHome ? 9.6 : 8.8,
-          (v) => (G.world.otherBank(v.x, v.y, site.x, site.y) ? null : { type: 'build', site, t: 0 }),
+          (v) => {
+            if (isHome && site.familyId && v.familyId !== site.familyId) return null;
+            if (isHome && !site.familyId && v.age === 'child') return null;
+            return G.world.otherBank(v.x, v.y, site.x, site.y) ? null : { type: isHome ? 'buildHome' : 'build', site, hut: isHome ? site : undefined, t: 0 };
+          },
           { skill: 'build', at: site, cover: isHome ? 0.25 : 0.55 });
       }
       // a couple without a roof: somebody walks over and starts the first wall
@@ -7058,7 +7235,13 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       });
       if (homeless.length && (G.res.wood || 0) >= 8 && !this.buildingSites().length) {
         put('home', 9,
-          () => { const hut = this.startHomeBuild(homeless[0]); return hut ? { type: 'build', site: hut, t: 0 } : null; },
+          (v) => {
+            // the couple (or parent and child) who are getting the roof are the
+            // ones who walk out and raise the first wall
+            if (homeless[0].members.indexOf(v.id) < 0) return null;
+            const hut = this.startHomeBuild(homeless[0]);
+            return hut ? { type: 'buildHome', site: hut, hut, t: 0 } : null;
+          },
           { skill: 'build', at: atFire, cover: 0.2 });
       }
 
@@ -7428,6 +7611,16 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
        A mammoth is not a rabbit with more meat: the hunters gather at the fire,
        take a spear or a bow and a thick coat if the tribe has one, and set the
        drive out loud before they walk. Only then do they surround it. */
+    /* can the tribe actually field a party for this beast, right now? */
+    driveReady(kind) {
+      const G = this.G;
+      const day = !G.nightAmt || G.nightAmt() < 0.34;
+      const adults = this.villagers.filter(v => !v.dead && v.age === 'adult' && v.hp > v.hpMax * 0.5);
+      const armed = adults.filter(v => v.hasSpear || v.hasBow).length;
+      if (kind === 'dino') return day && G.pop >= 7 && adults.length >= 6 && armed >= 4;
+      return day && adults.length >= 3 && armed >= 2;
+    }
+
     planMammoth(free, animal) {
       const G = this.G;
       const w = G.world;
@@ -7973,6 +8166,9 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           }
           G.toast('🛖 ' + this.familyName(f) + '의 움막이 완성되었습니다. 오늘 밤부터 이 가족만 함께 잡니다.', 'story', 4800);
           G.addMural('home', { who: this.familyName(f) });
+          // the roof is the wedding: two bags become one household larder
+          const merged = this.mergePouchesToFamily(f);
+          if (merged > 0) G.toast('🏡 ' + this.familyName(f) + '이(가) 살림 ' + merged + '점을 한곳에 합쳤습니다. 이제 가족이 함께 씁니다.', 'good', 4200);
           G.audio.play('chime');
         }
       } else if (d.type === 'fireCanopy') {
@@ -8134,6 +8330,116 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       let n = 0;
       for (const k in p) n += p[k];
       return n;
+    }
+
+    /* ------------------------------------------------- what the tribe holds
+       Wood is carried to the middle fire and kept there; everything else stays
+       in the hands of the person who gathered, hunted or made it. These three
+       helpers are how the rest of the game reads and spends that. */
+    pouchSum(k) {
+      let n = 0;
+      for (const v of this.villagers) {
+        if (v.dead || !v.pouch) continue;
+        n += v.pouch[k] || 0;
+      }
+      return n;
+    }
+    hasRes(k, n) {
+      return this.G.res[k] >= (n || 1);
+    }
+    /* take from the village pot first (wood), then from the fullest bags: the
+       tribe pooling what its people carry for a hut, a stew or a stall */
+    drawGoods(k, need, pot) {
+      const P = pot || this.G.pot || (this.G.pot = {});
+      let left = Math.max(0, need || 0);
+      const fromPot = Math.min(P[k] || 0, left);
+      P[k] = Math.max(0, (P[k] || 0) - fromPot);
+      left -= fromPot;
+      if (left <= 0.0001) return (need || 0);
+      // then the households' larders, then what people still carry
+      const pantries = this.families.filter(f => f.pantry && (f.pantry[k] || 0) > 0)
+        .sort((a, b) => (b.pantry[k] || 0) - (a.pantry[k] || 0));
+      for (const f of pantries) {
+        if (left <= 0.0001) break;
+        const t = Math.min(f.pantry[k], left);
+        f.pantry[k] -= t; left -= t;
+      }
+      if (left <= 0.0001) return (need || 0);
+      const owners = this.villagers.filter(v => !v.dead && v.pouch && (v.pouch[k] || 0) > 0)
+        .sort((a, b) => (b.pouch[k] || 0) - (a.pouch[k] || 0));
+      for (const v of owners) {
+        if (left <= 0.0001) break;
+        const t = Math.min(v.pouch[k], left);
+        v.pouch[k] -= t; left -= t;
+      }
+      return (need || 0) - left;
+    }
+    /* what one person carries, written down as the things themselves */
+    pouchItems(v) {
+      const p = this.pouchOf(v);
+      const out = [];
+      for (const k in p) {
+        const n = Math.floor(p[k] || 0);
+        if (n <= 0) continue;
+        const g = (EC.GOODS && EC.GOODS[k]) || (EC.MAT && EC.MAT[k]) || null;
+        out.push({ k: k, n: n, icon: g ? g.icon : '📦', name: g ? g.name : k });
+      }
+      return out.sort((a, b) => b.n - a.n);
+    }
+    /* a family's shelf: what its own larder holds plus what its living members
+       are still carrying. When a couple's home is finished the two bags are
+       tipped into one larder — from then on it is the household's, not his or
+       hers. */
+    familyItems(f) {
+      const pot = {};
+      if (!f) return [];
+      const add = (src) => { if (src) for (const k in src) if (src[k] > 0) pot[k] = (pot[k] || 0) + src[k]; };
+      add(f.pantry);
+      for (const id of f.members) {
+        const v = this.villagers.find(o => o.id === id && !o.dead);
+        if (!v) continue;
+        add(this.pouchOf(v));
+      }
+      const out = [];
+      for (const k in pot) {
+        const n = Math.floor(pot[k]);
+        if (n <= 0) continue;
+        const g = (EC.GOODS && EC.GOODS[k]) || (EC.MAT && EC.MAT[k]) || null;
+        out.push({ k: k, n: n, icon: g ? g.icon : '📦', name: g ? g.name : k });
+      }
+      return out.sort((a, b) => b.n - a.n);
+    }
+    /* the roof goes up: the couple's two bags become one household larder */
+    mergePouchesToFamily(f) {
+      if (!f) return 0;
+      if (!f.pantry) f.pantry = {};
+      let moved = 0;
+      for (const id of f.members) {
+        const v = this.villagers.find(o => o.id === id && !o.dead);
+        if (!v) continue;
+        const p = this.pouchOf(v);
+        for (const k in p) {
+          const n = Math.floor(p[k] || 0);
+          if (n <= 0) continue;
+          f.pantry[k] = (f.pantry[k] || 0) + n;
+          p[k] -= n;
+          moved += n;
+        }
+        this.note(v, '🏡', '살림 합치기', '집이 완성되어 ' + this.familyName(f) + '의 살림을 한곳에 합쳤다.');
+      }
+      return moved;
+    }
+    /* the last few things a person actually did — gathered, made, traded */
+    note(v, icon, label, text) {
+      if (!v) return;
+      if (!v.actLog) v.actLog = [];
+      v.actLog.unshift({ icon: icon || '·', label: label || '', text: text || '', day: this.G.day + '일차' });
+      if (v.actLog.length > 8) v.actLog.pop();
+    }
+    pouchLine(v, max) {
+      const items = this.pouchItems(v).slice(0, max || 6);
+      if (!items.length) return '';
+      return items.map(i => i.icon + ' ' + i.name + ' ' + i.n).join(' · ');
     }
     helpNeedy() {
       for (const v of this.villagers) {
@@ -9753,6 +10059,9 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         }
         case 'haul': {
           if (v.carry.amt <= 0) { v.task = null; break; }
+          // only firewood is carried to the middle fire: a bag of berries, hides
+          // or stone stays in the carrier's hands wherever they are standing
+          if (v.carry.res && v.carry.res !== 'wood') { this.deposit(v); v.task = null; break; }
           const target = this.dropOff();
           if (Math.hypot(target.x - v.x, target.y - v.y) > 26) { this.moveTo(v, target.x, target.y, dt, 1.05); break; }
           this.deposit(v);
@@ -10128,6 +10437,9 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         case 'buildHome': {
           const site = t.hut || t.site;
           if (!site || site.destroyed || site.built) { v.task = null; break; }
+          // a house is not somebody else's job: only the family that lives in it
+          // raises it (a village work like a field or a stall is everyone's)
+          if (site.type === 'hut' && site.familyId && v.familyId !== site.familyId) { v.task = null; break; }
           const d = Math.hypot(site.x - v.x, site.y - (v.y + 10));
           const ang = v.seed * 3.7 + v.id * 0.8;
           if (d > (site.w + site.h) * 0.3 + 14) {
@@ -10435,7 +10747,11 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         }
         case 'fight': {
           let e = t.enemy;
-          if (!e || e.hp <= 0) { v.task = null; break; }
+          if (!e || e.hp <= 0) {
+            v.task = null;
+            if (v.callHelp && (!v.callHelp.enemy || v.callHelp.enemy.hp <= 0)) v.callHelp = null;
+            break;
+          }
           const d = Math.hypot(e.x - v.x, e.y - v.y);
           if (d > 30) { this.moveTo(v, e.x, e.y, dt, 1.15); break; }
           t.cd = (t.cd || 0) - dt;
@@ -10601,7 +10917,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
             if (v.hobby === 'shell' || v.hobby === 'fossil') {
               const src = w.nearestWater(v.x, v.y);
               if (src) { tx = src.x; ty = src.y; }
-            } else if (v.hobby === 'paint') {
+            } else if (v.hobby === 'paint' || t.paint) {
               const cave = w.cave;
               if (Math.hypot(v.x - cave.x, v.y - cave.y) < 700) { tx = cave.x - 60; ty = cave.y + 60; }
               else { tx = w.cx + 60; ty = w.cy + 40; }
@@ -10632,6 +10948,19 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
             v.hobbyCount = (v.hobbyCount || 0) + 1;
             if (v.hobby === 'shell') { G.res.shell = (G.res.shell || 0) + 1; w.addFloat(v.x, v.y - 34, '🐚 +1', '#f0e0b0'); }
             if (v.hobby === 'fossil') { G.addRes('stone', 1, true); w.addFloat(v.x, v.y - 34, '🪨 +1', '#e0d8c0'); }
+            // the one who saw the blue light puts it on the wall — nobody else
+            if ((v.hobby === 'paint' || t.paint) && v.ufoWitness && G.caveFound && G.caveFound() && !G.muralCount('ufo')) {
+              for (let i = 0; i < 14; i++) {
+                G.caveArt.paints.push({
+                  x: 0.66 + U.rand(0, 0.18), y: 0.18 + U.rand(0, 0.14),
+                  c: i % 3 === 0 ? '#bfeaff' : '#7cd8c8'
+                });
+              }
+              if (G.caveArt.paints.length > 900) G.caveArt.paints.splice(0, G.caveArt.paints.length - 900);
+              v.ufoWitness = null;
+              G.addMural('ufo', { who: v.name });
+              G.toast('🛸 ' + v.name + '이(가) 동굴 벽에 하늘에서 본 푸른 빛을 그렸습니다.', 'story', 6000);
+            }
 
             if (v.hobby === 'flute' || v.hobby === 'song') {
               for (const o of this.villagers) {
@@ -10940,8 +11269,23 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       const res = v.carry.res;
       const amount = Math.round(v.carry.amt);
       if (!res || amount <= 0) { v.carry = { res: null, amt: 0 }; return; }
-      const added = G.addRes(res, amount, true);
-      if (added > 0.1) this.G.world.addFloat(v.x, v.y - 32, '+' + Math.round(added) + ' ' + (EC.MAT[res] ? EC.MAT[res].icon : ''), '#f0e0b0');
+      const icon = (EC.MAT[res] ? EC.MAT[res].icon : (EC.GOODS[res] ? EC.GOODS[res].icon : ''));
+      const name = (EC.MAT[res] ? EC.MAT[res].name : (EC.GOODS[res] ? EC.GOODS[res].name : res));
+      let added = 0;
+      if (res === 'wood') {
+        // firewood is the one thing the middle fire keeps: somebody carries it in
+        added = G.addRes(res, amount, true);
+        if (added > 0.1) G.world.addFloat(v.x, v.y - 32, '+' + Math.round(added) + ' ' + icon, '#f0e0b0');
+        this.note(v, '🪵', '채집', '나무 ' + Math.round(added) + '을(를) 모아 불가에 쌓아 두었다.');
+      } else {
+        // hammers, hides and berries stay with the person who brought them home:
+        // they eat it, build with it, trade it at a stall or give it away
+        const p = this.pouchOf(v);
+        p[res] = (p[res] || 0) + amount;
+        added = amount;
+        G.world.addFloat(v.x, v.y - 32, '+' + Math.round(amount) + ' ' + icon, '#ffe6b0');
+        this.note(v, icon || '🎒', '채집', name + ' ' + Math.round(amount) + '을(를) 자기 가방에 넣었다.');
+      }
       if (res === 'food' || res === 'herb') G.experience(res === 'herb' ? 'herb' : 'food', amount);
       if (res === 'hide') G.experience('hide', amount);
       if (res === 'bone') G.experience('bone', amount);
@@ -11264,7 +11608,9 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       // crossing the water is what the fords are for: a step across banks is the
       // tribe's own doing, and the first crossing is written into the legend
       const side = w.riverProject(v.x, v.y).side;
-      if (v.sideLast !== undefined && v.sideLast !== side && w.fordAt(v.x, v.y)) {
+      if (v.sideLast !== undefined && v.sideLast !== side && w.fordAt(v.x, v.y) &&
+          !(v.crossT && this.G.simT - v.crossT < 12)) {
+        v.crossT = this.G.simT;
         if (this.G.onRiverCross) this.G.onRiverCross(v, v.sideLast);
       }
       v.sideLast = side;
@@ -11325,6 +11671,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           skills: v.skills, xp: v.xp, x: Math.round(v.x), y: Math.round(v.y),
           trait: v.trait, trait2: v.trait2, emotion: v.emotion, thought: v.thought,
           moodLog: (v.moodLog || []).slice(0, 3), line: v.line, work: v.workKey || null,
+          actLog: (v.actLog || []).slice(0, 5), ufoWitness: v.ufoWitness || null,
           coat: v.coat, coatStyle: v.coatStyle, hasSpear: v.hasSpear, hasBow: !!v.hasBow,
           familyId: v.familyId, pairId: v.pairId, nickname: v.nickname, deeds: v.deeds || [],
           bonds: v.bonds, grudge: v.grudge, respect: v.respect, seed: v.seed,
@@ -11337,7 +11684,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           familyId: d.familyId, crop: d.crop, planted: d.planted, water: d.water, name: d.name, id: d.id,
           furn: d.furn || null
         })),
-        families: this.families.map(f => ({ id: f.id, members: f.members, hutId: f.hutId, name: f.name, campId: f.campId || 0 })),
+        families: this.families.map(f => ({ id: f.id, members: f.members, hutId: f.hutId, name: f.name, campId: f.campId || 0, pantry: f.pantry || null })),
         graves: this.graves.slice(-40),
         graveIds: this.graves.slice(-40),
         pet: this.pet ? { x: this.pet.x, y: this.pet.y } : null,
@@ -11372,6 +11719,8 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         v.emotion = sv.emotion || 'content';
         if (sv.thought) v.thought = sv.thought;
         if (sv.moodLog) v.moodLog = sv.moodLog;
+        if (sv.actLog) v.actLog = sv.actLog;
+        if (sv.ufoWitness) v.ufoWitness = sv.ufoWitness;
         if (sv.line) v.line = sv.line;
         v.favorite = sv.favorite || null;
         v.coatStyle = sv.coatStyle || 0;
@@ -11426,7 +11775,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       // rebuild family records; hut ids are matched by familyId
       for (const f of oldFamilies) {
         const members = (f.members || []).map(id => idMap[id]).filter(id => id && this.villagers.some(v => v.id === id));
-        const fam = { id: f.id, members, hutId: 0, name: f.name, campId: f.campId || 0, lastBirth: G.simT };
+        const fam = { id: f.id, members, hutId: 0, name: f.name, campId: f.campId || 0, lastBirth: G.simT, pantry: f.pantry || null };
         const hut = this.decor.find(dd => dd.type === 'hut' && dd.familyId === f.id);
         if (hut) fam.hutId = hut.id;
         this.families.push(fam);
@@ -11599,6 +11948,11 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       o.y = U.clamp(o.y + (rng() - 0.5) * 90, 220, this.h - 200);
     }
     this.__reseeds = s;
+    // the fords (and the bridges over them) ride the new bends, and the cave
+    // stays a short walk from the fire on our own bank
+    if (this.repositionFords) this.repositionFords();
+    if (this.snapFordsToRiver) this.snapFordsToRiver();
+    if (this.pullCaveHome) this.pullCaveHome();
     if (this.makeFog) this.makeFog();
     void prev;
     return s;
@@ -12045,17 +12399,28 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
     },
 
     /* ------------------------------------------------------- the rare dinosaur
-       Not a herd animal and not a planet: once in a long while, far out past the
-       ruins, one of the old giants walks. The tribe is never attacked inside the
-       village; a brave band may drive it off and carry home a tooth. */
+       Not a herd animal and not a planet: once in a long while, far out on the
+       far bank past the ruins, one of the old giants walks. It never comes near
+       the fire — a giant in the middle of the huts used to make the village read
+       like a monster film — and the tribe is never attacked at home. */
     dinoTick(G, dt) {
+      // The giants and their rope raid are gone: they brought more bugs and more
+      // confusion than wonder, and the far wild is the herds' own country now.
+      if (G.dino) G.dino = null;
+      if (G.dinoRaid) G.dinoRaid = null;
+      void dt;
+      return;
+    },
+
+    /* the old roamers are kept only so an old save cannot wake one up */
+    dinoTickLegacy(G, dt) {
       if (G.dino) {
         const d = G.dino;
         d.t += dt;
         const slow = G.dinoRaid ? (1 - Math.min(0.92, (G.dinoRaid.tie || 0) * 0.95)) : 1;
         d.x += d.dir * d.spd * dt * slow;
         d.y += Math.sin(d.t * 0.6) * 6 * dt;
-        if (d.x < G.world.w * 0.55 || d.x > G.world.w - 140) d.dir *= -1;
+        this.keepDinoOut(G, d);
         // the tribe notices: the nearest adult points and steps back
         if (!d.seen) {
           const near = G.colony.villagers.find(v => !v.dead && v.age !== 'child' && Math.hypot(v.x - d.x, v.y - d.y) < 420);
@@ -12063,7 +12428,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
             d.seen = true;
             near.emoji = '😲'; near.emojiT = 5;
             near.bubble = 'shake';
-            G.toast('🦖 ' + d.def.icon + ' ' + d.def.name + '을(를) 먼 외곽에서 보았습니다! ' + near.name + '이(가) 숨을 삼켰습니다.', 'story', 6500);
+            G.toast('🦖 ' + d.def.icon + ' ' + d.def.name + '을(를) 강 건너 먼 외곽에서 보았습니다! ' + near.name + '이(가) 숨을 삼켰습니다.', 'story', 6500);
             G.addMural('beast', { beast: d.def.name });
             G.audio.play('event');
             this.G.world.burst(d.x, d.y - 30, 20, '#c8b070', 40, 60);
@@ -12081,11 +12446,66 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         G.dinoT = U.rand(420, 780);
         if (G.day < 3) return;
         const def = U.pick(DINOS);
-        const x = U.clamp(G.world.w * (0.62 + Math.random() * 0.3), G.world.w * 0.55, G.world.w - 160);
-        const y = U.clamp(G.world.h * (0.3 + Math.random() * 0.5), 200, G.world.h - 200);
+        const home = this.dinoHome(G);
+        const x = home.x, y = home.y;
         G.dino = { def: def, x: x, y: y, dir: Math.random() < 0.5 ? 1 : -1, spd: 26 + Math.random() * 14, t: 0, hp: 220, seen: false };
         this.G.world.burst(x, y, 24, '#c8b070', 40, 40);
       }
+    },
+
+    /* the wild far bank: at least 1,000px from the fire and across the water,
+       where the ruins and the mammoth plain are. A giant belongs out there. */
+    dinoZoneR(G) {
+      const base = (G && G.core && G.core.lightR) ? G.core.lightR : 200;
+      return Math.max(1000, base * 4);
+    },
+    inDinoZone(G, x, y) {
+      const w = G.world;
+      if (Math.hypot(x - w.cx, y - w.cy) < this.dinoZoneR(G)) return false;
+      if (w.waterAt(x, y, 30) || w.inPond(x, y)) return false;
+      if (w.otherBank && !w.otherBank(x, y, w.cx, w.cy)) return false;
+      return x > 120 && y > 120 && x < w.w - 120 && y < w.h - 120;
+    },
+    dinoHome(G) {
+      const w = G.world;
+      for (let i = 0; i < 80; i++) {
+        const side = w.w * 0.5 + Math.random() * (w.w * 0.46);
+        const x = U.clamp(side, 160, w.w - 160);
+        const y = U.clamp(U.rand(200, w.h - 200), 160, w.h - 160);
+        if (this.inDinoZone(G, x, y)) return { x, y };
+      }
+      // no far bank on this seed: the farthest dry corner will do
+      const cands = [
+        { x: w.w - 220, y: 220 }, { x: w.w - 220, y: w.h - 220 },
+        { x: 220, y: 220 }, { x: 220, y: w.h - 220 }
+      ].sort((a, b) => Math.hypot(b.x - w.cx, b.y - w.cy) - Math.hypot(a.x - w.cx, a.y - w.cy));
+      return cands[0];
+    },
+    /* the fire pushes it back: no giant is ever drawn in among the huts */
+    keepDinoOut(G, d) {
+      if (!d) d = G.dino;
+      if (!d) return d;
+      const w = G.world;
+      const R = this.dinoZoneR(G);
+      const dx = d.x - w.cx, dy = d.y - w.cy;
+      const dist = Math.hypot(dx, dy) || 1;
+      if (dist < R) {
+        const k = R / dist;
+        d.x = w.cx + dx * k; d.y = w.cy + dy * k;
+        d.dir = dx >= 0 ? 1 : -1;
+      }
+      if (w.otherBank && !w.otherBank(d.x, d.y, w.cx, w.cy)) {
+        // it stepped onto our bank: turn around and walk back over
+        d.x = U.clamp(w.cx + (d.x - w.cx) * 1.0 + 1400, 200, w.w - 200);
+        d.dir = -d.dir;
+      }
+      if (w.waterAt(d.x, d.y, 10) || w.inPond(d.x, d.y)) {
+        const sp = w.safeSpot ? w.safeSpot(d.x, d.y) : null;
+        if (sp) { d.x = sp.x; d.y = sp.y; }
+      }
+      d.x = U.clamp(d.x, 120, w.w - 120);
+      d.y = U.clamp(d.y, 120, w.h - 120);
+      return d;
     },
 
     dinoReward(G, d) {
@@ -12111,24 +12531,45 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       if (G.nightAmt && G.nightAmt() > 0.34) { G.toast('🌙 공룡 사냥은 낮에만 나섭니다. 해가 뜨면 다시 부르세요.', 'warn', 4600); return false; }
       if (G.dinoRaid) return false;
       const adults = G.colony.villagers.filter(v => !v.dead && v.age === 'adult' && v.hp > v.hpMax * 0.45);
-      if (adults.length < 3) {
-        G.toast('🦖 공룡을 묶으려면 성인 세 명이 최소입니다. 지금은 ' + adults.length + '명뿐이라 위험합니다.', 'warn', 5200);
+      // a giant is not a boar: three people with a rope cannot hold one. The
+      // tribe has to be big enough to spare six hunters and to arm four of them.
+      const need = this.raidNeed();
+      if (G.pop < need.pop) {
+        G.toast('🦖 공룡을 묶으려면 부족이 ' + need.pop + '명은 되어야 합니다. 지금은 ' + G.pop + '명뿐이니 불을 흔들어 마을에서 쫓아내는 것이 최선입니다.', 'warn', 5600);
         return false;
       }
-      const party = adults.sort((a, b) => (b.skills.hunt + (b.hasSpear ? 3 : 0)) - (a.skills.hunt + (a.hasSpear ? 3 : 0))).slice(0, 6);
+      if (adults.filter(v => v.hasSpear || v.hasBow).length < need.armed || adults.length < need.adults) {
+        G.toast('🦖 창과 활을 든 사냥꾼이 ' + need.armed + '명은 있어야 합니다 (지금 ' + adults.filter(v => v.hasSpear || v.hasBow).length + '명). 장비를 더 만들 때까지는 불로 쫓아냅니다.', 'warn', 5800);
+        return false;
+      }
+      const party = adults.sort((a, b) => (b.skills.hunt + (b.hasSpear ? 3 : 0) + (b.hasBow ? 2 : 0)) - (a.skills.hunt + (a.hasSpear ? 3 : 0) + (a.hasBow ? 2 : 0))).slice(0, 6);
       const raiders = party.map((v, i) => {
         v.task = { type: 'dinoRaid', t: 0, idx: i, rope: i < Math.ceil(party.length * 0.6), hurt: 0 };
         v.__raidTask = v.task;
-        v.emoji = i < Math.ceil(party.length * 0.6) ? '🪢' : '🏹';
+        v.emoji = i < Math.ceil(party.length * 0.6) ? '🪢' : (v.hasBow ? '🏹' : '🏹');
         v.emojiT = 5;
         v.moving = true;
         return v.id;
       });
       G.dinoRaid = { t: 0, dur: 64, raiders: raiders, tie: 0, hp: G.dino.hp, maxHp: G.dino.hp, wounds: 0, done: false };
-      G.toast('🪢 ' + party.length + '명이 밧줄과 창을 들고 ' + G.dino.def.name + ' 앞에 섰습니다. 밧줄이 조여야 창이 들어갑니다.', 'story', 6000);
+      G.toast('🪢 부족이 단단히 준비해 ' + party.length + '명이 밧줄과 창을 들고 ' + G.dino.def.name + ' 앞에 섰습니다. 밧줄이 조여야 창이 들어갑니다.', 'story', 6200);
       G.addMural('raid', { beast: G.dino.def.name });
       G.audio.play('event');
       return true;
+    },
+
+    /* what a raid asks of a tribe: enough people to spare, enough hands armed */
+    raidNeed() {
+      return { pop: 7, adults: 6, armed: 4 };
+    },
+    raidReady(G) {
+      const need = this.raidNeed();
+      const adults = G.colony.villagers.filter(v => !v.dead && v.age === 'adult' && v.hp > v.hpMax * 0.45);
+      const armed = adults.filter(v => v.hasSpear || v.hasBow).length;
+      return {
+        ok: G.pop >= need.pop && adults.length >= need.adults && armed >= need.armed,
+        pop: G.pop, need: need, adults: adults.length, armed: armed
+      };
     },
 
     raidTick(G, dt) {
@@ -12819,13 +13260,17 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
     dinoCard(G) {
       const d = G.dino;
       if (!d) return null;
+      const r = this.raidReady(G);
+      const need = r.need;
       return {
         title: d.def.icon + ' ' + d.def.name,
         meta: '고대 공룡 · 몸길이 약 ' + (d.def.key === 'brachio' ? '22' : d.def.key === 'trex' ? '12' : '9') + 'm · ' + d.def.temper,
-        desc: d.def.desc + ' 마을 안으로는 절대 들어오지 않고, 먼 외곽의 폐허와 산 너머만 걷습니다.',
+        desc: d.def.desc + ' 마을 안으로는 절대 들어오지 않고, 강 건너 먼 외곽의 폐허와 들판만 걷습니다.',
+        ready: r.ok,
+        need: '부족 ' + need.pop + '명 이상 · 성인 ' + need.adults + '명 · 창·활 ' + need.armed + '명 (지금 ' + r.pop + '명 · ' + r.adults + '명 · ' + r.armed + '명)',
         actions: [
-          { key: 'drive', label: '🔥 몰아내기' },
-          { key: 'hunt', label: '🦴 협동 사냥 (성인 3명)' }
+          { key: 'drive', label: '🔥 몰아내기', locked: false },
+          { key: 'hunt', label: '🦴 공룡 사냥 원정', locked: !r.ok }
         ]
       };
     }
@@ -15191,18 +15636,91 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       return best;
     }
 
-    /* a folk's own UFO: the one they built, else the home they sleep nearest */
+    /* a folk's own UFO: the one they built, else the home their family built */
     homeOf(f) {
       if (!f) return null;
       const own = f.homeId ? this.builds.find(b => b.id === f.homeId && b.built) : null;
       if (own) return own;
+      const fam = this.familyOf(f);
+      if (fam && fam.homeId) return this.builds.find(b => b.id === fam.homeId && b.built) || null;
       return null;
+    }
+
+    /* who lives in this ship, and whose name it carries */
+    homeFolk(b) {
+      if (!b) return [];
+      if (b.familyId) return this.folk.filter(f => f.familyId === b.familyId);
+      return this.folk.filter(f => f.homeId === b.id || f.id === b.owner);
+    }
+    homeName(b) {
+      if (!b) return 'UFO 집';
+      const kin = this.homeFolk(b);
+      const fam = b.familyId && this.familyStore ? this.familyStore[b.familyId] : null;
+      void fam;
+      if (b.familyId && kin.length >= 2) return kin.slice(0, 2).map(f => f.name).join('·') + '네 UFO 집';
+      const own = this.folk.find(f => f.id === b.owner) || kin[0];
+      return own ? own.name + '의 UFO 집' : 'UFO 집';
+    }
+    /* what the household keeps inside: family store plus what they carry */
+    homeItems(b) {
+      const pot = {};
+      const add = (src) => { if (src) for (const k in src) if (src[k] > 0) pot[k] = (pot[k] || 0) + src[k]; };
+      if (b && b.familyId && this.familyStore && this.familyStore[b.familyId]) add(this.familyStore[b.familyId].stash);
+      for (const f of this.homeFolk(b)) add(f.stash);
+      const gd = EC.ALIEN_GOODS || {};
+      return Object.keys(pot).filter(k => pot[k] >= 1).map(k => ({
+        k: k, n: Math.floor(pot[k]),
+        icon: (gd[k] || {}).icon || '📦', name: (gd[k] || {}).name || k
+      })).sort((a, c) => c.n - a.n);
+    }
+
+    /* ------------------------------------------------------- couple and home
+       A grown folk keeps its own satchel. When two of them pair, the two
+       satchels become one family store and the family raises one UFO home for
+       the two of them (and their children) — not a ship each. */
+    familyOf(f) {
+      if (!f || !f.familyId) return null;
+      this.familyStore = this.familyStore || {};
+      const fam = this.familyStore[f.familyId] || (this.familyStore[f.familyId] = { stash: {}, homeId: 0 });
+      if (!fam.stash) fam.stash = {};
+      return fam;
+    }
+    stashOf(f) {
+      const fam = this.familyOf(f);
+      return fam ? fam.stash : (f.stash || (f.stash = {}));
+    }
+    joinFamily(a, c, child) {
+      const id = a.familyId || c.familyId || (this.nextFamily = (this.nextFamily || 1) + 1);
+      a.familyId = c.familyId = id;
+      if (child) child.familyId = id;
+      const fam = this.familyOf(a);
+      // the two satchels become one: what is theirs is now the household's
+      const merge = (f) => {
+        const own = f.stash || {};
+        for (const k in own) {
+          const n = Math.floor(own[k] || 0);
+          if (n > 0) fam.stash[k] = (fam.stash[k] || 0) + n;
+          own[k] = own[k] - Math.floor(own[k] || 0);
+        }
+      };
+      merge(a); merge(c);
+      // one of them may already have a ship: it becomes the family's
+      if (!fam.homeId) {
+        const own = (a.homeId && this.builds.find(b => b.id === a.homeId && b.built)) ||
+          (c.homeId && this.builds.find(b => b.id === c.homeId && b.built)) || null;
+        if (own) { fam.homeId = own.id; own.familyId = id; }
+      }
+      a.homeId = fam.homeId || 0;
+      c.homeId = fam.homeId || 0;
+      if (child) child.homeId = fam.homeId || 0;
+      this.pushLog('🛸 ' + a.name + '와 ' + c.name + '이(가) 한 가족이 되어 살림을 합치고 함께 살 집을 짓습니다.');
+      return fam;
     }
 
     /* the parts for a home come out of that folk's own satchel first, then the
        common pile — so a house is something a person really saved up for */
     payFor(f, cost) {
-      const stash = f.stash || {};
+      const stash = this.stashOf(f);
       const use = {};
       let total = 0;
       for (const k in cost) {
@@ -15223,6 +15741,21 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       return true;
     }
 
+    /* pay a cost out of any store (a household's own larder) */
+    payFrom(stash, cost) {
+      if (!stash) return false;
+      let have = 0, total = 0;
+      for (const k in cost) { have += Math.min(cost[k], (stash[k] || 0) + (this.res[k] || 0)); total += cost[k]; }
+      if (have < total) return false;
+      for (const k in cost) {
+        let left = cost[k];
+        const s = Math.min(stash[k] || 0, left);
+        stash[k] = (stash[k] || 0) - s;
+        left -= s;
+        if (left > 0) this.res[k] = Math.max(0, (this.res[k] || 0) - left);
+      }
+      return true;
+    }
     /* nobody walks in another's skin: a soft push keeps the folk an arm's
        length apart, so a crowd stands as a crowd and not as one body */
     separate(dt) {
@@ -15378,7 +15911,15 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
             if (b.owner) {
               const own = this.folk.find(q => q.id === b.owner);
               if (own) {
-                own.homeId = b.id;
+                // one home serves the whole household when it belongs to a family
+                if (b.familyId) {
+                  const fam = this.familyOf(own) || (this.familyStore && this.familyStore[b.familyId]);
+                  if (fam) fam.homeId = b.id;
+                  for (const q of this.folk) if (q.familyId === b.familyId) q.homeId = b.id;
+                  this.pushLog('🛸 ' + own.name + '의 가족이 함께 살 UFO 집이 완성되었습니다.');
+                } else {
+                  own.homeId = b.id;
+                }
                 own.job = 'rest';
                 own.target = b;
                 this.pushLog('🛸 ' + own.name + '이(가) 자기 UFO 집을 얻었습니다. 오늘 밤은 자기 배 안에서 잡니다.');
@@ -15454,22 +15995,37 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       if (this.builds.filter(b => b.built).length >= 16) return;
       this.nextBuildT = 7 + Math.random() * 6;
       // before stalls and lamps: every folk wants a UFO of their own to sleep in
-      const homeless = this.folk.filter(f => !this.homeOf(f) && !this.builds.some(b => b.owner === f.id && !b.built));
-      if (homeless.length) {
-        const f = homeless[0];
+      // only a couple raises a ship: a solo folk keeps saving its spores. When
+      // two of them become a family, that family builds exactly one UFO home and
+      // only its own members live in it.
+      this.familyStore = this.familyStore || {};
+      const famIds = Object.keys(this.familyStore).filter(id => {
+        if (+id <= 0) return false;
+        const fam = this.familyStore[id];
+        if (fam.homeId) return false;
+        if (this.builds.some(b => b.familyId === +id)) return false;
+        const mem = this.folk.filter(f => f.familyId === +id);
+        return mem.length >= 2;
+      });
+      if (famIds.length) {
+        const fid = +famIds[0];
+        const mem = this.folk.filter(f => f.familyId === fid);
+        const f = mem.find(q => q.age === 'adult') || mem[0];
         const def = BUILDS.ufoHome;
-        if (this.payFor(f, def.cost)) {
+        const fam = this.familyStore[fid];
+        if (f && this.payFrom(fam.stash, def.cost)) {
           const ang = f.bias + U.rand(-0.5, 0.5);
           const rad = 70 + Math.random() * 90;
           const site = {
             id: ++this.buildId, type: 'ufoHome',
             x: U.clamp(f.x + Math.cos(ang) * rad, 70, this.w - 70),
             y: U.clamp(f.y + Math.sin(ang) * rad * 0.8, 70, this.h - 70),
-            built: false, progress: 0.02, helperId: 0, phase: Math.random() * TAU, owner: f.id
+            built: false, progress: 0.02, helperId: 0, phase: Math.random() * TAU, owner: f.id,
+            familyId: fid
           };
           this.builds.push(site);
           this.buildSite = site;
-          this.pushLog('🛸 ' + f.name + '이(가) 자기 UFO 집을 짓기 시작했습니다.');
+          this.pushLog('🛸 ' + mem.map(q => q.name).slice(0, 2).join('·') + ' 부부가 함께 살 UFO 집을 짓기 시작했습니다.');
           return;
         }
       }
@@ -15675,10 +16231,26 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           this.souvenirs = this.souvenirs || [];
           this.souvenirs.push({ icon: '🛸', planet: tour.planet });
           this.pushLog('🛸 ' + tour.who + '이(가) ' + tour.planet + ' 행성에서 몰래 구경하고 돌아왔습니다.');
-          if (G && G.caveArt && G.stoneVisited !== undefined) { /* the stone cave keeps the trace */ }
-          if (G && G.caveArt) {
-            G.caveArt.paints.push({ x: 0.66 + Math.random() * 0.16, y: 0.18 + Math.random() * 0.12, c: '#7cd8c8' });
-            if (G.caveArt.paints.length > 900) G.caveArt.paints.shift();
+          // a visit to the stone world is only remembered by someone who was
+          // awake and outdoors to see it — and that witness does the painting
+          if (G && tour.planet === '석기 지구' && G.colony) {
+            const awake = G.colony.villagers.filter(v => !v.dead &&
+              !(v.task && ['sleep', 'nap', 'indoor'].indexOf(v.task.type) >= 0));
+            const outdoors = awake.filter(v => !G.colony.decor.some(d => d.type === 'hut' && d.built &&
+              Math.hypot(d.x - v.x, d.y - v.y) < 26));
+            const seers = outdoors.filter(v => Math.hypot(v.x - G.world.cx, v.y - G.world.cy) < 1400);
+            if (seers.length && Math.random() < 0.75) {
+              const w = U.pick(seers);
+              w.ufoWitness = { at: G.simT, day: G.day };
+              w.emoji = '😲🛸'; w.emojiT = 6;
+              w.thought = '밤하늘에서 푸른 빛이 조용히 내려와 숲 위를 지나갔다. 무언가가 우리를 보고 떠났다.';
+              if (!w.moodLog) w.moodLog = [];
+              w.moodLog.unshift({ emoji: '🛸', label: '목격', text: '하늘에서 푸른 빛을 탄 것이 내려와 숲 위를 지나갔다. 나만 봤다.', day: G.day + '일차' });
+              if (w.moodLog.length > 6) w.moodLog.pop();
+              if (G.started && G.planet === 'stone') {
+                G.toast('🛸 ' + w.name + '이(가) 밤하늘의 푸른 빛을 보았습니다. 동굴 벽에 그리러 갑니다.', 'story', 5600);
+              }
+            }
           }
           if (G && G.started && G.planet === 'alien') G.toast('🛸 ' + tour.who + '이(가) ' + tour.planet + ' 행성을 몰래 구경하고 기념품을 가져왔습니다.', 'good', 5200);
         }
@@ -15732,8 +16304,8 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
             this.pushLog('👶 ' + a.name + '와 ' + c.name + ' 사이에 아이 ' + child.name + '이(가) 태어났습니다.');
             if (G && G.started && G.planet === 'alien') G.toast('👶 ' + child.name + '이(가) 태어났습니다 — 눈 ' + child.genes.eyes + '개, 지느러미 ' + child.genes.fins, 'birth', 5600);
             this.folkBonds[key] = 0;
-            a.familyId = c.familyId = (a.familyId || (this.nextFamily = (this.nextFamily || 1) + 1));
-            child.familyId = a.familyId;
+            this.joinFamily(a, c, child);
+            if (G && G.started && G.planet === 'alien') G.toast('🛸 ' + a.name + '와 ' + c.name + '이(가) 한 가족이 되었습니다 — 살림을 합치고 함께 살 UFO 집을 짓습니다.', 'story', 5600);
             return;
           }
         }
@@ -15773,8 +16345,10 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           folk: this.folk.map(f => ({
             id: f.id, name: f.name, x: Math.round(f.x), y: Math.round(f.y), hue: f.hue, eye: f.eye,
             antenna: f.antenna, energy: Math.round(f.energy), full: Math.round(f.full),
-            genes: f.genes, age: f.age, familyId: f.familyId
+            genes: f.genes, age: f.age, familyId: f.familyId, homeId: f.homeId || 0,
+            stash: f.stash || null
           })),
+          familyStore: this.familyStore || {}, nextFamily: this.nextFamily || 1,
           fuel: Math.round(this.fuel || 0), beacon: this.beacon, souvenirs: this.souvenirs || [],
           stats: this.stats,
           notified: this.notified, log: this.log.slice(0, 12)
@@ -15833,6 +16407,8 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         }
         this.notified = d.notified || [];
         this.log = d.log || [];
+        this.familyStore = d.familyStore || {};
+        this.nextFamily = d.nextFamily || 1;
         this.clampCam();
         return true;
       } catch (e) { return false; }
@@ -16379,6 +16955,23 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
 
    Everything is Canvas 2D and DOM already in the bundle: no network, no fonts. */
 (function () {
+  /* a rounded rectangle, local to this file: the renderer's helper lives inside
+     its own module and a call to it from the park used to throw, which stopped
+     the frame before a single animal was drawn */
+  function rrect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r || 0, Math.abs(w) / 2, Math.abs(h) / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
   const EC = window.EC = window.EC || {};
   const U = EC.util;
   const TAU = Math.PI * 2;
@@ -16424,8 +17017,8 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       accent: '#ffcf7a', breeds: DOG_BREEDS, names: DOG_NAMES, young: '강아지',
       water: '개울', waterColor: '#7cc6d8',
       items: [
-        { key: 'doghouse', name: '강아지집', icon: '🏠', unlock: 0, desc: '비를 피해 들어가 자는 작은 집.' },
         { key: 'bowl', name: '물그릇', icon: '🥣', unlock: 0, desc: '늘 시원한 물이 고여 있는 그릇.' },
+        { key: 'hammock', name: '마당 해먹', icon: '🛖', unlock: 0, desc: '나무 사이에 매단 그물 침대 — 들어가 숨지 않고 그 위에 드러누워 잡니다.' },
         { key: 'playground', name: '모래 놀이터', icon: '🏖️', unlock: 10, desc: '모래를 파고 도는 작은 놀이터.' },
         { key: 'tunnel', name: '터널', icon: '🕳️', unlock: 22, desc: '들락날락하기 좋아하는 통.' },
         { key: 'hoop', name: '점프 링', icon: '⭕', unlock: 34, desc: '뛰어 넘으면 기분이 좋아지는 링.' }
@@ -16616,7 +17209,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       this.items = [];
       const yard = this.yard();
       const start = [
-        { key: this.kind === 'dog' ? 'doghouse' : 'cushion', x: this.cx - yard.rx * 0.64, y: this.cy + yard.ry * 0.3 },
+        { key: this.kind === 'dog' ? 'hammock' : 'cushion', x: this.cx - yard.rx * 0.64, y: this.cy + yard.ry * 0.3 },
         { key: this.kind === 'dog' ? 'bowl' : 'box', x: this.cx + yard.rx * 0.58, y: this.cy + yard.ry * 0.52 }
       ];
       for (const it of start) this.items.push({ key: it.key, x: it.x, y: it.y, at: 0 });
@@ -17184,7 +17777,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
 
     favouriteSpot(p) {
       const own = this.items.filter(it => {
-        if (this.kind === 'dog') return ['doghouse', 'bowl', 'playground', 'tunnel', 'hoop'].indexOf(it.key) >= 0;
+        if (this.kind === 'dog') return ['hammock', 'bowl', 'playground', 'tunnel', 'hoop'].indexOf(it.key) >= 0;
         return ['cushion', 'box', 'tower', 'scratcher', 'window'].indexOf(it.key) >= 0;
       });
       const y = this.yard();
@@ -17291,7 +17884,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       this.day = d.day || 1;
       this.dayT = Number.isFinite(d.dayT) ? d.dayT : 0.3;
       this.t = d.t || 20;
-      this.items = (d.items || []).map(i => ({ key: i.key, x: i.x, y: i.y, at: 0 }));
+      this.items = (d.items || []).map(i => ({ key: i.key === 'doghouse' ? 'hammock' : i.key, x: i.x, y: i.y, at: 0 }));
       this.pets = d.pets.map(p => {
         const pet = this.makePet({ gender: p.gender, name: p.name, genes: p.genes, bond: p.bond, happy: p.happy, energy: p.energy, hunger: p.hunger, x: p.x, y: p.y });
         pet.id = p.id || pet.id;
@@ -17890,6 +18483,21 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           ctx.beginPath(); ctx.moveTo(-34, -28); ctx.lineTo(0, -58); ctx.lineTo(34, -28); ctx.lineTo(24, -28); ctx.lineTo(0, -46); ctx.lineTo(-24, -28); ctx.closePath(); ctx.fill();
           ctx.fillStyle = '#3a2416';
           ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-10, -20); ctx.quadraticCurveTo(0, -32, 10, -20); ctx.lineTo(10, 0); ctx.closePath(); ctx.fill();
+          break;
+        }
+        case 'hammock': {
+          // a slung net bed between two posts: the dog lies on top, in plain sight
+          ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(-34, 0); ctx.lineTo(-34, -44); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(34, 0); ctx.lineTo(34, -44); ctx.stroke();
+          ctx.fillStyle = '#c8784e';
+          ctx.beginPath(); ctx.moveTo(-32, -34); ctx.quadraticCurveTo(0, -16, 32, -34);
+          ctx.quadraticCurveTo(0, -6, -32, -34); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,240,210,.45)'; ctx.lineWidth = 1;
+          for (let i = 0; i < 6; i++) {
+            const x = -26 + i * 10;
+            ctx.beginPath(); ctx.moveTo(x, -32); ctx.lineTo(x + 4, -22); ctx.stroke();
+          }
           break;
         }
         case 'bowl': {
@@ -18779,30 +19387,102 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         ctx.fill();
       }
       ctx.restore();
-      // cave mouth
+      // ---- the cave: a rock face with an arch, boulders, moss and torches
       ctx.save();
-      ctx.fillStyle = cliffPat || '#4a443c';
+      const cw = c.w, ch = c.h;
+      // a broad rocky face behind the mouth so the hill reads as a hillside
+      const face = ctx.createRadialGradient(c.x - cw * 0.1, c.y - ch * 0.3, cw * 0.15, c.x, c.y, cw * 0.95);
+      face.addColorStop(0, cliffPat ? 'rgba(0,0,0,0)' : '#6a6055');
+      face.addColorStop(1, 'rgba(40,36,30,0)');
+      ctx.fillStyle = cliffPat || face;
       ctx.beginPath();
-      ctx.ellipse(c.x, c.y, c.w * 0.55, c.h * 0.62, 0, 0, TAU);
+      ctx.ellipse(c.x, c.y - ch * 0.12, cw * 0.86, ch * 1.0, 0, 0, TAU);
       ctx.fill();
-      const grd = ctx.createRadialGradient(c.x + 10, c.y + 10, 8, c.x, c.y, c.w * 0.5);
-      grd.addColorStop(0, '#0b0907');
-      grd.addColorStop(0.7, '#14100c');
-      grd.addColorStop(1, 'rgba(20,16,12,0)');
+      if (cliffPat) {
+        ctx.fillStyle = face;
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y - ch * 0.12, cw * 0.86, ch * 1.0, 0, 0, TAU);
+        ctx.fill();
+      }
+      // boulders piled into a dome — an arch, not a hole in the ground
+      const rocks = 15;
+      for (let i = 0; i < rocks; i++) {
+        const a = Math.PI + (i / (rocks - 1)) * Math.PI;
+        const rx = c.x + Math.cos(a) * cw * 0.56;
+        const ry = c.y + Math.sin(a) * ch * 0.95 + ch * 0.22;
+        const sz = cw * (0.13 + ((i * 37) % 7) * 0.012);
+        ctx.fillStyle = i % 3 === 0 ? '#847a68' : (i % 3 === 1 ? '#6f6656' : '#968a74');
+        ctx.beginPath();
+        ctx.moveTo(rx - sz, ry + sz * 0.7);
+        ctx.lineTo(rx - sz * 0.55, ry - sz * 0.75);
+        ctx.lineTo(rx + sz * 0.35, ry - sz * 0.9);
+        ctx.lineTo(rx + sz, ry + sz * 0.55);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,246,220,.07)';
+        ctx.beginPath();
+        ctx.ellipse(rx - sz * 0.15, ry - sz * 0.45, sz * 0.5, sz * 0.28, -0.3, 0, TAU);
+        ctx.fill();
+      }
+      // the dark mouth inside the arch, deepest at the back
+      const grd = ctx.createRadialGradient(c.x, c.y + ch * 0.3, 4, c.x, c.y + ch * 0.2, cw * 0.5);
+      grd.addColorStop(0, '#070605');
+      grd.addColorStop(0.55, '#100d0a');
+      grd.addColorStop(1, 'rgba(18,15,12,0.15)');
       ctx.fillStyle = grd;
       ctx.beginPath();
-      ctx.ellipse(c.x + 8, c.y + 12, c.w * 0.36, c.h * 0.46, 0.1, 0, TAU);
+      ctx.moveTo(c.x - cw * 0.34, c.y + ch * 0.44);
+      ctx.quadraticCurveTo(c.x - cw * 0.36, c.y - ch * 0.34, c.x, c.y - ch * 0.42);
+      ctx.quadraticCurveTo(c.x + cw * 0.36, c.y - ch * 0.34, c.x + cw * 0.34, c.y + ch * 0.44);
+      ctx.closePath();
       ctx.fill();
-      // ochre handprints at the entrance
+      // stalactite teeth at the top of the mouth and a lit lip at the bottom
+      ctx.fillStyle = 'rgba(20,17,14,.9)';
       for (let i = 0; i < 5; i++) {
-        const hx = c.x - 70 + i * 26, hy = c.y - 20 + Math.sin(i * 1.7) * 14;
-        ctx.fillStyle = 'rgba(176,86,52,0.5)';
-        ctx.beginPath(); ctx.arc(hx, hy, 4.5, 0, TAU); ctx.fill();
+        const sx = c.x - cw * 0.24 + i * cw * 0.12;
+        ctx.beginPath();
+        ctx.moveTo(sx - 7, c.y - ch * 0.3);
+        ctx.lineTo(sx, c.y - ch * 0.12 - (i % 2) * 10);
+        ctx.lineTo(sx + 7, c.y - ch * 0.3);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(150,128,96,.25)';
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y + ch * 0.42, cw * 0.3, ch * 0.1, 0, 0, TAU);
+      ctx.fill();
+      // moss and grass on the rocks
+      for (let i = 0; i < 14; i++) {
+        const a = Math.PI + (i / 14) * Math.PI;
+        const mx = c.x + Math.cos(a) * cw * (0.44 + (i % 3) * 0.09);
+        const my = c.y + Math.sin(a) * ch * (0.8 + (i % 4) * 0.1) + ch * 0.16;
+        ctx.fillStyle = i % 2 ? 'rgba(84,104,56,.42)' : 'rgba(104,124,70,.34)';
+        ctx.beginPath(); ctx.ellipse(mx, my, 10 + (i % 3) * 4, 5, 0.2, 0, TAU); ctx.fill();
+      }
+      // ochre handprints either side of the entrance
+      for (let i = 0; i < 6; i++) {
+        const hx = c.x - 86 + i * 34, hy = c.y + 26 + Math.sin(i * 1.7) * 20;
+        ctx.fillStyle = 'rgba(186,92,54,0.55)';
+        ctx.beginPath(); ctx.arc(hx, hy, 5, 0, TAU); ctx.fill();
         for (let f = 0; f < 4; f++) {
           ctx.beginPath();
-          ctx.arc(hx - 4 + f * 2.6, hy - 6 + Math.abs(f - 1.5) * 1.4, 1.2, 0, TAU);
+          ctx.arc(hx - 4.5 + f * 3, hy - 7 + Math.abs(f - 1.5) * 1.6, 1.4, 0, TAU);
           ctx.fill();
         }
+      }
+      // two torches at the mouth: the warm light that says "someone lives here"
+      const flick = 0.82 + Math.sin(t * 6.1) * 0.09 + Math.sin(t * 2.3) * 0.06;
+      for (const side of [-1, 1]) {
+        const tx = c.x + side * cw * 0.42, ty = c.y + ch * 0.16;
+        const glow = ctx.createRadialGradient(tx, ty - 16, 4, tx, ty - 16, 96 * flick);
+        glow.addColorStop(0, 'rgba(255,190,110,.42)');
+        glow.addColorStop(0.55, 'rgba(230,130,60,.16)');
+        glow.addColorStop(1, 'rgba(230,130,60,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(tx, ty - 16, 96 * flick, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#4a3a24';
+        ctx.fillRect(tx - 2.5, ty - 16, 5, 24);
+        this.flame(ctx, tx, ty - 16, 9, 16, t * 1.3 + side, '#ffb060', '#d05a24');
       }
       // cooking smoke from the neighbouring camp
       for (let i = 0; i < 4; i++) {
@@ -18814,6 +19494,11 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       }
       // a small camp fire at their mouth
       this.flame(ctx, w.caveCamp.x, w.caveCamp.y, 18, 24, t * 0.9, '#f0a860', '#c9602c');
+      // the name of the place, so a player learning the map can find it
+      ctx.textAlign = 'center';
+      ctx.font = '700 13px system-ui,sans-serif';
+      ctx.fillStyle = 'rgba(240,228,200,.86)';
+      ctx.fillText('🕳️ 동굴', c.x, c.y - ch * 1.02);
       ctx.restore();
     }
 
@@ -22398,6 +23083,11 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           unlocks: c.got, codex: c, seed: A ? (A.seed || 770231) : 770231,
           aura: A && A.beacon ? A.beacon.aura : '#7ce6d0',
           relics: A && A.relics ? A.relics.slice(0, 8) : [],
+          folkList: A ? A.folk.slice(0, 16).map(f => ({
+            n: f.name, job: f.job || '', trait: f.trait || '', eye: f.eye || '',
+            energy: Math.round(f.energy || 0), home: !!f.homeId
+          })) : [],
+          nests: A ? A.builds.filter(b => b.built && (b.type === 'nest' || b.type === 'dome')).slice(0, 8).map(b => ({ icon: (EC.ALIEN_BUILDS[b.type] || {}).icon || '🛸', name: (EC.ALIEN_BUILDS[b.type] || {}).name || '둥지' })) : [],
           line: A && A.log.length ? A.log[0].text : '아직 외계 행성에 발을 들이지 않았습니다.'
         };
       }
@@ -22430,6 +23120,37 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         murals: (G.murals || []).slice(-8).map(m => (m.kind + ':' + (m.text || '')).slice(0, 60)),
         caveArt: (G.caveArt && typeof G.caveArt === 'object') ? { paints: (G.caveArt.paints || []).length, at: G.caveArt.at || 0 } : null,
         totem: G.totemKey || null,
+        // what a guest may look into: the homes, the people and the painted cave.
+        // Only on a planet its own tribe published — the door is theirs to open.
+        homes: (() => {
+          const C = G.colony;
+          if (!C) return [];
+          return C.decor.filter(h => h.type === 'hut' && h.built && !h.destroyed).slice(0, 8).map(h => {
+            const fam = C.families.find(f => f.hutId === h.id) || null;
+            const folk = (C.hutResidents ? C.hutResidents(h) : []) || [];
+            const furn = (C.hutFurn ? C.hutFurn(h) : null) || null;
+            return {
+              name: fam ? C.familyName(fam) : '빈 움막',
+              grade: h.grade || 0, style: h.style || 0, cave: !!h.cave,
+              cozy: C.hutComfort ? Math.round(C.hutComfort(h)) : 0,
+              folk: folk.slice(0, 6).map(v => ({ n: v.name, g: v.gender, a: v.age })),
+              furn: furn ? Object.keys(furn).map(k => k + ':' + furn[k]).join(',') : ''
+            };
+          });
+        })(),
+        folkList: (G.colony.villagers || []).filter(v => !v.dead).slice(0, 16).map(v => ({
+          n: v.name, g: v.gender, a: v.age,
+          apt: (EC.aptitudeOf ? ((EC.aptitudeOf(v) || {}).name || '') : ''),
+          mood: ((EC.EMOTIONS || {})[v.emotion || 'content'] || {}).label || '',
+          hobby: (EC.hobbyOf ? ((EC.hobbyOf(v.hobby) || {}).name || '') : '')
+        })),
+        caveView: (G.cave && G.cave.met) ? {
+          paints: ((G.caveArt && G.caveArt.paints) ? G.caveArt.paints.slice(-70) : []).map(p =>
+            [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100, p.c || '#c9803f']),
+          totem: G.totemKey || null,
+          finds: (G.caveFinds || []).slice(-6).map(f => f.icon + ' ' + f.name),
+          murals: (G.murals || []).slice(-6).map(m => m.title)
+        } : null,
         line: last ? last.text : '아직 벽에 아무것도 새겨지지 않았습니다.'
       };
     },
@@ -23624,6 +24345,12 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); this.closeLayer('escape'); }
       });
       $('shBody').addEventListener('click', (e) => {
+        const u = e.target.closest('[data-uact]');
+        if (u) {
+          if (u.dataset.uact === 'home') this.showAlienHome(Number(u.dataset.id));
+          else this.closeAlienHome();
+          return;
+        }
         const el = e.target.closest('[data-act]');
         if (!el) return;
         this.onSheetAction(el.dataset.act, el.dataset, e);
@@ -23732,6 +24459,9 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           return;
         }
         pts.set(e.pointerId, p);
+        // a finger on the map ends any follow at once: the hunt button moves the
+        // camera to the beast, it never takes the map away from the player
+        if (G.releaseCam) G.releaseCam();
         if (pts.size === 1) {
           dragging = false; moved = 0; lastX = p.x; lastY = p.y; downT = performance.now();
           panVX = 0; panVY = 0; lastMoveT = performance.now();
@@ -23795,6 +24525,8 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           lastMoveT = nowT;
           G.panScreen(-dx, -dy);
           G.followOn = false;
+          G.huntFollow = null;
+          G.camTarget = null;
         }
       });
       const end = (e, allowTap) => {
@@ -24140,6 +24872,43 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
     bindVisit() {
       const b = $('vbBack');
       if (b && !b.__bound) { b.__bound = true; b.addEventListener('click', () => this.G.leaveVisit()); }
+      const doors = $('vbDoors');
+      if (doors && this.G.visitRow) { /* the doors are rebuilt with the visit */ }
+      if (doors && !doors.__bound) {
+        doors.__bound = true;
+        doors.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-vdoor]');
+          if (!btn) return;
+          const k = btn.dataset.vdoor;
+          if (k === 'planet') { this.openVisitCard('planet', btn.dataset.k); return; }
+          this.openVisitCard(k);
+        });
+      }
+      const card = $('visitCard');
+      if (card && !card.__bound) {
+        card.__bound = true;
+        card.addEventListener('click', (e) => {
+          if (e.target === card) { this.closeVisitCard(); return; }
+          const close = e.target.closest('#vcClose');
+          if (close) { this.closeVisitCard(); return; }
+          const pick = e.target.closest('[data-vpick]');
+          if (pick) {
+            const kind = pick.dataset.vpick;
+            const i = pick.dataset.i === undefined ? undefined : Number(pick.dataset.i);
+            this.openVisitCard(kind, i);
+            return;
+          }
+          const uh = e.target.closest('[data-uact]');
+          if (uh) {
+            const A = this.G.alien;
+            const homes = A ? A.builds.filter(b => b.built && b.type === 'ufoHome') : [];
+            const i = Math.max(0, homes.findIndex(b => b.id === this.alienHomeId));
+            const n = homes.length || 1;
+            const next = uh.dataset.uact === 'prevhome' ? (i + n - 1) % n : (i + 1) % n;
+            if (homes[next]) { this.alienHomeId = homes[next].id; this.renderAlienHome(); }
+          }
+        });
+      }
     }
 
     showVisit(row) {
@@ -24162,6 +24931,8 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       const rank = $('rankModal');
       if (rank) rank.classList.add('hide');
       this.closeOptions();
+      // the doors into their world: a home, a cave, a person — look only
+      this.renderVisitDoors();
     }
 
     hideVisit() {
@@ -24169,6 +24940,270 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       if (bar) bar.classList.add('hide');
       const hud = $('hud');
       if (hud) hud.classList.remove('visiting');
+      this.closeVisitCard();
+    }
+
+    /* ------------------------------------------------ looking inside a neighbour
+       A published planet is a window: their homes, their painted cave and their
+       people may be looked at, and nothing may be touched. The doors sit under
+       the banner; each one opens a card that has no button on it but close. */
+    visitPlanetData() {
+      const row = this.G.visitRow || {};
+      const planet = row.visitPlanet || 'stone';
+      const open = row.openPlanets || ['stone'];
+      const p = (row.planets && row.planets[planet]) || row;
+      return { row: row, planet: planet, open: open, p: p };
+    }
+
+    renderVisitDoors() {
+      const el = $('vbDoors');
+      if (!el) return;
+      const { row, planet, open, p } = this.visitPlanetData();
+      const doors = [];
+      if (open.length > 1) {
+        for (const k of open) {
+          const d = (row.planets && row.planets[k]) || {};
+          doors.push(`<button data-vdoor="planet" data-k="${k}" class="${k === planet ? 'on' : ''}">${k === 'alien' ? '👽 외계 행성' : '🪨 석기 지구'}</button>`);
+          void d;
+        }
+      }
+      if (planet === 'alien') {
+        if ((p.folkList || []).length) doors.push(`<button data-vdoor="folk">👽 동족 ${p.folkList.length}명</button>`);
+        if ((p.nests || []).length) doors.push(`<button data-vdoor="nests">🛸 둥지 ${p.nests.length}곳</button>`);
+      } else {
+        if ((p.homes || []).length) doors.push(`<button data-vdoor="homes">🏠 집 안 ${p.homes.length}채</button>`);
+        if (p.caveView) doors.push(`<button data-vdoor="cave">🕳️ 동굴 벽화</button>`);
+        if ((p.folkList || []).length) doors.push(`<button data-vdoor="folk">👥 부족민 ${p.folkList.length}명</button>`);
+      }
+      el.innerHTML = doors.join('');
+    }
+
+    closeVisitCard() {
+      const el = $('visitCard');
+      if (el) el.classList.remove('on');
+      document.querySelectorAll('#vbDoors button').forEach(b => b.classList.remove('on'));
+    }
+
+    openVisitCard(kind, idx) {
+      const el = $('visitCard');
+      const body = $('vcBody'), title = $('vcTitle'), sub = $('vcSub');
+      if (!el || !body) return;
+      const { row, planet, p } = this.visitPlanetData();
+      const who = (p.name || row.name || '이웃 부족');
+      const note = '<div class="vcNote">👀 구경만 할 수 있습니다 — 남의 부족 살림은 바꿀 수 없습니다.</div>';
+      document.querySelectorAll('#vbDoors button').forEach(b => b.classList.toggle('on', b.dataset.vdoor === kind));
+      if (kind === 'planet') {
+        row.visitPlanet = idx;
+        this.closeVisitCard();
+        this.renderVisitDoors();
+        const nm = $('vbName');
+        if (nm) nm.textContent = EC.t('cm.readonly') + ' · ' + (row.name || '이웃 부족') + (idx === 'alien' ? ' · 👽' : ' · 🪨');
+        return;
+      }
+      if (kind === 'homes' || kind === 'home') {
+        const homes = p.homes || [];
+        if (kind === 'homes') {
+          title.textContent = '🏠 ' + who + '의 집';
+          sub.textContent = homes.length + '채 · 탭하면 안을 들여다봅니다';
+          body.innerHTML = note + homes.map((h, i) =>
+            `<button class="vcRow" data-vpick="home" data-i="${i}"><span>${h.cave ? '🕳️' : '🛖'}</span>
+              <span class="vn"><b>${h.name}</b><span>${['움막', '튼튼한 통나무집', '넓은 상아 기둥 집', '돌기둥 대저택'][Math.min(3, h.grade || 0)]} · 온기 ${h.cozy} · ${(h.folk || []).length}명</span></span><span>›</span></button>`).join('');
+          el.classList.add('on');
+          return;
+        }
+        const i = idx || 0;
+        const h = homes[i];
+        if (!h) return;
+        title.textContent = (h.cave ? '🕳️ ' : '🛖 ') + h.name;
+        sub.textContent = ['움막', '튼튼한 통나무집', '넓은 상아 기둥 집', '돌기둥 대저택'][Math.min(3, h.grade || 0)] + ' · 온기 ' + h.cozy;
+        const folk = (h.folk || []).map(v => `<span class="chip">${v.g === 'F' ? '♀' : '♂'} ${v.n}</span>`).join('');
+        const furn = (h.furn || '').split(',').filter(Boolean).map(kv => {
+          const [slot, key] = kv.split(':');
+          const def = EC.furnItem ? EC.furnItem(slot, key) : null;
+          const slotDef = (EC.FURN_SLOTS || []).find(s => s.key === slot);
+          if (!def) return '';
+          return `<span class="chip">${def.icon || (slotDef && slotDef.icon) || '·'} ${def.name || key}</span>`;
+        }).join('');
+        body.innerHTML = `<button class="vcBack" data-vpick="homes">‹ 집 목록</button>
+          <div class="vcScene">${this.visitRoomScene(h)}</div>
+          <div class="moodRow">${folk || '<span class="chip" style="opacity:.6">빈 움막</span>'}</div>
+          <div class="sechead" style="margin-top:8px">부족이 고른 살림</div>
+          <div class="moodRow">${furn || '<span class="chip" style="opacity:.6">아직 들인 것이 없습니다</span>'}</div>
+          ${homes.length > 1 ? `<div class="moodRow" style="margin-top:8px"><button class="vcBack" data-vpick="home" data-i="${(i + homes.length - 1) % homes.length}">◀ 이전 집</button><button class="vcBack" data-vpick="home" data-i="${(i + 1) % homes.length}">다음 집 ▶</button></div>` : ''}
+          ${note}`;
+        el.classList.add('on');
+        return;
+      }
+      if (kind === 'cave') {
+        const cv = p.caveView;
+        if (!cv) return;
+        title.textContent = '🕳️ ' + who + '의 동굴 성소';
+        const tot = (EC.Stone && EC.Stone.totemOf) ? null : null;
+        sub.textContent = '벽화 ' + (cv.paints || []).length + '점 · 수호 토템 ' + (cv.totem || '없음');
+        body.innerHTML = `<div class="vcScene">${this.visitCaveScene(cv)}</div>
+          <div class="moodRow">${(cv.finds || []).map(f => `<span class="chip">${f}</span>`).join('') || '<span class="chip" style="opacity:.6">동굴에 모신 유물 없음</span>'}</div>
+          ${(cv.murals || []).length ? `<div class="sechead" style="margin-top:8px">벽에 남은 이야기</div><div class="discList">${cv.murals.map(m => `<div class="disc"><span class="ic">🎨</span><span class="ds">${m}</span></div>`).join('')}</div>` : ''}
+          ${note}`;
+        el.classList.add('on');
+        void tot;
+        return;
+      }
+      if (kind === 'folk' || kind === 'person') {
+        const list = p.folkList || [];
+        if (kind === 'folk') {
+          title.textContent = planet === 'alien' ? '👽 ' + who + '의 동족' : '👥 ' + who + '의 부족민';
+          sub.textContent = list.length + '명 · 탭하면 그 사람을 봅니다';
+          body.innerHTML = note + list.map((v, i) =>
+            `<button class="vcRow" data-vpick="person" data-i="${i}"><span>${planet === 'alien' ? '👽' : (v.g === 'F' ? '♀' : '♂')}</span>
+              <span class="vn"><b>${v.n}</b><span>${planet === 'alien' ? (v.trait || '동족') + (v.job ? ' · ' + v.job : '') : (v.apt || '') + ' · ' + (v.mood || '')}</span></span><span>›</span></button>`).join('');
+          el.classList.add('on');
+          return;
+        }
+        const v = list[idx || 0];
+        if (!v) return;
+        title.textContent = (planet === 'alien' ? '👽 ' : (v.g === 'F' ? '♀ ' : '♂ ')) + v.n;
+        sub.textContent = planet === 'alien' ? '동족' : (EC.stageName ? EC.stageName(v.a) : v.a);
+        body.innerHTML = `<button class="vcBack" data-vpick="folk">‹ 목록</button>
+          <div class="moodRow">
+            ${planet === 'alien' ? `<span class="chip">🎭 ${v.trait || '조용한'}</span><span class="chip">🕒 ${v.job || '둘러보는 중'}</span><span class="chip">⚡ 에너지 ${v.energy || 0}</span>`
+              : `<span class="chip">${v.apt || ''}</span><span class="chip">${v.mood || ''}</span><span class="chip">${v.hobby || ''}</span>`}
+          </div>
+          ${note}`;
+        el.classList.add('on');
+        return;
+      }
+      if (kind === 'nests') {
+        const nests = p.nests || [];
+        title.textContent = '🛸 ' + who + '의 둥지';
+        sub.textContent = nests.length + '곳';
+        body.innerHTML = note + nests.map(n => `<div class="vcRow"><span>${n.icon}</span><span class="vn"><b>${n.name}</b></span></div>`).join('');
+        el.classList.add('on');
+      }
+    }
+
+    /* ------------------------------------------------- a neighbour's room, etc */
+    /* --------------------------------------------- inside an alien UFO home
+       The same kind of window a stone hut gets: a cutaway of the ship, who is
+       resting in it, what the household keeps and what they have been doing. */
+    showAlienHome(id) {
+      const G = this.G, A = G.alien;
+      if (!A || !A.builds) return;
+      const homes = A.builds.filter(b => b.built && b.type === 'ufoHome');
+      if (!homes.length) return;
+      this.alienHomeId = id;
+      this.renderAlienHome();
+    }
+    closeAlienHome() {
+      this.alienHomeId = 0;
+      this.closeVisitCard();
+    }
+    renderAlienHome() {
+      const G = this.G, A = G.alien;
+      const el = $('visitCard'), body = $('vcBody'), title = $('vcTitle'), sub = $('vcSub');
+      if (!el || !body || !A) return;
+      const homes = A.builds.filter(b => b.built && b.type === 'ufoHome');
+      const i = Math.max(0, homes.findIndex(b => b.id === this.alienHomeId));
+      const b = homes[i];
+      if (!b) { this.closeAlienHome(); return; }
+      const kin = A.homeFolk ? A.homeFolk(b) : [];
+      const items = A.homeItems ? A.homeItems(b) : [];
+      title.textContent = '🛸 ' + (A.homeName ? A.homeName(b) : 'UFO 집');
+      sub.textContent = kin.length ? '함께 사는 동족 ' + kin.length + '명' : '빈 배';
+      const resting = kin.filter(f => f.job === 'rest' || f.nightHome).length;
+      body.innerHTML = `<div class="vcScene">${this.alienRoomScene(b, kin)}</div>
+        <div class="moodRow">${kin.length ? kin.map(f => `<span class="chip">👽 ${f.name} · ${f.job === 'rest' ? '💤 쉬는 중' : '깨어 있음'}</span>`).join('') : '<span class="chip" style="opacity:.6">아직 아무도 살지 않습니다</span>'}</div>
+        <div class="sechead" style="margin-top:8px">이 집의 살림 <i>— 가족이 함께 쓴 것</i></div>
+        <div class="moodRow">${items.length ? items.slice(0, 8).map(k => `<span class="chip">${k.icon} ${k.name} <b>${k.n}</b></span>`).join('') : '<span class="chip" style="opacity:.6">아직 모은 것이 없습니다</span>'}</div>
+        <div class="sechead" style="margin-top:8px">최근 한 일</div>
+        <div class="discList">${(kin.flatMap(f => (f.log || []).slice(0, 2).map(l => ({ who: f.name, text: l.text })))).slice(0, 5).map(l => `<div class="disc"><span class="ic">🪐</span><span class="nm">${l.who}</span><span class="ds">${l.text}</span></div>`).join('') || '<div class="disc locked">아직 남긴 이야기가 없습니다.</div>'}</div>
+        <div class="moodRow" style="margin-top:10px">
+          <button class="vcBack" data-uact="prevhome">◀ 이전</button>
+          <button class="vcBack" data-uact="nexthome">다음 ▶</button>
+        </div>
+        <div class="vcNote">🛸 이 배 안에서는 동족이 잠들고, 연료가 차면 타고 떠납니다.${G.readOnly ? ' 구경만 할 수 있습니다.' : ''}</div>`;
+      el.classList.add('on');
+      void resting;
+    }
+    alienRoomScene(b, kin) {
+      const t = (this.G.hub && this.G.hub.t) || 0;
+      const hue = (kin[0] && kin[0].hue) || '#7ce6d0';
+      const sleepers = (kin || []).slice(0, 3).map((f, i) => `<g>
+        <ellipse cx="${86 + i * 62}" cy="150" rx="22" ry="9" fill="rgba(${i % 2 ? '120,200,255' : '160,255,220'},.18)"/>
+        <circle cx="${86 + i * 62}" cy="142" r="7" fill="${f.hue || hue}" opacity=".9"/>
+        <circle cx="${86 + i * 62 + 3}" cy="140" r="1.6" fill="#201a30"/>
+        <path d="M${86 + i * 62} 140 l-3 -8 M${86 + i * 62} 140 l3 -8" stroke="${f.hue || hue}" stroke-width="1.4" fill="none"/>
+        <text x="${86 + i * 62 + 16}" y="132" font-size="8" fill="rgba(200,240,255,.7)">💤</text>
+      </g>`).join('');
+      return `<svg viewBox="0 0 340 196" role="img" aria-label="UFO 집 안">
+        <defs>
+          <radialGradient id="ufoIn" cx=".5" cy=".42" r=".62">
+            <stop offset="0" stop-color="#2a2450"/><stop offset="1" stop-color="#100c1e"/>
+          </radialGradient>
+          <radialGradient id="ufoGlow" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="rgba(140,255,230,.4)"/><stop offset="1" stop-color="rgba(140,255,230,0)"/>
+          </radialGradient>
+        </defs>
+        <rect width="340" height="196" fill="url(#ufoIn)"/>
+        <path d="M12 168 q0 -132 158 -132 q158 0 158 132" fill="none" stroke="rgba(160,230,255,.28)" stroke-width="3"/>
+        <ellipse cx="170" cy="150" rx="120" ry="42" fill="url(#ufoGlow)"/>
+        <rect x="10" y="168" width="320" height="26" rx="10" fill="rgba(90,120,200,.16)"/>
+        <!-- resonance lamp -->
+        <circle cx="170" cy="52" r="12" fill="${hue}" opacity=".55"/>
+        <circle cx="170" cy="52" r="24" fill="none" stroke="${hue}" stroke-width="1" opacity=".35"/>
+        <path d="M170 64 l0 16" stroke="rgba(180,240,255,.4)" stroke-width="2"/>
+        <!-- floating table and souvenirs -->
+        <rect x="118" y="96" width="104" height="10" rx="5" fill="rgba(190,240,255,.2)"/>
+        <circle cx="140" cy="92" r="5" fill="#8fd6ff" opacity=".8"/>
+        <rect x="158" y="86" width="10" height="10" rx="2" fill="#c8a0ff" opacity=".8"/>
+        <circle cx="186" cy="90" r="4" fill="#ffd08a" opacity=".85"/>
+        <text x="204" y="94" font-size="8" fill="rgba(210,240,255,.6)">기념품</text>
+        <!-- sleep pods -->
+        ${sleepers}
+        <text x="170" y="186" text-anchor="middle" font-size="8.5" fill="rgba(200,230,255,.45)">포자 돔 안 · 중력이 가벼워 발이 땅에 닿지 않습니다</text>
+        <text x="170" y="30" text-anchor="middle" font-size="9" fill="rgba(220,245,255,.6)">${(kin[0] && kin[0].name) || '동족'}의 배</text>
+      </svg>`;
+    }
+
+    /* a neighbour's room, drawn from what their snapshot told us */
+    visitRoomScene(h) {
+      const furn = {};
+      for (const kv of String(h.furn || '').split(',')) {
+        const [slot, key] = kv.split(':');
+        if (slot && key) furn[slot] = key;
+      }
+      const cave = !!h.cave;
+      const art = (EC.FURN_SLOTS || []).map(s => furnArt(s.key, furn[s.key])).join('');
+      // even an empty snapshot gets a room: a hearth, a bed of leaves and a rug
+      const fallback = art.trim() ? '' : `
+        ${furnArt('bed', 'leaf')}${furnArt('hearth', 'stone')}${furnArt('rug', 'straw')}
+        ${furnArt('shelf', 'basket')}${furnArt('wall', 'plain')}`;
+      return `<svg viewBox="0 0 ${HM_W} ${HM_H}" role="img" aria-label="${cave ? '동굴 안' : '움막 안'}">
+        <defs>
+          <linearGradient id="vwW" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="${cave ? '#3d3b34' : '#4a382a'}"/><stop offset="1" stop-color="${cave ? '#232220' : '#2c2016'}"/>
+          </linearGradient>
+          <radialGradient id="vwGlow" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="rgba(255,170,80,.5)"/><stop offset="1" stop-color="rgba(255,170,80,0)"/>
+          </radialGradient>
+        </defs>
+        <rect x="6" y="8" width="328" height="180" rx="${cave ? 30 : 14}" fill="url(#vwW)"/>
+        <rect x="6" y="126" width="328" height="62" fill="#241a12"/>
+        <ellipse cx="170" cy="150" rx="132" ry="54" fill="url(#vwGlow)"/>
+        ${art}
+        ${fallback}
+      </svg>`;
+    }
+
+    visitCaveScene(cv) {
+      const pts = (cv.paints || []).map(p => `<circle cx="${Math.round(p[0] * 340)}" cy="${Math.round(p[1] * 196)}" r="3.2" fill="${p[2] || '#c9803f'}" opacity=".9"/>`).join('');
+      return `<svg viewBox="0 0 340 196" role="img" aria-label="동굴 벽화">
+        <defs><linearGradient id="vcRock" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#241d16"/><stop offset="1" stop-color="#100c09"/></linearGradient></defs>
+        <rect width="340" height="196" fill="url(#vcRock)"/>
+        ${Array.from({ length: 8 }, (_, i) => `<path d="M${18 + i * 42} 8 q6 30 0 52" stroke="rgba(60,50,40,.5)" stroke-width="4" fill="none"/>`).join('')}
+        ${pts}
+        <text x="170" y="186" text-anchor="middle" font-size="9" fill="rgba(240,230,210,.5)">이 벽은 그 부족만이 그립니다</text>
+      </svg>`;
     }
 
     /* ------------------------------------------------------------------ hud */
@@ -24730,25 +25765,36 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       const G = this.G, A = G.alien;
       const st = A.codexStats();
       if (kind === 'hive') {
-        const counts = {};
-        for (const b of A.builds) if (b.built) counts[b.type] = (counts[b.type] || 0) + 1;
-        let html = `<div class="coreTop"><div class="coreIcon">🪺</div><div><div class="coreName">외계 둥지</div>
-          <div class="coreDesc">동족이 포자를 엮어 세운 집 · 지은 것 ${A.builds.filter(b => b.built).length}곳</div></div></div>
-          <div class="rowBetween"><span>🌙 지낸 날</span><span>${A.day}일</span></div>
+        // 🛸 기록 — what the folk built, where their ships went, what happened
+        const homes = A.builds.filter(b => b.built && b.type === 'ufoHome');
+        const other = A.builds.filter(b => b.built && b.type !== 'ufoHome');
+        let html = `<div class="coreTop"><div class="coreIcon">🛸</div><div><div class="coreName">외계 기록</div>
+          <div class="coreDesc">동족이 세운 것 · 지낸 지 ${A.day}일 · 동족 ${A.folk.length}명</div></div></div>
           <div class="rowBetween"><span>🧺 물물교환</span><span>${A.stats.barters || 0}회</span></div>
-          <div class="rowBetween"><span>🎉 축제</span><span>${A.stats.feasts || 0}회</span></div>`;
-        html += `<div class="sechead">서 있는 것 <i>동족이 스스로 짓습니다</i></div><div class="decorList">`;
-        for (const b of A.builds) {
-          const def = EC.ALIEN_BUILDS[b.type];
-          html += `<div class="decorRow"><span class="di">${def.icon}</span><span class="dn">${def.name}</span>
-            <span class="dd">${b.built ? '완성' : Math.round(b.progress * 100) + '% 짓는 중'}</span></div>`;
+          <div class="rowBetween"><span>🎉 축하의 밤</span><span>${A.stats.feasts || 0}회</span></div>
+          <div class="rowBetween"><span>🛸 우주 관광</span><span>${A.stats.tours || 0}번</span></div>`;
+        html += `<div class="sechead">세운 UFO 집 <i>— 탭하면 안을 들여다봅니다</i></div><div class="decorList">`;
+        if (!homes.length) html += `<div class="disc locked">아직 자기 집을 세운 동족이 없습니다. 포자와 크리스탈을 모으면 짓습니다.</div>`;
+        for (const b of homes) {
+          const name = A.homeName ? A.homeName(b) : 'UFO 집';
+          const kin = A.folk.filter(f => f.homeId === b.id || (b.familyId && f.familyId === b.familyId));
+          html += `<button class="decorRow" data-uact="home" data-id="${b.id}"><span class="di">🛸</span>
+            <span class="dn">${name}</span><span class="dd">${kin.length ? kin.map(f => f.name).slice(0, 2).join('·') + ' · 🛏' : '빈 배'}</span></button>`;
         }
         html += `</div>`;
-        html += `<div class="sechead">동족의 살림 <i>— 재산은 사람과 둥지 카드에서 봅니다</i></div>
-          <div class="moodRow"><span class="chip">👽 동족 ${A.folk.length}명</span>
-          <span class="chip">🛸 지은 둥지 ${A.builds.filter(b => b.built && (b.type === 'nest' || b.type === 'dome')).length}곳</span>
-          <span class="chip">🤝 주고받은 것 ${A.stats.barters || 0}회</span></div>
-          <div class="expHint" style="margin-top:6px">가진 것은 동족 한 명, 둥지 하나를 눌러 보세요 — 그 사람·그 집의 살림과 최근 이야기가 나옵니다.</div>`;
+        html += `<div class="sechead">마을 시설 <i>동족이 스스로 짓습니다</i></div><div class="decorList">`;
+        if (!other.length) html += `<div class="disc locked">아직 없습니다.</div>`;
+        for (const b of other) {
+          const def = EC.ALIEN_BUILDS[b.type];
+          html += `<div class="decorRow"><span class="di">${def.icon}</span><span class="dn">${def.name}</span>
+            <span class="dd">완성</span></div>`;
+        }
+        html += `</div>`;
+        const tours = (A.souvenirs || []);
+        if (tours.length) {
+          html += `<div class="sechead">우주 관광 발자취 <i>몰래 다녀온 행성</i></div>
+            <div class="moodRow">${tours.slice(-10).map(t => `<span class="chip">🛸 ${t.planet}</span>`).join('')}</div>`;
+        }
         html += `<div class="sechead">최근 이야기</div><div class="discList">`;
         for (const l of A.log.slice(0, 8)) html += `<div class="disc"><span class="ic">🪐</span><span class="nm">${l.day}일</span><span class="ds">${l.text}</span></div>`;
         html += `</div>`;
@@ -24946,7 +25992,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       } else if (this.panel && this.panel.indexOf('alien-') === 0) {
         const kind = this.panel.slice(6);
         const A = G.alien;
-        title.textContent = kind === 'hive' ? '외계 둥지' : kind === 'folk' ? '동족' : kind === 'barter' ? '물물교환' : '외계 도감';
+        title.textContent = kind === 'hive' ? '🛸 외계 기록' : kind === 'folk' ? '동족' : kind === 'barter' ? '물물교환' : '외계 도감';
         sub.textContent = kind === 'codex' ? '해금 ' + A.codexStats().got + ' / ' + A.codexStats().total : A.day + '일차 · ' + A.folk.length + '명';
         body.innerHTML = this.alienHTML(kind);
       }
@@ -25098,9 +26144,10 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           const st = EC.HUT_STYLE_DEFS[(h.style || 0) % EC.HUT_STYLE_DEFS.length];
           const cozy = h.built ? G.colony.hutComfort(h) : 0;
           const live = h.built ? G.colony.hutResidents(h).filter(v => v.task && v.task.type === 'sleep').length : 0;
+          const shelf = h.built && f && G.colony.familyItems ? G.colony.familyItems(f).slice(0, 3).map(i => i.icon + i.name + i.n).join(' · ') : '';
           html += `<button class="decorRow" data-act="hut" data-id="${h.id}">
             <span class="di">🛖</span><span class="dn">${nm}</span>
-            <span class="dd">${st.name} · ${h.built ? '살림 ' + cozy + (live ? ' · 💤' + live : '') : Math.round(h.progress * 100) + '%'}</span></button>`;
+            <span class="dd">${st.name} · ${h.built ? (shelf || '살림을 모으는 중') + (live ? ' · 💤' + live : '') : Math.round(h.progress * 100) + '%'}</span></button>`;
         }
         html += `</div>`;
       }
@@ -25120,12 +26167,6 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       </div>`;
       const wealthSum = G.colony.villagers.filter(v => !v.dead).reduce((s, v) => s + (G.colony.wealth(v) || 0), 0);
       const famSum = G.colony.families.reduce((s, f) => s + (G.colony.famWealth(f) || 0), 0);
-      html += `<div class="sechead">살림 <i>— 사람과 가족에게 있습니다</i></div>
-      <div class="moodRow">
-        <span class="chip">👤 부족민 개인 살림 합계 <b>${EC.fmt(wealthSum)}</b></span>
-        <span class="chip">🏡 가족 금고 합계 <b>${EC.fmt(famSum)}</b></span>
-      </div>
-      <div class="expHint" style="margin-top:6px">가진 것은 부족민 한 명, 집 한 채를 눌러 보세요 — 그 사람·그 가족의 재산과 물품이 나옵니다.</div>`;
       html += `<div class="sechead">부족민 <i>— 탭하면 자세히 봅니다</i></div>
       <div class="rowBetween" style="font-size:11px;color:#b9a98d;margin-bottom:4px">
         <span>🍖 포만</span><span>🔥 온기</span><span>⚡ 기력</span><span>막대 세 개가 이 순서입니다</span>
@@ -25143,6 +26184,20 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         </button>`;
       }
       const learned = EC.DISCOVERIES.filter(d => G.disc[d.id]);
+      // the families' own shelves: what each household is actually holding
+      const fams = G.colony.families.filter(f => f.members.some(id => G.colony.villagers.some(v => v.id === id && !v.dead)));
+      html += `<div class="sechead">가족이 가진 것 <i>— 각자 손에 든 살림</i></div><div class="decorList">`;
+      if (!fams.length) html += `<div class="disc locked">아직 살림을 차린 가족이 없습니다. 짝을 맺으면 가족이 됩니다.</div>`;
+      for (const f of fams) {
+        const items = G.colony.familyItems ? G.colony.familyItems(f) : [];
+        const hut = f.hutId ? G.colony.decor.find(d => d.id === f.hutId && d.built) : null;
+        html += `<button class="decorRow" data-act="pickfam" data-id="${f.id}" style="align-items:flex-start;flex-direction:column;gap:2px">
+          <span class="dn" style="width:100%">🏡 ${G.colony.familyName(f)}${hut ? '' : ' · 집 짓는 중'}</span>
+          <span class="dd" style="width:100%;white-space:normal;line-height:1.5">${items.length
+            ? items.slice(0, 7).map(i => `${i.icon} ${i.name} ${i.n}`).join(' · ')
+            : '아직 모은 것이 없습니다'}</span></button>`;
+      }
+      html += `</div>`;
       html += `<div class="sechead">가족의 집 <i>— 탭하면 그 집으로 갑니다</i></div><div class="decorList">`;
       const famHuts = G.colony.decorOf('hut').filter(h => h.built);
       if (!famHuts.length) html += `<div class="disc locked">아직 지은 집이 없습니다.</div>`;
@@ -25462,6 +26517,17 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         if (d) G.setHutStyle(d, Number(data.s));
       } else if (act === 'gohome') {
         this.goHome(data.id);
+      } else if (act === 'pickfam') {
+        // a family row: show the house if it stands, else the first grown member
+        const f = G.colony.families.find(x => x.id === Number(data.id));
+        if (f) {
+          const hut = f.hutId ? G.colony.decor.find(d => d.id === f.hutId && d.built && !d.destroyed) : null;
+          if (hut) this.goHome(hut.id);
+          else {
+            const v = f.members.map(id => G.colony.villagers.find(x => x.id === id && !x.dead)).filter(Boolean)[0];
+            if (v) this.showInspector(v);
+          }
+        }
       }
     }
 
@@ -25599,6 +26665,12 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         .map(k => (EC.GOODS[k] ? EC.GOODS[k].icon : EC.MAT[k] ? EC.MAT[k].icon : '') + pouch[k]).join(' ');
       const wealth = G.colony.wealth(v);
       const famWealth = G.colony.famWealth(fam);
+      // what is in the bag, written as the things themselves, not as one number
+      const myItems = G.colony.pouchItems ? G.colony.pouchItems(v) : [];
+      const famItems = (fam && G.colony.familyItems) ? G.colony.familyItems(fam) : [];
+      const itemChips = (list) => list.slice(0, 8).map(i => `<span class="chip">${i.icon} ${i.name} <b>${i.n}</b></span>`).join('');
+      const acts = (v.actLog || []).slice(0, 4).map(a =>
+        `<div class="logRow"><span>${a.icon || '·'}</span><b>${a.label || ''}</b><span class="logTxt">${a.text || ''}</span></div>`).join('');
       const homeGrade = fam && fam.hutId ? ((G.colony.decor.find(d => d.id === fam.hutId) || {}).grade || 0) : 0;
       const lastTrade = v.lastTrade && G.simT - v.lastTrade.at < 220 ? v.lastTrade : null;
       el.innerHTML = `
@@ -25643,11 +26715,16 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           ${!G.colony.accsOf(v).length ? '<span class="chip" style="opacity:.6">장신구 없음</span>' : ''}
           <span class="chip">🧵 닳음 ${Math.round((v.wear === undefined ? 1 : v.wear) * 100)}%</span>
         </div>
+        <div class="sechead">가진 것 <i>— 자기 가방에 든 살림</i></div>
         <div class="moodRow">
-          <span class="chip">🧺 모은 살림 <b>${wealth}</b></span>
-          ${fam ? `<span class="chip">🏡 ${G.colony.familyName(fam)} 살림 <b>${famWealth}</b>${homeGrade ? ' · ' + ['움막', '통나무집', '상아 기둥 집', '돌기둥 대저택'][homeGrade] : ''}</span>` : ''}
+          ${myItems.length ? itemChips(myItems) : '<span class="chip" style="opacity:.6">아직 모은 것이 없습니다</span>'}
           <span class="chip">🤝 물물교환 <b>${v.trades || 0}회</b></span>
         </div>
+        ${fam ? `<div class="moodRow">
+          <span class="chip" style="color:#f0d0a0;border-color:#f0d0a055">🏡 ${G.colony.familyName(fam)} 가족 합계${homeGrade ? ' · ' + ['움막', '통나무집', '상아 기둥 집', '돌기둥 대저택'][homeGrade] : ''}</span>
+          ${famItems.length ? famItems.slice(0, 6).map(i => `<span class="chip">${i.icon} ${i.name} <b>${i.n}</b></span>`).join('') : '<span class="chip" style="opacity:.6">가족이 모은 것 없음</span>'}
+        </div>` : ''}
+        ${acts ? `<div class="moodLog"><div class="logHead">최근 한 일 <i>— 채집 · 사냥 · 제작 · 교환</i></div>${acts}</div>` : ''}
         ${v.age === 'child' ? '' : (() => {
           const hp = G.colony.huntPower(v);
           const boar = G.colony.huntRisk(v, 'boar', 1);
@@ -25728,8 +26805,9 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         <div class="moodRow" style="margin-top:8px">
           <span class="chip">🦴 화석 · 뼈 장식</span><span class="chip">🍖 고기 대량</span><span class="chip">🪢 밧줄 4명 이상</span>
         </div>
+        <div class="expHint" style="margin-top:6px;color:${info.ready ? '#9fe0b0' : '#e8c090'}">${info.ready ? '✅ 사냥 원정을 나갈 수 있습니다 — ' : '🔒 아직 원정 조건이 아닙니다 — '}${info.need}</div>
         <div class="buildGrid" style="margin-top:9px">
-          ${info.actions.map(a => `<button class="bcard" data-dino="${a.key}"><div class="bh">${a.label}</div><div class="bd">${a.key === 'hunt' ? '여러 명이 밧줄로 묶고 창으로 마무리합니다.' : a.key === 'drive' ? '불을 흔들어 숲 너머로 돌려보냅니다.' : '혼자서는 위험합니다.'}</div></button>`).join('')}
+          ${info.actions.map(a => `<button class="bcard" data-dino="${a.key}" ${a.locked ? 'disabled' : ''}><div class="bh">${a.locked ? '🔒 ' : ''}${a.label}</div><div class="bd">${a.key === 'hunt' ? (a.locked ? '부족이 더 크고 창·활이 갖춰져야 나설 수 있습니다.' : '여러 명이 밧줄로 묶고 창으로 마무리합니다.') : a.key === 'drive' ? '불을 흔들어 숲 너머로 돌려보냅니다.' : '혼자서는 위험합니다.'}</div></button>`).join('')}
           <button class="bcard" data-dino="solo"><div class="bh">⚠️ 혼자 덤비기</div><div class="bd">큰 부상을 입고 돌아올 수 있습니다. 권하지 않습니다.</div></button>
         </div>`;
       body.onclick = (e) => {
@@ -25980,19 +27058,23 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
               (p.mine ? `<div class="gbOwner"><button data-cmedit="${i}">✏️ 수정</button><button data-cmdel="${i}">🗑️ 삭제</button></div>` : '') + '</div>';
           });
           list.innerHTML = html;
-          // my own line: change it or take it down (the device that wrote it only)
+          // my own line: change it or take it down — inline, because the app's
+          // webview blocks window.prompt and window.confirm outright
           list.querySelectorAll('[data-cmedit]').forEach(b => b.addEventListener('click', () => {
             const r = shownRows[Number(b.dataset.cmedit)];
             if (!r) return;
-            const next = window.prompt('글을 고쳐 주세요', r.text || '');
-            if (next === null) return;
-            EC.Plaza.editEntry(tab === 'bug' ? 'bug' : 'board', r, next).then(() => { G.toast('✏️ 고쳤습니다.', 'good', 2200); this.renderPlaza(); });
+            const row = b.closest('.gbRow');
+            this.inlineEditRow(row, r.text || '', (next) => {
+              EC.Plaza.editEntry(tab === 'bug' ? 'bug' : 'board', r, next).then(() => { G.toast('✏️ 고쳤습니다.', 'good', 2200); this.renderPlaza(); });
+            });
           }));
           list.querySelectorAll('[data-cmdel]').forEach(b => b.addEventListener('click', () => {
             const r = shownRows[Number(b.dataset.cmdel)];
             if (!r) return;
-            if (!window.confirm('이 글을 지울까요?')) return;
-            EC.Plaza.removeEntry(tab === 'bug' ? 'bug' : 'board', r).then(() => { G.toast('🗑️ 지웠습니다.', 'info', 2200); this.renderPlaza(); });
+            const row = b.closest('.gbRow');
+            this.inlineDeleteRow(row, () => {
+              EC.Plaza.removeEntry(tab === 'bug' ? 'bug' : 'board', r).then(() => { G.toast('🗑️ 지웠습니다.', 'info', 2200); this.renderPlaza(); });
+            });
           }));
           // the photo the player picked (or just took) rides on the next post
           const fi = $('cmFile');
@@ -26044,6 +27126,42 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       });
     }
 
+    /* a line of my own, changed inside its own row: an input, 저장 and 취소.
+       No browser dialog: the mini-app's webview has none to show. */
+    inlineEditRow(rowEl, text, onSave) {
+      if (!rowEl) return;
+      const G = this.G;
+      const body = rowEl.querySelector('.gbOwner');
+      const box = document.createElement('div');
+      box.className = 'gbEdit';
+      box.innerHTML = `<textarea maxlength="140" rows="2">${String(text).replace(/</g, '&lt;')}</textarea>
+        <div class="gbEditBtns"><button data-save="1">저장</button><button data-cancel="1">취소</button></div>`;
+      if (body) body.replaceWith(box); else rowEl.appendChild(box);
+      const ta = box.querySelector('textarea');
+      if (ta) { ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) { /* ignore */ } }
+      box.querySelector('[data-cancel]').addEventListener('click', (e) => { e.stopPropagation(); this.renderPlaza(); });
+      box.querySelector('[data-save]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const v = (ta.value || '').trim();
+        if (!v) { G.toast('빈 글은 남길 수 없습니다.', 'warn', 2400); return; }
+        onSave(v);
+      });
+    }
+    /* 「정말 지울까요?」 asked inside the row, with the two answers right there */
+    inlineDeleteRow(rowEl, onDelete) {
+      if (!rowEl) return;
+      const G = this.G;
+      const body = rowEl.querySelector('.gbOwner');
+      const box = document.createElement('div');
+      box.className = 'gbEdit';
+      box.innerHTML = `<div class="gbAsk">정말 지울까요?</div>
+        <div class="gbEditBtns"><button data-yes="1" class="danger">삭제</button><button data-no="1">취소</button></div>`;
+      if (body) body.replaceWith(box); else rowEl.appendChild(box);
+      box.querySelector('[data-no]').addEventListener('click', (e) => { e.stopPropagation(); this.renderPlaza(); });
+      box.querySelector('[data-yes]').addEventListener('click', (e) => { e.stopPropagation(); onDelete(); });
+      void G;
+    }
+
     renderPlazaMine() {
       const G = this.G, P = EC.Plaza;
       const list = $('rkList'), sub = $('rkSub'), foot = $('rkFoot');
@@ -26070,26 +27188,29 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       root.querySelectorAll('[data-gbedit]').forEach(b => b.addEventListener('click', () => {
         const r = rows[Number(b.dataset.gbedit)];
         if (!r) return;
-        const next = window.prompt('방명록 한 줄을 고쳐 주세요', r.text || '');
-        if (next === null) return;
-        const row = Object.assign({ villageId: r.villageId || villageId }, r);
-        P.editEntry('book', row, next).then((res) => {
-          if (res && res.ok === false) { G.toast('내가 쓴 글만 고칠 수 있어요.', 'warn', 2400); return; }
-          G.toast('✏️ 고쳤습니다.', 'good', 2200);
-          if (this.plazaView && this.plazaView.view === 'mine') this.renderPlazaMine();
-          else this.renderPlaza();
+        const rowEl = b.closest('.gbRow');
+        this.inlineEditRow(rowEl, r.text || '', (next) => {
+          const row = Object.assign({ villageId: r.villageId || villageId }, r);
+          P.editEntry('book', row, next).then((res) => {
+            if (res && res.ok === false) { G.toast('내가 쓴 글만 고칠 수 있어요.', 'warn', 2400); return; }
+            G.toast('✏️ 고쳤습니다.', 'good', 2200);
+            if (this.plazaView && this.plazaView.view === 'mine') this.renderPlazaMine();
+            else this.renderPlaza();
+          });
         });
       }));
       root.querySelectorAll('[data-gbdel]').forEach(b => b.addEventListener('click', () => {
         const r = rows[Number(b.dataset.gbdel)];
         if (!r) return;
-        if (!window.confirm('이 방명록 한 줄을 지울까요?')) return;
-        const row = Object.assign({ villageId: r.villageId || villageId }, r);
-        P.removeEntry('book', row).then((res) => {
-          if (res && res.ok === false) { G.toast('내가 쓴 글만 지울 수 있어요.', 'warn', 2400); return; }
-          G.toast('🗑️ 지웠습니다.', 'info', 2200);
-          if (this.plazaView && this.plazaView.view === 'mine') this.renderPlazaMine();
-          else this.renderPlaza();
+        const rowEl = b.closest('.gbRow');
+        this.inlineDeleteRow(rowEl, () => {
+          const row = Object.assign({ villageId: r.villageId || villageId }, r);
+          P.removeEntry('book', row).then((res) => {
+            if (res && res.ok === false) { G.toast('내가 쓴 글만 지울 수 있어요.', 'warn', 2400); return; }
+            G.toast('🗑️ 지웠습니다.', 'info', 2200);
+            if (this.plazaView && this.plazaView.view === 'mine') this.renderPlazaMine();
+            else this.renderPlaza();
+          });
         });
       }));
     }
@@ -26111,7 +27232,9 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       }
       if (this.satOpen) this.drawSatelliteWindow();
       if (G.mode === 'planet' && G.planet === 'pet' && G.pet) {
-        // the pet world owns its own card; the tribe HUD stays away
+        // the park's card belongs to the landing, not to the fall through the sky
+        const ph = $('petHud');
+        if (ph && !ph.classList.contains('on') && !G.warp) this.switchPlanet(G.planetId);
         return;
       }
       if (G.mode === 'visit') {
@@ -26208,13 +27331,10 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       if (md) md.classList.toggle('on', !!this.muralNew);
       const cd = $('codexDot');
       if (cd) cd.classList.toggle('on', !!G.codexNew);
-      // a hunt or a raid in progress: one press goes and watches it
+      // the old "watch the hunt / raid" button is gone: it locked the camera and
+      // surprised the player more than it helped. Nothing puts it back on screen.
       const ej = $('eventJump');
-      if (ej) {
-        const hunting = G.mode === 'planet' && G.planet === 'stone' && (!!(G.hunt && G.hunt.animal) || !!G.dino);
-        ej.classList.toggle('hide', !hunting || G.readOnly);
-        if (hunting) ej.textContent = (G.dino && !(G.hunt && G.hunt.animal)) ? '🦖 공룡 레이드 · 현장 보기' : '🦣 사냥 중 · 현장 보기';
-      }
+      if (ej) { ej.classList.add('hide'); ej.style.display = 'none'; }
       // first fire button
       const ffBtn = $('firstFire');
       ffBtn.classList.toggle('show', !G.core.lit && G.started && !G.ghost);
@@ -26288,6 +27408,48 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       this.ui.showTitle();
     }
 
+    /* --------------------------------------------------------- where things live
+       The middle fire gets wood and nothing else: what people gather, hunt,
+       make and trade stays in their own hands (their pouch) until they eat it,
+       build with it, hand it to a neighbour or lay it on a stall. `G.res` is the
+       one place every system already reads, so it is a view: the village pot
+       (wood) plus the bags of the living. Writing to it takes from the pot
+       first and then from the fullest bags, which is the tribe handing over
+       what it has. */
+    resKinds() {
+      const seen = {};
+      for (const k in BASE_RES) seen[k] = 1;
+      if (EC.GOODS) for (const k in EC.GOODS) seen[k] = 1;
+      if (EC.MAT) for (const k in EC.MAT) seen[k] = 1;
+      seen.fish = 1; seen.wood = 1;
+      return Object.keys(seen);
+    }
+    makeRes() {
+      const G = this;
+      const res = {};
+      for (const k of this.resKinds()) this.defineResKey(res, k);
+      return res;
+    }
+    defineResKey(res, k) {
+      const G = this;
+      if (Object.prototype.hasOwnProperty.call(res, k)) return res;
+      Object.defineProperty(res, k, {
+        enumerable: true, configurable: true,
+        get() { return (G.pot[k] || 0) + (G.colony && G.colony.pouchSum ? G.colony.pouchSum(k) : 0); },
+        set(v) {
+          const cur = (G.pot[k] || 0) + (G.colony && G.colony.pouchSum ? G.colony.pouchSum(k) : 0);
+          const target = Math.max(0, Number(v) || 0);
+          if (target < cur - 0.0001) {
+            if (G.colony && G.colony.drawGoods) G.colony.drawGoods(k, cur - target, G.pot);
+            else G.pot[k] = Math.max(0, (G.pot[k] || 0) - (cur - target));
+          } else if (target > cur + 0.0001) {
+            G.pot[k] = (G.pot[k] || 0) + (target - cur);
+          }
+        }
+      });
+      return res;
+    }
+
     /* ------------------------------------------------------------- state setup */
     initState() {
       // a new story starts from an empty tribe: the old villagers, homes and
@@ -26302,7 +27464,8 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       this.day = 1;
       this.dayT = 0.01;
       this.simT = 0;
-      this.res = Object.assign({}, BASE_RES);
+      this.pot = Object.assign({}, BASE_RES);
+      this.res = this.makeRes();
       this.disc = {};
       this.discNew = false;
       this.exp = {};
@@ -26482,17 +27645,28 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
 
     /* ------------------------------------------------------- watching a hunt
        The band leaves the fire and walks to the herd; the camera can go with it
-       from the first step to the carry home. A drag on the map lets go at once,
-       because the player's own hand outranks a follow. */
+       from the first step to the carry home. A drag, a tap or a zoom on the map
+       lets go at once, because the player's own hand outranks a follow. */
     followHunt() {
       const tgt = (this.hunt && this.hunt.animal) ? this.hunt.animal : (this.dino || null);
       if (!tgt) return false;
-      this.huntFollow = { target: tgt };
+      this.huntFollow = { target: tgt, t: 0 };
       this.autoCam = false;
       this.followOn = false;
       this.camTarget = { x: tgt.x, y: tgt.y, zoom: 1.05 };
       this.audio.play('tap');
       return true;
+    }
+
+    /* whichever follow is running, one touch ends it: the camera is the
+       player's, and a hunt may be watched only while they want to watch it */
+    releaseCam() {
+      const was = !!(this.huntFollow || this.camTarget || this.followOn || this.autoCam);
+      this.huntFollow = null;
+      this.camTarget = null;
+      this.followOn = false;
+      this.autoCam = false;
+      return was;
     }
 
     /* one press across the map: the fire, the stalls, the ford, the cave */
@@ -26778,7 +27952,15 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         if (this.pet.center) this.pet.center();
         this.started = true;
         this.paused = false;
-        if (this.ui) { this.ui.hideTitle(); this.ui.resetForNewGame && this.ui.resetForNewGame(); this.ui.switchPlanet(id); }
+        if (this.ui) {
+          this.ui.hideTitle();
+          this.ui.resetForNewGame && this.ui.resetForNewGame();
+          // the park's own HUD comes in with the landing, exactly when the stone
+          // and alien HUDs do, instead of sitting over the warp from frame one
+          setTimeout(() => {
+            if (this.mode === 'planet' && this.planet === 'pet') this.ui.switchPlanet(id);
+          }, 520);
+        }
         this.audio.setTrack(id);
         setTimeout(() => {
           if (this.planet === 'pet' && this.pet) {
@@ -26852,6 +28034,9 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       if (this.mode === 'visit') { this.leaveVisit(); return; }
       const tst = document.getElementById('toasts'); if (tst) tst.innerHTML = '';
       if (this.ui && this.ui.stopUnlock) this.ui.stopUnlock();
+      // the cave screen belongs to the ground, not to the sky
+      if (EC.Stone && EC.Stone.closeCave) { try { EC.Stone.closeCave(); } catch (e) { /* ignore */ } }
+      if (this.ui && this.ui.closeVisitCard) this.ui.closeVisitCard();
       if (from === 'stone') this.save(true);
       else if (from === 'pet' && this.pet) this.pet.save(true);
       else this.alien.save();
@@ -26906,7 +28091,11 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
     }
 
     warpDone() {
-      if (this.warp && this.warp.dir === 'in' && this.planet === 'stone') this.fitZoom();
+      if (!this.warp || this.warp.dir !== 'in') return;
+      if (this.planet === 'stone') this.fitZoom();
+      // the park settles under the finger at the same beat as the tribe's valley
+      if (this.planet === 'pet' && this.pet && this.pet.center) { this.pet.center(); if (this.ui) this.ui.switchPlanet(this.planetId); }
+      if (this.planet === 'alien' && this.alien) { this.alien.clampCam(); if (this.ui) this.ui.switchPlanet('alien'); }
     }
 
     /* the hot path for toasts: works before the HUD is up, too */
@@ -27021,7 +28210,8 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       this.day = d.day || 1;
       this.dayT = d.dayT !== undefined ? d.dayT : 0.01;
       this.simT = d.simT || 0;
-      this.res = Object.assign({}, BASE_RES, d.res || {});
+      this.pot = Object.assign({}, BASE_RES, d.res || {});
+      this.res = this.makeRes();
       this.disc = d.disc || {};
       this.exp = d.exp || {};
       // old saves carried a wall full of the same nightly story: keep only the
@@ -27095,7 +28285,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         const num = (v, d) => (Number.isFinite(v) ? v : d);
         const d = {
           v: 3, t: Date.now(), day: num(this.day, 1), dayT: num(this.dayT, 0.01), simT: num(this.simT, 0),
-          res: this.res, disc: this.disc, exp: this.exp, murals: this.murals, muralSeen: this.muralSeen || [],
+          res: Object.assign({}, this.pot), disc: this.disc, exp: this.exp, murals: this.murals, muralSeen: this.muralSeen || [],
           ancestors: this.ancestors, graves: this.graves, camps: this.camps,
           core: { lit: this.core.lit, fuel: num(this.core.fuel, 0), ember: this.core.ember },
           weather: this.weather, stats: this.stats, cave: this.cave,
@@ -27280,7 +28470,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
     }
 
     addRes(k, amount, silent) {
-      if (!this.res.hasOwnProperty(k)) this.res[k] = 0;
+      if (!this.res.hasOwnProperty(k)) this.defineResKey(this.res, k);
       const cap = this.resCap(k);
       const before = this.res[k];
       this.res[k] = Math.min(cap, before + amount);
@@ -27381,6 +28571,9 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       // daily life never becomes a wall painting: a story by the fire, a handprint
       // in the mud — those live in the villagers' own words and nowhere else
       if (kind === 'story' || kind === 'paint') return false;
+      // a wall that has not been found cannot be painted: the cave is walked up to
+      // first, and only then does anything of the tribe's story go onto stone
+      if (!this.caveFound()) return false;
       if (!this.muralSeen) this.muralSeen = [];
       const key = this.muralKey(kind, d);
       if (this.muralSeen.indexOf(key) >= 0) return false;
@@ -27401,6 +28594,10 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
     }
 
     muralCount(kind) { return this.murals.filter(m => m.kind === kind).length; }
+
+    caveFound() {
+      return !!(this.cave && (this.cave.met || this.cave.found));
+    }
 
     muralText(kind, d) {
       const who = d.who || '부족';
@@ -27441,6 +28638,7 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
         case 'festivalPlan': return { title: '축제를 정하다', text: '부족이 ' + (d.day || '') + '일차 저녁을 축제 날로 정했다. 그날까지 장기를 익힌다.' };
         case 'festival': return { title: '부족 축제', text: '모닥불을 크게 피우고 고기를 나눴다. 북과 돌 실로폰에 맞춰 춤추고, 차례대로 장기를 선보였다.' };
         case 'furnish': return { title: '살림을 들이다', text: who + '이(가) 모은 살림으로 ' + (d.item || '새 살림') + '을(를) 들였다. 집 안이 한결 넓어 보인다.' };
+        case 'ufo': return { title: '하늘에서 온 빛', text: who + '만이 밤하늘에서 푸른 빛을 타고 내려온 것을 보았다. 그 빛을 동굴 벽에 그대로 옮겨 놓았다.' };
         default: return { title: '부족의 하루', text: '부족이 하루를 살아냈다.' };
       }
     }
@@ -27871,6 +29069,8 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
       this.cam.x += dx; this.cam.y += dy;
       this.autoCam = false;
+      this.huntFollow = null;
+      this.camTarget = null;
       this.renderer.clampCam();
       this.updateGhostPos();
     }
@@ -27923,6 +29123,8 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       this.cam.x += before.x - after.x;
       this.cam.y += before.y - after.y;
       this.autoCam = false;
+      this.huntFollow = null;
+      this.camTarget = null;
       this.renderer.clampCam();
       this.updateGhostPos();
     }
@@ -27991,7 +29193,10 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
           return;
         }
         const cave = this.world.cave;
-        if (cave && Math.hypot(wx - cave.x, wy - cave.y) < 130) {
+        // a generous thumb: the mouth reads as 60px on screen however far out
+        // the camera is, so the cave opens on the first tap
+        const caveR = Math.max(150, 62 / Math.max(0.06, this.cam.zoom));
+        if (cave && Math.hypot(wx - cave.x, wy - cave.y) < caveR) {
           this.audio.play('tap');
           EC.Stone.openCave(this, this.ui);
           return;
@@ -28337,6 +29542,11 @@ gbRow img.gbPic, .gbRow img.gbPic{max-width:100%;max-height:150px;border-radius:
       if (!hunt) { this.toast('매머드는 천천히 지나갔습니다.', 'info'); return; }
       // the tribe does not abandon a drive it is already running for a new one
       if (this.hunt) return;
+      // nobody walks out to a mammoth without a party that can take it
+      if (!this.colony.driveReady('mammoth')) {
+        this.toast('🦣 사냥대를 꾸릴 만한 사냥꾼이 아직 없습니다. 매머드는 서식지로 돌아갑니다.', 'info', 4200);
+        return;
+      }
       const a = this.world.animals.find(x => x.type === 'mammoth' && x.hp > 0);
       if (!a) {
         const b = this.world.spawnAnimal('mammoth', this.world.mammothPlain.x, this.world.mammothPlain.y);
