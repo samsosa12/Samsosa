@@ -337,6 +337,8 @@
     }
     .soon-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); animation: pulse 2s infinite; }
     .dl-file { font-family: var(--mono); font-size: 12.5px; color: var(--dim); margin-bottom: 4px; }
+    .dl-btns { display: grid; gap: 8px; }
+    .dl-btns .btn { padding: 13px 18px; font-size: 14px; }
     .dl-card p.desc { margin: 0 0 18px; color: var(--dim); font-size: 14px; flex: 1; }
     .dl-status {
       margin-top: 18px; padding: 16px 18px; border-radius: 14px;
@@ -574,12 +576,13 @@
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v10M11 4v10M15 4v10M19 4v10M7 14v6M11 14v6M15 14v6M19 14v6" transform="translate(0 -2)"/></svg>
           </div>
           <div class="kicker">02 · CREATE</div>
-          <h3 data-i18n="pillars.p2t">트랙, MPC, 그리고 그림까지</h3>
-          <p data-i18n="pillars.p2d">BPM과 마디를 정해 피아노 롤로 트랙을 찍고, 4×4 MPC 패드로 비트를 두드리고, ART 갤러리에 그림을 남기세요.</p>
+          <h3 data-i18n="pillars.p2t">트랙, FX, MPC, 그리고 그림까지</h3>
+          <p data-i18n="pillars.p2d">BPM과 마디를 정해 피아노 롤로 트랙을 찍고, FX 이펙트를 얹고, 4×4 MPC 패드로 비트를 두드리고, ART 갤러리에 그림을 남기세요.</p>
           <div class="tags">
             <span class="tag" data-i18n="pillars.p2a">DAW 피아노 롤</span>
             <span class="tag" data-i18n="pillars.p2b">4×4 MPC 패드</span>
-            <span class="tag" data-i18n="pillars.p2c">ART 갤러리</span>
+            <span class="tag" data-i18n="pillars.p2c">FX 이펙트</span>
+            <span class="tag" data-i18n="pillars.p2d2">ART 갤러리</span>
           </div>
         </article>
 
@@ -588,12 +591,13 @@
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M12 15V4l8-2v11"/><circle cx="16" cy="13" r="4"/></svg>
           </div>
           <div class="kicker">03 · CONNECT</div>
-          <h3 data-i18n="pillars.p3t">DJ 부스에서 광장까지, 함께</h3>
-          <p data-i18n="pillars.p3d">SOSA CLUB의 DJ 부스와 합주(JAM), 벽화, 갤러리 하트로 다른 플레이어와 사운드와 그림을 나누세요.</p>
+          <h3 data-i18n="pillars.p3t">멀티플레이 광장, DJ 부스, 그리고 펫까지</h3>
+          <p data-i18n="pillars.p3d">SOSA CLUB의 DJ 부스와 합주(JAM), 멀티플레이 광장, 벽화, 갤러리 하트로 다른 플레이어와 사운드와 그림을 나누고, 치앙마이 펫샵의 강물이와 반려동물도 만나세요.</p>
           <div class="tags">
             <span class="tag" data-i18n="pillars.p3a">DJ 부스</span>
             <span class="tag" data-i18n="pillars.p3b">합주 JAM</span>
-            <span class="tag" data-i18n="pillars.p3c">벽화 · 갤러리</span>
+            <span class="tag" data-i18n="pillars.p3c">멀티플레이 광장</span>
+            <span class="tag" data-i18n="pillars.p3d2">벽화 · ART · 펫</span>
           </div>
         </article>
       </div>
@@ -640,8 +644,8 @@
             <span class="soon-badge"><span class="dot"></span><span data-i18n="dl.soon">준비 중 · Coming Soon</span></span>
           </div>
           <div class="dl-file">JJAM-MidnightTransit-Setup.exe</div>
-          <p class="desc" data-i18n="dl.winDesc">Windows 10/11 64-bit용 PC 실행파일. 설치 후 웹과 동일한 풀 사운드로 오프라인 플레이.</p>
-          <button class="btn btn-soon btn-block" type="button" data-dl aria-disabled="true" data-i18n="dl.btn">⬇ 다운로드 준비 중</button>
+          <p class="desc" data-i18n="dl.winDesc">Windows 10/11 64-bit용 PC 실행파일. 설치 후 웹과 동일한 풀 사운드로 플레이.</p>
+          <button class="btn btn-soon btn-block" type="button" data-dl="windows" aria-disabled="true">⬇ Windows 실행파일 준비 중</button>
         </article>
 
         <article class="dl-card reveal">
@@ -656,7 +660,7 @@
           </div>
           <div class="dl-file">JJAM-MidnightTransit.dmg</div>
           <p class="desc" data-i18n="dl.macDesc">macOS 12+ Apple Silicon / Intel용 디스크 이미지. 설치 후 웹과 동일하게 플레이.</p>
-          <button class="btn btn-soon btn-block" type="button" data-dl aria-disabled="true" data-i18n="dl.btn">⬇ 다운로드 준비 중</button>
+          <button class="btn btn-soon btn-block" type="button" data-dl="mac" aria-disabled="true">⬇ macOS 실행파일 준비 중</button>
         </article>
 
         <article class="dl-card reveal">
@@ -665,13 +669,16 @@
               <span class="os-ico" aria-hidden="true">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>
               </span>
-              <span data-i18n="dl.mobile">Mobile App</span>
+              <span data-i18n="dl.mobile">Mobile App · iOS / Android</span>
             </div>
             <span class="soon-badge"><span class="dot"></span><span data-i18n="dl.soon">준비 중 · Coming Soon</span></span>
           </div>
-          <div class="dl-file">iOS · Android</div>
-          <p class="desc" data-i18n="dl.mobileDesc">App Store · Google Play용 모바일 앱 빌드. 지금도 모바일 브라우저에서 웹 버전을 그대로 즐길 수 있어요.</p>
-          <button class="btn btn-soon btn-block" type="button" data-dl aria-disabled="true" data-i18n="dl.btn">⬇ 다운로드 준비 중</button>
+          <div class="dl-file">App Store · Google Play</div>
+          <p class="desc" data-i18n="dl.mobileDesc">App Store(iOS) · Google Play(Android) 모바일 앱 빌드. 지금도 모바일 브라우저에서 웹 버전을 그대로 즐길 수 있어요.</p>
+          <div class="dl-btns">
+            <button class="btn btn-soon btn-block" type="button" data-dl="ios" aria-disabled="true">🍎 iOS · 준비 중 · Coming Soon</button>
+            <button class="btn btn-soon btn-block" type="button" data-dl="android" aria-disabled="true">🤖 Android · 준비 중 · Coming Soon</button>
+          </div>
         </article>
       </div>
 
@@ -728,7 +735,7 @@
             <li><span class="chk">✓</span><span data-i18n="price.p3">MIDI 내보내기</span></li>
             <li><span class="chk">✓</span><span data-i18n="price.p4">쇼츠 · 음원 상업적 사용권</span></li>
           </ul>
-          <button class="btn btn-amber btn-block" type="button" data-modal="payment" data-i18n="price.proBtn">PRO CREATOR 준비 중 · 알림</button>
+          <button class="btn btn-amber btn-block" type="button" data-modal="payment" data-checkout="pro" data-i18n="price.proBtn">PRO CREATOR 준비 중 · 알림</button>
         </article>
       </div>
 
@@ -739,13 +746,13 @@
             <h4>SAMSOSA SIGNATURE SOUND PACK</h4>
             <div class="price-line" data-i18n="price.a1price">2,900~4,900원 · 준비 중</div>
             <p data-i18n="price.a1desc">SAMSOSA 시그니처 사운드와 프리셋을 모은 사운드 팩. 트랙과 MPC에 바로 불러와 씁니다.</p>
-            <button class="btn btn-soon btn-block" type="button" data-modal="payment" data-i18n="dl.btn2">준비 중 · Coming Soon</button>
+            <button class="btn btn-soon btn-block" type="button" data-modal="payment" data-checkout="soundPack" data-i18n="dl.btn2">준비 중 · Coming Soon</button>
           </article>
           <article class="addon">
             <h4 data-i18n="price.a2name">우주 행성 확장 DLC (앰버·라일락·민트·로즈)</h4>
             <div class="price-line" data-i18n="price.a2price">준비 중</div>
             <p data-i18n="price.a2desc">앰버·라일락·민트·로즈 행성을 여는 확장 DLC. 행성마다 새벽빛과 사운드가 다릅니다.</p>
-            <button class="btn btn-soon btn-block" type="button" data-modal="payment" data-i18n="dl.btn2">준비 중 · Coming Soon</button>
+            <button class="btn btn-soon btn-block" type="button" data-modal="payment" data-checkout="planetDlc" data-i18n="dl.btn2">준비 중 · Coming Soon</button>
           </article>
         </div>
       </div>
@@ -850,22 +857,24 @@
     'pillars.p1a': { ko: '8개 도시', en: '8 cities' },
     'pillars.p1b': { ko: '5개 행성 + 정거장', en: '5 planets + station' },
     'pillars.p1c': { ko: '피아노 보드', en: 'piano board' },
-    'pillars.p2t': { ko: '트랙, MPC, 그리고 그림까지', en: 'Tracks, MPC pads, and murals' },
+    'pillars.p2t': { ko: '트랙, FX, MPC, 그리고 그림까지', en: 'Tracks, FX, MPC pads, and murals' },
     'pillars.p2d': {
-      ko: 'BPM과 마디를 정해 피아노 롤로 트랙을 찍고, 4×4 MPC 패드로 비트를 두드리고, ART 갤러리에 그림을 남기세요.',
-      en: 'Set BPM and bars, write tracks on the piano roll, tap beats on the 4×4 MPC pad, and leave your art in the ART gallery.'
+      ko: 'BPM과 마디를 정해 피아노 롤로 트랙을 찍고, FX 이펙트를 얹고, 4×4 MPC 패드로 비트를 두드리고, ART 갤러리에 그림을 남기세요.',
+      en: 'Set BPM and bars, write tracks on the piano roll, layer FX, tap beats on the 4×4 MPC pad, and leave your art in the ART gallery.'
     },
     'pillars.p2a': { ko: 'DAW 피아노 롤', en: 'DAW piano roll' },
     'pillars.p2b': { ko: '4×4 MPC 패드', en: '4×4 MPC pad' },
-    'pillars.p2c': { ko: 'ART 갤러리', en: 'ART gallery' },
-    'pillars.p3t': { ko: 'DJ 부스에서 광장까지, 함께', en: 'From the DJ booth to the plaza, together' },
+    'pillars.p2c': { ko: 'FX 이펙트', en: 'FX' },
+    'pillars.p2d2': { ko: 'ART 갤러리', en: 'ART gallery' },
+    'pillars.p3t': { ko: '멀티플레이 광장, DJ 부스, 그리고 펫까지', en: 'Multiplayer plaza, DJ booth and pets' },
     'pillars.p3d': {
-      ko: 'SOSA CLUB의 DJ 부스와 합주(JAM), 벽화, 갤러리 하트로 다른 플레이어와 사운드와 그림을 나누세요.',
-      en: 'Share your sound and art with other players through the DJ booth at SOSA CLUB, live jams, murals and gallery hearts.'
+      ko: 'SOSA CLUB의 DJ 부스와 합주(JAM), 멀티플레이 광장, 벽화, 갤러리 하트로 다른 플레이어와 사운드와 그림을 나누고, 치앙마이 펫샵의 강물이와 반려동물도 만나세요.',
+      en: 'Share sound and art with other players at the DJ booth in SOSA CLUB, live jams, the multiplayer plaza, murals and gallery hearts — and meet Gangmuri and the pets at the Chiang Mai pet shop.'
     },
     'pillars.p3a': { ko: 'DJ 부스', en: 'DJ booth' },
     'pillars.p3b': { ko: '합주 JAM', en: 'JAM session' },
-    'pillars.p3c': { ko: '벽화 · 갤러리', en: 'murals · gallery' },
+    'pillars.p3c': { ko: '멀티플레이 광장', en: 'Multiplayer plaza' },
+    'pillars.p3d2': { ko: '벽화 · ART · 펫', en: 'murals · ART · pets' },
 
     'gallery.h2a': { ko: '실제 플레이', en: 'Real in-game' },
     'gallery.h2b': { ko: '스크린샷', en: 'screenshots' },
@@ -885,11 +894,19 @@
     },
     'dl.win': { ko: 'Windows', en: 'Windows' },
     'dl.mac': { ko: 'macOS', en: 'macOS' },
-    'dl.mobile': { ko: 'Mobile App', en: 'Mobile App' },
+    'dl.mobile': { ko: 'Mobile App · iOS / Android', en: 'Mobile App · iOS / Android' },
     'dl.soon': { ko: '준비 중 · Coming Soon', en: 'Coming Soon' },
     'dl.winDesc': { ko: 'Windows 10/11 64-bit용 PC 실행파일. 설치 후 웹과 동일한 풀 사운드로 플레이.', en: 'PC installer for Windows 10/11 64-bit. Full sound, same game as the web version.' },
     'dl.macDesc': { ko: 'macOS 12+ Apple Silicon / Intel용 디스크 이미지. 설치 후 웹과 동일하게 플레이.', en: 'Disk image for macOS 12+ on Apple Silicon / Intel.' },
-    'dl.mobileDesc': { ko: 'App Store · Google Play용 모바일 앱 빌드. 지금도 모바일 브라우저에서 웹 버전을 그대로 즐길 수 있어요.', en: 'Mobile app builds for the App Store and Google Play. You can already play the web version in your mobile browser.' },
+    'dl.mobileDesc': { ko: 'App Store(iOS) · Google Play(Android) 모바일 앱 빌드. 지금도 모바일 브라우저에서 웹 버전을 그대로 즐길 수 있어요.', en: 'Mobile app builds for the App Store (iOS) and Google Play (Android). You can already play the web version in your mobile browser.' },
+    'dl.btnWin': { ko: '⬇ Windows 실행파일 준비 중', en: '⬇ Windows installer coming soon' },
+    'dl.btnWinLive': { ko: '⬇ Windows 다운로드 (.exe)', en: '⬇ Download for Windows (.exe)' },
+    'dl.btnMac': { ko: '⬇ macOS 실행파일 준비 중', en: '⬇ macOS installer coming soon' },
+    'dl.btnMacLive': { ko: '⬇ macOS 다운로드 (.dmg)', en: '⬇ Download for macOS (.dmg)' },
+    'dl.btnIos': { ko: '🍎 iOS · 준비 중 · Coming Soon', en: '🍎 iOS · Coming Soon' },
+    'dl.btnIosLive': { ko: '⬇ iOS 앱 다운로드', en: '⬇ Get the iOS app' },
+    'dl.btnAndroid': { ko: '🤖 Android · 준비 중 · Coming Soon', en: '🤖 Android · Coming Soon' },
+    'dl.btnAndroidLive': { ko: '⬇ Android 앱 다운로드', en: '⬇ Get the Android app' },
     'dl.btn': { ko: '⬇ 다운로드 준비 중', en: '⬇ Download Coming Soon' },
     'dl.btn2': { ko: '준비 중 · Coming Soon', en: 'Coming Soon' },
 
@@ -965,7 +982,7 @@
     { img: 'assets/daw_track.png', cat: 'studio',
       chip: { ko: 'DAW · PIANO ROLL', en: 'DAW · PIANO ROLL' },
       title: { ko: 'DAW 트랙 · 피아노 롤', en: 'DAW Track · Piano Roll' },
-      desc: { ko: 'BPM 90, 마디를 정해 찍고 반복하고 WAV로 내보내는 트랙 에디터.', en: 'A track editor — set BPM and bars, record, loop and export to WAV.' } },
+      desc: { ko: 'BPM 90, 마디를 정해 찍고 FX를 얹고 반복하고 WAV로 내보내는 트랙 에디터.', en: 'A track editor — set BPM and bars, record, layer FX, loop and export to WAV.' } },
     { img: 'assets/mpc_pad.png', cat: 'studio',
       chip: { ko: 'MPC 4×4 PAD · STUDIO', en: 'MPC 4×4 PAD · STUDIO' },
       title: { ko: 'MPC 4×4 패드', en: 'MPC 4×4 Pad' },
@@ -1015,7 +1032,45 @@
   var lang = 'ko';
   try { var saved = localStorage.getItem('jjam_lang'); if (saved === 'en' || saved === 'ko') lang = saved; } catch (e) {}
 
+  /* ---------------- Site links (unlock buttons) ----------------
+     Leave a value as '' to keep that button in "준비 중" (coming soon) mode.
+     Put the live URL in and the button unlocks on the next visit — no other edits needed. */
+  var CONFIG = {
+    play: 'https://side-b-sessions.genuinenova8.chatgpt.site',
+    downloads: {
+      windows: '',   // .exe installer URL
+      mac: '',       // .dmg URL
+      ios: '',       // App Store URL
+      android: ''    // Google Play URL
+    },
+    checkout: {
+      pro: '',       // PRO CREATOR checkout URL
+      soundPack: '', // SAMSOSA SIGNATURE SOUND PACK checkout URL
+      planetDlc: ''  // Space planet expansion DLC checkout URL
+    }
+  };
+  var DL_I18N = {
+    windows: ['dl.btnWin', 'dl.btnWinLive'],
+    mac: ['dl.btnMac', 'dl.btnMacLive'],
+    ios: ['dl.btnIos', 'dl.btnIosLive'],
+    android: ['dl.btnAndroid', 'dl.btnAndroidLive']
+  };
+
   function t(key) { return D[key] ? D[key][lang] : key; }
+
+  function refreshDownloadButtons() {
+    var btns = document.querySelectorAll('[data-dl]');
+    for (var i = 0; i < btns.length; i++) {
+      var key = btns[i].getAttribute('data-dl');
+      var live = !!(CONFIG.downloads && CONFIG.downloads[key]);
+      var map = DL_I18N[key] || ['dl.btn', 'dl.btn'];
+      btns[i].innerHTML = esc(t(live ? map[1] : map[0]));
+      btns[i].classList.toggle('btn-soon', !live);
+      btns[i].classList.toggle('btn-primary', live);
+      if (live) btns[i].removeAttribute('aria-disabled'); else btns[i].setAttribute('aria-disabled', 'true');
+    }
+  }
+
 
   function applyLang() {
     document.documentElement.lang = lang;
@@ -1030,6 +1085,7 @@
     document.getElementById('langLabel').textContent = lang === 'ko' ? 'EN' : '한국어';
     renderGallery();
     renderMarquee();
+    refreshDownloadButtons();
   }
 
   /* ---------------- Marquee ---------------- */
@@ -1149,6 +1205,8 @@
   var dlBtns = document.querySelectorAll('[data-dl]');
   for (var di = 0; di < dlBtns.length; di++) {
     dlBtns[di].addEventListener('click', function () {
+      var url = CONFIG.downloads && CONFIG.downloads[this.getAttribute('data-dl')];
+      if (url) { window.open(url, '_blank', 'noopener'); return; }
       dlStatus.classList.remove('show');
       // force reflow so the pop animation replays
       void dlStatus.offsetWidth;
@@ -1191,7 +1249,12 @@
   }
   var modalTriggers = document.querySelectorAll('[data-modal]');
   for (var mi = 0; mi < modalTriggers.length; mi++) {
-    modalTriggers[mi].addEventListener('click', function () { openModal(this.getAttribute('data-modal')); });
+    modalTriggers[mi].addEventListener('click', function () {
+      var ck = this.getAttribute('data-checkout');
+      var url = ck && CONFIG.checkout && CONFIG.checkout[ck];
+      if (url) { window.open(url, '_blank', 'noopener'); return; }
+      openModal(this.getAttribute('data-modal'));
+    });
   }
   document.getElementById('modalClose').addEventListener('click', closeModal);
   modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
