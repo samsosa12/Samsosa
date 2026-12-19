@@ -1097,7 +1097,9 @@
     (function () {
       'use strict';
 
-      var FIREBASE_URL = 'https://nebula-protocol-rank-default-rtdb.firebaseio.com/jjam/tester_requests.json';
+      // 기존 프로젝트 RTDB의 /jjam 경로는 보안 규칙상 읽기/쓰기가 막혀 있어(401 Permission denied),
+      // 공개 읽기/쓰기가 열린 /plaza 아래에 저장한다.
+      var FIREBASE_URL = 'https://nebula-protocol-rank-default-rtdb.firebaseio.com/plaza/jjam_tester_requests.json';
 
       var form = document.getElementById('applyForm');
       var donePanel = document.getElementById('donePanel');
