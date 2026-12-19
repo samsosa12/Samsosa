@@ -1,1290 +1,1218 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>JJ:AM — Midnight Transit · 3D 음악 오픈월드</title>
-  <meta name="description" content="음악으로 세계를 달리는 3D 오픈월드 JJ:AM — Midnight Transit. 설치 없이 브라우저에서 바로 피아노 보드를 타고 뉴욕·서울·도쿄·치앙마이·베를린·우주까지 달리며 비트 찍고, DJing하고, 그림까지 공유하세요." />
-  <meta property="og:type" content="website" />
-  <meta property="og:title" content="JJ:AM — Midnight Transit" />
-  <meta property="og:description" content="음악으로 세계를 달리는 3D 오픈월드 · Made by SAMSOSA" />
-  <meta property="og:image" content="https://samsosa12.github.io/Samsosa/jjam/assets/hero_title.png" />
-  <meta name="theme-color" content="#0b101b" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b101b'/%3E%3Ctext x='32' y='44' font-family='Arial,Helvetica,sans-serif' font-weight='900' font-size='30' text-anchor='middle' fill='%2378e2cb'%3EJJ%3C/text%3E%3C/svg%3E" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+  <title>JJ:AM — 피아노 보드 타고 비트 찍는 3D 오픈월드 | 테스터 신청</title>
+  <meta name="description" content="피아노 보드 타고 비트 찍는 3D 오픈월드 JJ:AM. 현재 테스트 기간으로 신청하신 분들 중 순차적으로 개별 링크를 전달해 드립니다. 공식 테스터 신청 페이지.">
+  <meta name="robots" content="index,follow">
+  <meta name="theme-color" content="#0B0716">
+  <meta name="color-scheme" content="dark">
+
+  <!-- Canonical / SEO -->
+  <link rel="canonical" href="https://jjam.world/">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="JJ:AM">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:url" content="https://jjam.world/">
+  <meta property="og:title" content="JJ:AM — 피아노 보드 타고 비트 찍는 3D 오픈월드">
+  <meta property="og:description" content="현재 테스트 기간으로 신청하신 분들 중 순차적으로 개별 링크를 전달해 드립니다. 지금 공식 테스터 신청을 남겨주세요.">
+  <!-- 커스텀 도메인(jjam.world) 연결 시 아래 og:image / twitter:image를 https://jjam.world/assets/banner.jpg 로 변경 -->
+  <meta property="og:image" content="https://samsosa12.github.io/Samsosa/jjam/assets/banner.jpg">
+  <meta property="og:image:width" content="1672">
+  <meta property="og:image:height" content="941">
+  <meta property="og:image:alt" content="JJ:AM 공식 배너 — 옥상에서 피아노 보드를 타는 캐릭터와 네온 고양이 로고">
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="JJ:AM — 피아노 보드 타고 비트 찍는 3D 오픈월드">
+  <meta name="twitter:description" content="현재 테스트 기간으로 신청하신 분들 중 순차적으로 개별 링크를 전달해 드립니다.">
+  <meta name="twitter:image" content="https://samsosa12.github.io/Samsosa/jjam/assets/banner.jpg">
+
+  <!-- Favicon / App icon -->
+  <link rel="icon" type="image/jpeg" href="assets/logo.jpg">
+  <link rel="apple-touch-icon" href="assets/logo.jpg">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "JJ:AM",
+    "alternateName": "JJ:AM Official",
+    "url": "https://jjam.world/",
+    "description": "피아노 보드 타고 비트 찍는 3D 오픈월드 JJ:AM 공식 사이트",
+    "inLanguage": "ko",
+    "sameAs": [
+      "https://www.youtube.com/@Jjampocketsessions",
+      "https://www.instagram.com/jjampocketsessions",
+      "https://www.tiktok.com/@jjam.world"
+    ]
+  }
+  </script>
+
   <style>
     :root {
-      --bg: #0b101b;
-      --bg2: #131b2e;
-      --bg3: #18223a;
-      --cyan: #78e2cb;
-      --amber: #ffb574;
-      --purple: #9b7bff;
-      --ink: #eef3fb;
-      --dim: #93a3c2;
-      --line: rgba(150, 185, 255, .14);
-      --line2: rgba(150, 185, 255, .24);
-      --panel: rgba(255, 255, 255, .04);
-      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
-      --sans: "Pretendard", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", Arial, sans-serif;
+      --bg: #0B0716;
+      --bg-deep: #070411;
+      --panel: rgba(255, 255, 255, 0.045);
+      --panel-strong: rgba(255, 255, 255, 0.07);
+      --line: rgba(255, 255, 255, 0.1);
+      --line-strong: rgba(255, 255, 255, 0.18);
+      --pink: #FF2E7E;
+      --pink-soft: rgba(255, 46, 126, 0.16);
+      --mint: #3EE6C4;
+      --mint-soft: rgba(62, 230, 196, 0.14);
+      --gold: #FFC43D;
+      --cream: #F7EEDD;
+      --muted: #ADA0C7;
+      --muted-2: #7E719B;
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --display: 'Archivo Black', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      --sans: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Segoe UI', sans-serif;
     }
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
     body {
-      margin: 0; padding: 0;
-      background:
-        radial-gradient(1100px 620px at 12% -8%, rgba(155, 123, 255, .20), transparent 62%),
-        radial-gradient(900px 540px at 92% 2%, rgba(120, 226, 203, .13), transparent 62%),
-        radial-gradient(900px 620px at 50% 42%, rgba(255, 181, 116, .05), transparent 60%),
-        var(--bg);
-      color: var(--ink);
+      background: var(--bg);
+      color: var(--cream);
       font-family: var(--sans);
-      line-height: 1.65;
       font-size: 16px;
+      line-height: 1.65;
+      min-height: 100vh;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
+      position: relative;
     }
-    body::before {
-      content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
-      background-image:
-        linear-gradient(rgba(140, 180, 255, .055) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(140, 180, 255, .055) 1px, transparent 1px);
-      background-size: 64px 64px;
-      -webkit-mask-image: radial-gradient(1000px 700px at 50% 0%, #000 0%, transparent 78%);
-      mask-image: radial-gradient(1000px 700px at 50% 0%, #000 0%, transparent 78%);
+
+    /* Ambient neon glow backdrop */
+    .bg-glow {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(640px 460px at 10% 4%, rgba(255, 46, 126, 0.17), transparent 62%),
+        radial-gradient(580px 440px at 92% 20%, rgba(62, 230, 196, 0.12), transparent 62%),
+        radial-gradient(820px 560px at 50% 108%, rgba(104, 58, 255, 0.2), transparent 64%);
     }
+
+    img { max-width: 100%; display: block; }
     a { color: inherit; text-decoration: none; }
-    img { max-width: 100%; display: block; height: auto; }
-    button { font-family: inherit; }
-    ::selection { background: rgba(120, 226, 203, .32); }
-    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+    button, input, textarea { font: inherit; color: inherit; }
+
+    .wrap {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
     section[id] { scroll-margin-top: 84px; }
 
     /* ---------- Header ---------- */
-    header.site {
-      position: sticky; top: 0; z-index: 50;
-      background: rgba(11, 16, 27, .72);
-      backdrop-filter: blur(16px) saturate(140%);
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 7, 22, 0.72);
       -webkit-backdrop-filter: blur(16px) saturate(140%);
-      border-bottom: 1px solid var(--line);
-      transition: background .25s ease, border-color .25s ease;
+      backdrop-filter: blur(16px) saturate(140%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
     }
-    header.site.scrolled { background: rgba(9, 13, 22, .9); border-color: var(--line2); }
+
     .nav {
-      display: flex; align-items: center; gap: 18px;
-      height: 68px; max-width: 1180px; margin: 0 auto; padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 66px;
     }
-    .logo { display: flex; align-items: baseline; gap: 0; font-weight: 900; font-size: 21px; letter-spacing: .02em; white-space: nowrap; }
-    .logo .colon { color: var(--amber); }
-    .logo small { margin-left: 10px; font-size: 10px; font-weight: 700; letter-spacing: .26em; color: var(--dim); font-family: var(--mono); }
-    .nav-links { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 0 18px rgba(255, 46, 126, 0.35);
+      flex: none;
+    }
+
+    .brand-word {
+      font-family: var(--display);
+      font-size: 20px;
+      letter-spacing: 0.01em;
+      color: var(--cream);
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .brand-word span { color: var(--mint); }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .nav-links a {
-      padding: 8px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--dim);
-      white-space: nowrap; transition: color .15s ease, background .15s ease;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 999px;
+      transition: color 0.2s ease, background 0.2s ease;
+      white-space: nowrap;
     }
-    .nav-links a small { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; opacity: .65; margin-left: 3px; font-weight: 600; }
-    .nav-links a:hover { color: var(--ink); background: rgba(120, 226, 203, .08); }
-    .nav-cta {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 800; white-space: nowrap;
-      color: #06141b; background: linear-gradient(135deg, var(--cyan), #52c9b2);
-      box-shadow: 0 6px 22px rgba(120, 226, 203, .30);
-      transition: transform .15s ease, box-shadow .15s ease;
-    }
-    .nav-cta:hover { transform: translateY(-1px); box-shadow: 0 10px 28px rgba(120, 226, 203, .42); }
-    .nav-tools { display: flex; align-items: center; gap: 8px; }
-    .lang-btn {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 8px 12px; border-radius: 10px; cursor: pointer;
-      border: 1px solid var(--line); background: var(--panel); color: var(--ink);
-      font-size: 12px; font-weight: 700; letter-spacing: .04em; font-family: var(--mono);
-      transition: border-color .15s ease, color .15s ease;
-    }
-    .lang-btn:hover { border-color: var(--cyan); color: var(--cyan); }
 
-    /* ---------- Buttons ---------- */
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 15px 26px; border-radius: 14px; font-weight: 800; font-size: 15px;
-      cursor: pointer; border: 1px solid transparent; line-height: 1.2;
-      transition: transform .15s ease, box-shadow .2s ease, border-color .2s ease, background .2s ease, opacity .2s ease;
-    }
-    .btn-primary {
-      color: #06141b; background: linear-gradient(135deg, var(--cyan), #4bc4ae);
-      box-shadow: 0 10px 34px rgba(120, 226, 203, .32);
-    }
-    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 40px rgba(120, 226, 203, .45); }
-    .btn-amber {
-      color: #1c1206; background: linear-gradient(135deg, var(--amber), #ff9e55);
-      box-shadow: 0 10px 34px rgba(255, 181, 116, .30);
-    }
-    .btn-amber:hover { transform: translateY(-2px); box-shadow: 0 14px 40px rgba(255, 181, 116, .42); }
-    .btn-ghost {
-      color: var(--ink); background: rgba(255, 255, 255, .04); border-color: var(--line2);
-    }
-    .btn-ghost:hover { border-color: var(--cyan); color: var(--cyan); transform: translateY(-1px); }
-    .btn-soon {
-      color: var(--dim); background: rgba(255, 255, 255, .03); border-color: var(--line);
-      cursor: not-allowed; opacity: .78;
-    }
-    .btn-soon:hover { opacity: 1; border-color: var(--amber); color: var(--amber); }
-    .btn-block { width: 100%; }
+    .nav-links a:hover { color: var(--cream); background: rgba(255, 255, 255, 0.06); }
 
-    /* ---------- Section headings ---------- */
-    .sec { padding: 96px 0; position: relative; }
-    .sec-head { max-width: 760px; margin: 0 auto 48px; text-align: center; }
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 10px;
-      font-family: var(--mono); font-size: 11.5px; font-weight: 700; letter-spacing: .24em;
-      text-transform: uppercase; color: var(--cyan); margin-bottom: 14px;
+    .nav-links a.nav-cta {
+      color: #FFFFFF;
+      background: var(--pink);
+      box-shadow: 0 6px 20px -8px rgba(255, 46, 126, 0.9);
     }
-    .eyebrow::before, .eyebrow::after { content: ""; width: 26px; height: 1px; background: linear-gradient(90deg, transparent, var(--cyan)); }
-    .eyebrow::after { background: linear-gradient(90deg, var(--cyan), transparent); }
-    .sec h2 {
-      margin: 0 0 14px; font-size: clamp(28px, 4.4vw, 44px); font-weight: 900;
-      letter-spacing: -.025em; line-height: 1.2;
-    }
-    .sec h2 .grad { background: linear-gradient(90deg, var(--cyan), var(--amber)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-    .sec-sub { margin: 0 auto; color: var(--dim); font-size: 16px; max-width: 640px; }
+
+    .nav-links a.nav-cta:hover { background: #FF4790; }
 
     /* ---------- Hero ---------- */
-    .hero { padding: 76px 0 40px; position: relative; z-index: 1; }
-    .hero-inner { text-align: center; max-width: 920px; margin: 0 auto; }
-    .hero-badge {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 14px; border-radius: 999px;
-      font-family: var(--mono); font-size: 11.5px; font-weight: 700; letter-spacing: .2em; color: var(--amber);
-      background: rgba(255, 181, 116, .09); border: 1px solid rgba(255, 181, 116, .35);
+    .hero {
+      display: grid;
+      grid-template-columns: 1.02fr 1fr;
+      gap: 56px;
+      align-items: center;
+      padding: 72px 0 64px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--display);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: var(--mint);
       margin-bottom: 22px;
     }
-    .hero-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 12px var(--amber); animation: pulse 2.2s infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
-    .hero h1 {
-      margin: 0 0 18px; font-size: clamp(34px, 6.4vw, 68px); font-weight: 900;
-      letter-spacing: -.035em; line-height: 1.12;
+
+    .eyebrow-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 0 20px rgba(62, 230, 196, 0.3);
     }
-    .hero h1 .grad {
-      display: inline-block;
-      background: linear-gradient(100deg, var(--cyan) 0%, #a8f0e2 35%, var(--purple) 68%, var(--amber) 100%);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
+
+    .wordmark {
+      font-family: var(--display);
+      font-weight: 400;
+      font-size: clamp(64px, 10.5vw, 128px);
+      line-height: 0.92;
+      letter-spacing: 0.01em;
+      color: var(--cream);
+      text-shadow: 0.045em 0.045em 0 var(--pink);
+      margin-bottom: 24px;
     }
-    .hero-sub { margin: 0 auto 30px; max-width: 680px; color: #b6c3dc; font-size: clamp(15px, 2vw, 18px); }
-    .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-bottom: 14px; }
-    .hero-note { font-family: var(--mono); font-size: 12px; color: var(--dim); letter-spacing: .04em; }
-    .hero-stats {
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 30px;
+
+    .wordmark span { color: var(--mint); }
+
+    .tagline {
+      font-size: clamp(20px, 2.5vw, 28px);
+      font-weight: 700;
+      line-height: 1.42;
+      color: var(--cream);
+      margin-bottom: 26px;
+      word-break: keep-all;
     }
-    .stat {
-      padding: 10px 16px; border-radius: 14px; border: 1px solid var(--line);
-      background: rgba(255, 255, 255, .03); min-width: 120px;
+
+    .tagline em {
+      font-style: normal;
+      color: var(--mint);
     }
-    .stat b { display: block; font-size: 20px; font-weight: 900; color: var(--ink); line-height: 1.2; letter-spacing: -.02em; }
-    .stat span { font-size: 12px; color: var(--dim); }
-    .hero-shot {
-      margin: 46px auto 0; max-width: 1120px; position: relative;
+
+    .notice {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      max-width: 470px;
+      padding: 13px 16px;
+      margin-bottom: 30px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 196, 61, 0.32);
+      background: rgba(255, 196, 61, 0.07);
     }
-    .hero-frame {
-      position: relative; border-radius: 22px; overflow: hidden;
-      border: 1px solid rgba(120, 226, 203, .28);
+
+    .notice-tag {
+      flex: none;
+      font-family: var(--display);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      line-height: 1;
+      color: #1B1029;
+      background: var(--gold);
+      padding: 5px 8px;
+      border-radius: 6px;
+      margin-top: 1px;
+      white-space: nowrap;
+    }
+
+    .notice p {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #EADFC8;
+      word-break: keep-all;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 15px 26px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--mint);
+      outline-offset: 3px;
+    }
+
+    .btn-primary {
+      color: #FFFFFF;
+      background: var(--pink);
+      box-shadow: 0 12px 32px -10px rgba(255, 46, 126, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #FF4790;
+      transform: translateY(-2px);
+      box-shadow: 0 16px 38px -10px rgba(255, 46, 126, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .btn-ghost {
+      color: var(--cream);
+      background: rgba(255, 255, 255, 0.035);
+      border-color: var(--line-strong);
+    }
+
+    .btn-ghost:hover {
+      border-color: rgba(62, 230, 196, 0.55);
+      background: rgba(62, 230, 196, 0.07);
+      transform: translateY(-2px);
+    }
+
+    .hero-visual { position: relative; }
+
+    .banner-frame {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.15);
       box-shadow:
-        0 0 0 1px rgba(255, 255, 255, .04) inset,
-        0 30px 80px rgba(3, 6, 14, .75),
-        0 0 90px rgba(155, 123, 255, .22),
-        0 0 140px rgba(120, 226, 203, .10);
-      background: var(--bg2);
-    }
-    .hero-frame img { width: 100%; aspect-ratio: 1920 / 945; object-fit: cover; }
-    .hero-frame::after {
-      content: ""; position: absolute; inset: 0; pointer-events: none;
-      background: linear-gradient(180deg, rgba(11, 16, 27, .0) 55%, rgba(11, 16, 27, .55) 100%);
-    }
-    .hero-float {
-      position: absolute; z-index: 2; padding: 8px 14px; border-radius: 12px;
-      background: rgba(11, 16, 27, .82); border: 1px solid var(--line2);
-      backdrop-filter: blur(10px); font-family: var(--mono); font-size: 11.5px; font-weight: 700; letter-spacing: .08em;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, .45);
-      display: inline-flex; align-items: center; gap: 8px;
-    }
-    .hero-float .dot { width: 7px; height: 7px; border-radius: 50%; }
-    .hf-1 { top: 18px; left: 18px; color: var(--cyan); }
-    .hf-1 .dot { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
-    .hf-2 { top: 18px; right: 18px; color: var(--amber); }
-    .hf-2 .dot { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
-    .hf-3 { bottom: 18px; right: 18px; color: var(--purple); }
-    .hf-3 .dot { background: var(--purple); box-shadow: 0 0 10px var(--purple); }
-
-    /* ---------- Marquee ---------- */
-    .marquee {
-      position: relative; overflow: hidden; padding: 18px 0; margin: 10px 0 0;
-      border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
-      background: linear-gradient(90deg, rgba(120, 226, 203, .05), rgba(155, 123, 255, .06), rgba(255, 181, 116, .05));
-      -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-      mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-    }
-    .marquee-track { display: flex; width: max-content; animation: marquee 38s linear infinite; }
-    .marquee span {
-      font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: .22em;
-      color: #b9c6e2; padding: 0 22px; white-space: nowrap;
-    }
-    .marquee span em { color: var(--amber); font-style: normal; }
-    .marquee span i { color: var(--cyan); font-style: normal; margin-right: 22px; }
-    @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-    @media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } }
-
-    /* ---------- Pillars ---------- */
-    .pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-    .pillar {
-      position: relative; border-radius: 22px; padding: 28px 26px 24px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));
-      border: 1px solid var(--line); overflow: hidden;
-      transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
-    }
-    .pillar::before {
-      content: ""; position: absolute; inset: 0 0 auto 0; height: 2px;
-      background: linear-gradient(90deg, transparent, var(--acc, var(--cyan)), transparent);
-      opacity: .85;
-    }
-    .pillar:hover { transform: translateY(-5px); border-color: var(--line2); box-shadow: 0 22px 50px rgba(0, 0, 0, .35); }
-    .pillar .icon {
-      width: 50px; height: 50px; border-radius: 14px; display: grid; place-items: center;
-      background: rgba(120, 226, 203, .10); color: var(--acc, var(--cyan)); margin-bottom: 18px;
-      border: 1px solid rgba(255, 255, 255, .08);
-    }
-    .pillar .kicker { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .22em; color: var(--acc, var(--cyan)); margin-bottom: 6px; }
-    .pillar h3 { margin: 0 0 10px; font-size: 21px; font-weight: 800; letter-spacing: -.02em; line-height: 1.3; }
-    .pillar p { margin: 0 0 18px; color: var(--dim); font-size: 14.5px; }
-    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
-    .tag {
-      font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-      background: rgba(255, 255, 255, .045); border: 1px solid var(--line); color: #b8c5e0;
+        0 0 0 1px rgba(255, 46, 126, 0.22),
+        -14px 14px 54px -18px rgba(62, 230, 196, 0.4),
+        18px 26px 80px -20px rgba(255, 46, 126, 0.5),
+        0 24px 60px rgba(0, 0, 0, 0.65);
+      transform: rotate(-1.2deg);
+      background: #1A0F33;
     }
 
-    /* ---------- Gallery ---------- */
-    .filters { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: -18px 0 30px; }
-    .chip {
-      padding: 8px 18px; border-radius: 999px; cursor: pointer;
-      border: 1px solid var(--line); background: rgba(255, 255, 255, .03); color: var(--dim);
-      font-size: 13px; font-weight: 700; transition: all .18s ease;
+    .banner-frame img {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1672 / 941;
+      object-fit: cover;
     }
-    .chip:hover { color: var(--ink); border-color: var(--line2); }
-    .chip.active { background: rgba(120, 226, 203, .14); border-color: rgba(120, 226, 203, .6); color: var(--cyan); }
-    .gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
-    .gcard {
-      position: relative; border-radius: 18px; overflow: hidden; cursor: zoom-in;
-      border: 1px solid var(--line); background: var(--bg2);
-      transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
-    }
-    .gcard.featured { grid-column: span 2; }
-    .gcard:hover { border-color: rgba(120, 226, 203, .45); box-shadow: 0 18px 44px rgba(0, 0, 0, .45), 0 0 40px rgba(120, 226, 203, .08); transform: translateY(-3px); }
-    .gcard.hidden { display: none; }
-    .gcard img { width: 100%; aspect-ratio: 1920 / 945; object-fit: cover; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
-    .gcard:hover img { transform: scale(1.045); }
-    .gcard .cap {
-      position: absolute; left: 0; right: 0; bottom: 0; padding: 54px 18px 14px;
-      background: linear-gradient(180deg, rgba(8, 12, 21, 0) 0%, rgba(8, 12, 21, .88) 62%, rgba(8, 12, 21, .98) 100%);
-      display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
-    }
-    .gcard .cap h4 { margin: 0 0 2px; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
-    .gcard .cap .chip-cat {
-      font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .16em; color: var(--cyan);
-      margin-bottom: 4px; text-transform: uppercase;
-    }
-    .gcard .cap .chip-cat.studio { color: var(--amber); }
-    .gcard .zoom {
-      flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
-      background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); color: var(--ink); font-size: 15px;
-    }
-    .gcard.featured .cap h4 { font-size: 22px; }
 
-    /* ---------- Lightbox ---------- */
-    .lightbox {
-      position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center;
-      background: rgba(4, 7, 13, .86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-      padding: 24px;
+    /* ---------- Ticker ---------- */
+    .ticker {
+      overflow: hidden;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(15, 9, 32, 0.85);
+      padding: 13px 0;
+      -webkit-user-select: none;
+      user-select: none;
     }
-    .lightbox.open { display: flex; }
-    .lb-panel { max-width: 1180px; width: 100%; }
-    .lb-frame { border-radius: 18px; overflow: hidden; border: 1px solid var(--line2); box-shadow: 0 30px 90px rgba(0, 0, 0, .7); background: var(--bg2); }
-    .lb-frame img { width: 100%; max-height: 74vh; object-fit: contain; background: #070b13; }
-    .lb-meta { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 16px 4px 0; }
-    .lb-meta h4 { margin: 0 0 4px; font-size: 20px; font-weight: 800; }
-    .lb-meta p { margin: 0; color: var(--dim); font-size: 14px; max-width: 760px; }
-    .lb-btn {
-      flex: none; width: 42px; height: 42px; border-radius: 50%; cursor: pointer;
-      display: grid; place-items: center; font-size: 18px; color: var(--ink);
-      background: rgba(255, 255, 255, .07); border: 1px solid var(--line2);
-      transition: background .15s ease, border-color .15s ease;
-    }
-    .lb-btn:hover { background: rgba(120, 226, 203, .16); border-color: var(--cyan); color: var(--cyan); }
-    .lb-controls { display: flex; gap: 8px; }
-    .lb-count { font-family: var(--mono); font-size: 12px; color: var(--dim); margin-top: 12px; }
 
-    /* ---------- Download ---------- */
-    .dl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-    .dl-card {
-      position: relative; border-radius: 22px; padding: 26px 24px 24px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .018));
-      border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px;
-      transition: border-color .2s ease, transform .2s ease;
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      animation: ticker-scroll 30s linear infinite;
+      will-change: transform;
     }
-    .dl-card:hover { border-color: var(--line2); transform: translateY(-3px); }
-    .dl-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-    .dl-os { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 17px; }
-    .dl-os .os-ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(120, 226, 203, .10); color: var(--cyan); border: 1px solid rgba(255, 255, 255, .07); }
-    .soon-badge {
-      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
-      font-size: 11.5px; font-weight: 800; padding: 5px 10px; border-radius: 999px;
-      color: var(--amber); background: rgba(255, 181, 116, .10); border: 1px solid rgba(255, 181, 116, .35);
-    }
-    .soon-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); animation: pulse 2s infinite; }
-    .dl-file { font-family: var(--mono); font-size: 12.5px; color: var(--dim); margin-bottom: 4px; }
-    .dl-btns { display: grid; gap: 8px; }
-    .dl-btns .btn { padding: 13px 18px; font-size: 14px; }
-    .dl-card p.desc { margin: 0 0 18px; color: var(--dim); font-size: 14px; flex: 1; }
-    .dl-status {
-      margin-top: 18px; padding: 16px 18px; border-radius: 14px;
-      border: 1px solid rgba(255, 181, 116, .45); background: rgba(255, 181, 116, .08); color: #ffe2c8;
-      font-size: 14.5px; font-weight: 600; display: none; align-items: center; gap: 12px;
-    }
-    .dl-status.show { display: flex; animation: pop .25s ease; }
-    @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-    .dl-banner {
-      margin-top: 22px; padding: 22px 26px; border-radius: 20px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
-      background: linear-gradient(120deg, rgba(120, 226, 203, .12), rgba(155, 123, 255, .10));
-      border: 1px solid rgba(120, 226, 203, .28);
-    }
-    .dl-banner h3 { margin: 0 0 4px; font-size: 19px; font-weight: 800; }
-    .dl-banner p { margin: 0; color: var(--dim); font-size: 14px; }
 
-    /* ---------- Pricing ---------- */
-    .price-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; align-items: stretch; }
-    .plan {
-      position: relative; border-radius: 24px; padding: 30px 28px 28px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));
-      border: 1px solid var(--line); display: flex; flex-direction: column;
+    .ticker-group {
+      display: flex;
+      align-items: center;
+      flex: none;
     }
-    .plan.pro {
-      border-color: rgba(255, 181, 116, .5);
-      background:
-        radial-gradient(420px 220px at 85% 0%, rgba(255, 181, 116, .16), transparent 70%),
-        linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02));
-      box-shadow: 0 0 0 1px rgba(255, 181, 116, .12) inset, 0 24px 60px rgba(0, 0, 0, .35);
-    }
-    .plan-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-    .plan-name { font-family: var(--mono); font-size: 12.5px; font-weight: 800; letter-spacing: .2em; color: var(--cyan); }
-    .plan.pro .plan-name { color: var(--amber); }
-    .plan-price { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
-    .plan-price b { font-size: clamp(32px, 4vw, 42px); font-weight: 900; letter-spacing: -.03em; line-height: 1.1; }
-    .plan-price small { color: var(--dim); font-size: 13px; }
-    .plan-alt { font-family: var(--mono); font-size: 12.5px; color: var(--amber); margin-bottom: 6px; }
-    .plan-desc { color: var(--dim); font-size: 14.5px; margin: 4px 0 20px; }
-    .plan ul { list-style: none; padding: 0; margin: 0 0 24px; display: grid; gap: 11px; flex: 1; }
-    .plan li { display: flex; align-items: flex-start; gap: 10px; font-size: 14.5px; color: #cfd9ee; }
-    .plan li .chk {
-      flex: none; width: 20px; height: 20px; border-radius: 50%; margin-top: 2px;
-      display: grid; place-items: center; font-size: 11px; font-weight: 900;
-      background: rgba(120, 226, 203, .14); color: var(--cyan);
-    }
-    .plan.pro li .chk { background: rgba(255, 181, 116, .16); color: var(--amber); }
-    .plan-note { text-align: center; font-family: var(--mono); font-size: 12px; color: var(--dim); margin-top: 18px; letter-spacing: .03em; }
 
-    .addons { margin-top: 44px; }
-    .addons-title { display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .22em; color: var(--purple); margin-bottom: 16px; }
-    .addons-title::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(155, 123, 255, .5), transparent); }
-    .addon-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
-    .addon {
-      border-radius: 18px; padding: 22px 22px 20px; border: 1px solid var(--line);
-      background: rgba(255, 255, 255, .03); display: flex; flex-direction: column; gap: 6px;
+    .ticker-group span {
+      font-family: var(--display);
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      color: var(--cream);
+      white-space: nowrap;
+      padding: 0 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 40px;
     }
-    .addon h4 { margin: 0; font-size: 16.5px; font-weight: 800; letter-spacing: -.01em; }
-    .addon .price-line { font-family: var(--mono); font-size: 13px; color: var(--amber); margin-bottom: 4px; }
-    .addon p { margin: 0 0 16px; color: var(--dim); font-size: 13.5px; flex: 1; }
 
-    /* ---------- Modal ---------- */
-    .modal {
-      position: fixed; inset: 0; z-index: 120; display: none; align-items: center; justify-content: center;
-      background: rgba(4, 7, 13, .78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 22px;
+    .ticker-group span::after {
+      content: '✦';
+      color: var(--pink);
+      font-size: 11px;
+      letter-spacing: 0;
     }
-    .modal.open { display: flex; }
-    .modal-panel {
-      position: relative; width: 100%; max-width: 560px; max-height: 84vh; overflow: auto;
-      border-radius: 22px; padding: 30px 28px 26px;
-      background: linear-gradient(180deg, #16203a, #101828); border: 1px solid var(--line2);
-      box-shadow: 0 30px 90px rgba(0, 0, 0, .7);
-      animation: pop .22s ease;
+
+    .ticker-group span:nth-child(even) { color: var(--mint); }
+    .ticker-group span:nth-child(even)::after { color: var(--gold); }
+
+    @keyframes ticker-scroll {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
     }
-    .modal-panel h3 { margin: 0 0 6px; font-size: 22px; font-weight: 900; letter-spacing: -.02em; padding-right: 36px; }
-    .modal-panel .modal-kicker { font-family: var(--mono); font-size: 11px; letter-spacing: .22em; color: var(--cyan); margin-bottom: 8px; text-transform: uppercase; }
-    .modal-panel p { margin: 0 0 12px; color: #c3cfe6; font-size: 14.5px; }
-    .modal-panel p:last-child { margin-bottom: 0; }
-    .modal-close {
-      position: absolute; top: 16px; right: 16px; width: 36px; height: 36px; border-radius: 50%;
-      border: 1px solid var(--line2); background: rgba(255, 255, 255, .05); color: var(--ink);
-      font-size: 16px; cursor: pointer; display: grid; place-items: center;
+
+    /* ---------- Sections ---------- */
+    .section { padding: 88px 0; }
+
+    .section-head { margin-bottom: 36px; }
+
+    .section-eyebrow {
+      font-family: var(--display);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: var(--mint);
+      margin-bottom: 12px;
     }
-    .modal-close:hover { border-color: var(--cyan); color: var(--cyan); }
-    .modal-actions { margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .section-eyebrow b { color: var(--pink); font-weight: 400; }
+
+    .section-title {
+      font-size: clamp(30px, 4.4vw, 44px);
+      font-weight: 900;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      color: var(--cream);
+      margin-bottom: 12px;
+    }
+
+    .section-desc {
+      font-size: 15.5px;
+      color: var(--muted);
+      max-width: 560px;
+      word-break: keep-all;
+    }
+
+    /* ---------- Apply form ---------- */
+    .apply-card {
+      position: relative;
+      max-width: 720px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.018));
+      padding: clamp(24px, 4vw, 40px);
+      overflow: hidden;
+      box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.8);
+    }
+
+    .apply-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--pink), var(--gold) 45%, var(--mint));
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .field { margin-bottom: 18px; }
+
+    .field label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #DDD3EE;
+      margin-bottom: 8px;
+    }
+
+    .field label .opt {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted-2);
+    }
+
+    .field input,
+    .field textarea {
+      width: 100%;
+      background: rgba(7, 4, 17, 0.66);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--cream);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .field textarea {
+      min-height: 104px;
+      resize: vertical;
+    }
+
+    .field input::placeholder,
+    .field textarea::placeholder { color: #6E6390; }
+
+    .field input:focus,
+    .field textarea:focus {
+      outline: none;
+      border-color: rgba(255, 46, 126, 0.85);
+      box-shadow: 0 0 0 3px rgba(255, 46, 126, 0.18);
+      background: rgba(7, 4, 17, 0.85);
+    }
+
+    .field input.invalid,
+    .field textarea.invalid {
+      border-color: #FF5C7A;
+      box-shadow: 0 0 0 3px rgba(255, 92, 122, 0.16);
+    }
+
+    /* honeypot */
+    .hp-field {
+      position: absolute !important;
+      left: -9999px !important;
+      top: -9999px !important;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .form-foot {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px 18px;
+      margin-top: 8px;
+    }
+
+    .form-foot .btn { min-width: 190px; }
+
+    .form-privacy {
+      font-size: 12.5px;
+      color: var(--muted-2);
+      line-height: 1.5;
+      word-break: keep-all;
+    }
+
+    .form-status {
+      display: none;
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.5;
+      background: rgba(255, 92, 122, 0.1);
+      border: 1px solid rgba(255, 92, 122, 0.4);
+      color: #FFA3B4;
+    }
+
+    .form-status.show { display: block; }
+
+    /* Success panel */
+    .done-panel {
+      text-align: center;
+      padding: 16px 0 8px;
+    }
+
+    .done-panel[hidden] { display: none; }
+
+    .done-icon {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 20px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(62, 230, 196, 0.25), rgba(255, 46, 126, 0.2));
+      border: 1px solid rgba(62, 230, 196, 0.6);
+      box-shadow: 0 0 34px rgba(62, 230, 196, 0.3);
+    }
+
+    .done-icon svg { width: 30px; height: 30px; color: var(--mint); }
+
+    .done-panel h3 {
+      font-size: clamp(22px, 3vw, 28px);
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      color: var(--cream);
+      margin-bottom: 10px;
+      outline: none;
+    }
+
+    .done-panel h3 span { color: var(--mint); }
+
+    .done-panel p {
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.65;
+      max-width: 430px;
+      margin: 0 auto 24px;
+      word-break: keep-all;
+    }
+
+    .done-panel .btn { padding: 12px 22px; font-size: 14px; }
+
+    /* ---------- Channels ---------- */
+    .channels-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .channel-card {
+      --accent: var(--pink);
+      --accent-soft: rgba(255, 46, 126, 0.14);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding: 26px 24px 24px;
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .channel-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      background: var(--panel-strong);
+      box-shadow: 0 20px 44px -22px var(--accent);
+    }
+
+    .channel-card.yt { --accent: #FF3347; --accent-soft: rgba(255, 51, 71, 0.14); }
+    .channel-card.ig { --accent: #FF4E9B; --accent-soft: rgba(255, 78, 155, 0.14); }
+    .channel-card.tt { --accent: #25F4EE; --accent-soft: rgba(37, 244, 238, 0.12); }
+
+    .channel-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .channel-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+
+    .channel-icon svg { width: 24px; height: 24px; }
+
+    .channel-arrow {
+      font-size: 18px;
+      line-height: 1;
+      color: var(--muted-2);
+      transition: color 0.2s ease, transform 0.2s ease;
+    }
+
+    .channel-card:hover .channel-arrow {
+      color: var(--accent);
+      transform: translate(2px, -2px);
+    }
+
+    .channel-name {
+      font-family: var(--display);
+      font-size: 17px;
+      letter-spacing: 0.03em;
+      color: var(--cream);
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+
+    .channel-handle {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      word-break: break-all;
+      margin-bottom: 6px;
+    }
+
+    .channel-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+      word-break: keep-all;
+    }
+
+    .channels-note {
+      margin-top: 18px;
+      font-size: 12.5px;
+      color: var(--muted-2);
+    }
 
     /* ---------- Footer ---------- */
-    footer.site {
-      border-top: 1px solid var(--line); padding: 46px 0 40px; margin-top: 40px;
-      background: linear-gradient(180deg, transparent, rgba(6, 9, 16, .6));
-      position: relative; z-index: 1;
-    }
-    .foot-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 24px; }
-    .foot-brand .logo { font-size: 24px; margin-bottom: 8px; }
-    .foot-brand p { margin: 0; color: var(--dim); font-size: 14px; }
-    .foot-brand .made { font-family: var(--mono); font-size: 12px; color: var(--amber); letter-spacing: .08em; margin-top: 8px; }
-    .foot-links { display: flex; flex-wrap: wrap; gap: 8px; }
-    .foot-links button {
-      padding: 8px 14px; border-radius: 10px; cursor: pointer; border: 1px solid var(--line);
-      background: rgba(255, 255, 255, .03); color: var(--dim); font-size: 13px; font-weight: 600;
-      transition: color .15s ease, border-color .15s ease;
-    }
-    .foot-links button:hover { color: var(--ink); border-color: var(--line2); }
-    .foot-bottom {
-      margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line);
-      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
-      font-family: var(--mono); font-size: 11.5px; color: var(--dim); letter-spacing: .04em;
+    .site-footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 34px 0 42px;
+      background: rgba(7, 4, 17, 0.55);
     }
 
-    /* ---------- Reveal ---------- */
-    .reveal { opacity: 0; transform: translateY(20px); transition: opacity .7s ease, transform .7s ease; }
-    .reveal.in { opacity: 1; transform: none; }
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      .reveal { opacity: 1; transform: none; transition: none; }
-      * { animation-duration: .01ms !important; }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 18px 24px;
+    }
+
+    .footer-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .footer-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .footer-text { line-height: 1.35; }
+
+    .footer-text strong {
+      display: block;
+      font-family: var(--display);
+      font-weight: 400;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+      color: var(--cream);
+    }
+
+    .footer-text small {
+      font-size: 12px;
+      color: var(--muted-2);
+    }
+
+    .footer-social {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .footer-social a {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+      transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+    }
+
+    .footer-social a:hover {
+      color: var(--cream);
+      border-color: rgba(255, 46, 126, 0.6);
+      background: rgba(255, 46, 126, 0.1);
+      transform: translateY(-2px);
+    }
+
+    .footer-social svg { width: 19px; height: 19px; }
+
+    .footer-domain {
+      font-family: var(--display);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--muted-2);
     }
 
     /* ---------- Responsive ---------- */
-    @media (max-width: 980px) {
-      .pillars { grid-template-columns: 1fr; }
-      .dl-grid { grid-template-columns: 1fr; }
+    @media (max-width: 940px) {
+      .hero {
+        grid-template-columns: 1fr;
+        gap: 38px;
+        padding: 40px 0 52px;
+      }
+
+      .hero-visual { order: -1; }
+
+      .eyebrow { margin-bottom: 18px; }
+
+      .tagline br.only-desktop { display: none; }
+
+      .notice { max-width: 100%; }
     }
-    @media (max-width: 860px) {
-      .nav { height: auto; padding: 12px 18px; flex-wrap: wrap; row-gap: 8px; }
-      .logo small { display: none; }
-      .nav-links { order: 3; width: 100%; margin-left: 0; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
-      .nav-links::-webkit-scrollbar { display: none; }
-      .nav-links a { padding: 6px 10px; font-size: 13px; }
-      .nav-tools { margin-left: auto; }
-      .nav-cta { padding: 9px 12px; font-size: 13px; }
-      .nav-cta .cta-long { display: none; }
-      .sec { padding: 68px 0; }
-      .hero { padding: 48px 0 28px; }
-      .gallery { grid-template-columns: 1fr; }
-      .gcard.featured { grid-column: auto; }
-      .gcard.featured .cap h4 { font-size: 18px; }
-      .price-grid, .addon-grid { grid-template-columns: 1fr; }
-      .hero-float { font-size: 10px; padding: 6px 10px; }
-      .hf-1 { top: 10px; left: 10px; } .hf-2 { top: 10px; right: 10px; } .hf-3 { display: none; }
-      .wrap { padding: 0 18px; }
+
+    @media (max-width: 820px) {
+      .channels-grid { grid-template-columns: 1fr; }
+
+      .channel-card {
+        flex-direction: row;
+        align-items: center;
+        gap: 16px;
+        padding: 20px;
+      }
+
+      .channel-top { flex: none; gap: 10px; }
+
+      .channel-arrow { display: none; }
+
+      .channel-body { flex: 1; min-width: 0; }
+      .channel-name { font-size: 15px; margin-bottom: 2px; }
+      .channel-handle { margin-bottom: 2px; }
     }
-    @media (max-width: 520px) {
-      .hero-cta .btn { width: 100%; }
-      .stat { flex: 1 1 calc(50% - 10px); min-width: 0; }
-      .lb-meta { flex-direction: column; }
-      .hero-float { display: none; }
-      .hero-badge { font-size: 10px; letter-spacing: .1em; padding: 6px 12px; white-space: nowrap; }
-      .hero-badge .dot { flex: none; }
-      .nav-links a small { display: none; }
-      .nav-cta .cta-long { display: none; }
+
+    @media (max-width: 640px) {
+      .wrap { padding: 0 20px; }
+
+      .nav { height: 60px; }
+      .brand-logo { width: 32px; height: 32px; border-radius: 10px; }
+      .brand-word { font-size: 18px; }
+
+      .nav-links { gap: 2px; }
+      .nav-links a { font-size: 13px; padding: 7px 10px; }
+      .nav-links a.nav-hide-m { display: none; }
+
+      .hero { padding: 28px 0 44px; }
+
+      .banner-frame {
+        border-radius: 16px;
+        transform: none;
+        box-shadow:
+          0 0 0 1px rgba(255, 46, 126, 0.2),
+          0 18px 46px -20px rgba(255, 46, 126, 0.55),
+          0 12px 34px rgba(0, 0, 0, 0.6);
+      }
+
+      .wordmark { text-shadow: 0.045em 0.045em 0 var(--pink); margin-bottom: 16px; }
+
+      .tagline { margin-bottom: 20px; }
+
+      .notice { padding: 12px 13px; gap: 10px; margin-bottom: 24px; }
+      .notice p { font-size: 12.5px; }
+
+      .hero-actions { gap: 10px; }
+      .hero-actions .btn { flex: 1 1 140px; padding: 14px 18px; }
+
+      .section { padding: 60px 0; }
+      .section-head { margin-bottom: 26px; }
+
+      .form-row { grid-template-columns: 1fr; gap: 0; }
+
+      .form-foot { flex-direction: column; align-items: stretch; }
+      .form-foot .btn { width: 100%; }
+      .form-privacy { text-align: center; }
+
+      .footer-inner { flex-direction: column; text-align: center; }
+      .footer-brand { flex-direction: column; gap: 10px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .ticker-track { animation: none; }
+      .btn, .channel-card, .footer-social a { transition: none; }
     }
   </style>
 </head>
 <body>
+  <div class="bg-glow" aria-hidden="true"></div>
 
-<header class="site" id="top">
-  <nav class="nav" aria-label="Main">
-    <a class="logo" href="#top" aria-label="JJ:AM home"><span>JJ<span class="colon">:</span>AM</span><small>MIDNIGHT TRANSIT</small></a>
-    <div class="nav-links">
-      <a href="#world" data-i18n="nav.world">월드 <small>World</small></a>
-      <a href="#studio" data-i18n="nav.studio">창작 <small>Studio</small></a>
-      <a href="#download" data-i18n="nav.download">다운로드 <small>Download</small></a>
-      <a href="#pricing" data-i18n="nav.pricing">가격 <small>Pricing</small></a>
-    </div>
-    <div class="nav-tools">
-      <button class="lang-btn" id="langBtn" type="button" aria-label="Switch language">🌐 <span id="langLabel">EN</span></button>
-      <a class="nav-cta" href="https://side-b-sessions.genuinenova8.chatgpt.site" target="_blank" rel="noopener" data-i18n="nav.play">▶ 바로 플레이</a>
-    </div>
-  </nav>
-</header>
-
-<main>
-  <!-- ================= HERO ================= -->
-  <section class="hero" aria-labelledby="heroTitle">
+  <!-- ===== Header ===== -->
+  <header class="site-header">
     <div class="wrap">
-      <div class="hero-inner">
-        <div class="hero-badge"><span class="dot"></span><span data-i18n="hero.badge">MIDNIGHT TRANSIT · MADE BY SAMSOSA</span></div>
-        <h1 id="heroTitle">
-          <span data-i18n="hero.h1a">음악으로 세계를 달리는</span><br />
-          <span class="grad" data-i18n="hero.h1b">3D 오픈월드</span>
-        </h1>
-        <p class="hero-sub" data-i18n="hero.sub">설치 없이 브라우저에서 바로 피아노 보드를 타고 뉴욕·서울·도쿄·치앙마이·베를린·우주까지 달리며 비트 찍고, DJing하고, 그림까지 공유하세요.</p>
-        <div class="hero-cta">
-          <a class="btn btn-primary" href="https://side-b-sessions.genuinenova8.chatgpt.site" target="_blank" rel="noopener" data-i18n="hero.cta1">▶ 지금 웹에서 바로 플레이</a>
-          <a class="btn btn-ghost" href="#download" data-i18n="hero.cta2">⬇ 실행파일 다운로드 (준비 중)</a>
+      <nav class="nav" aria-label="주요 메뉴">
+        <a class="brand" href="#top" aria-label="JJ:AM 홈">
+          <img class="brand-logo" src="assets/logo.jpg" alt="JJ:AM 네온 고양이 로고" width="36" height="36">
+          <span class="brand-word">JJ<span>:</span>AM</span>
+        </a>
+        <div class="nav-links">
+          <a class="nav-hide-m" href="#apply">테스터 신청</a>
+          <a class="nav-hide-m" href="#channels">공식 채널</a>
+          <a class="nav-cta" href="#apply">신청하기</a>
         </div>
-        <div class="hero-note" data-i18n="hero.note">설치 0초 · 무료 플레이 · PC · 모바일 브라우저 지원</div>
+      </nav>
+    </div>
+  </header>
 
-        <div class="hero-stats">
-          <div class="stat"><b>8</b><span data-i18n="stat.cities">개 도시 월드</span></div>
-          <div class="stat"><b>5 + 1</b><span data-i18n="stat.planets">우주 행성 &amp; 정거장</span></div>
-          <div class="stat"><b data-i18n="stat.freeB">무료</b><span data-i18n="stat.free">웹에서 지금 바로</span></div>
-          <div class="stat"><b data-i18n="stat.zeroB">0초</b><span data-i18n="stat.zero">설치 없이 시작</span></div>
+  <main id="top">
+    <!-- ===== Hero ===== -->
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">
+          <img class="eyebrow-logo" src="assets/logo.jpg" alt="JJ:AM 로고" width="34" height="34">
+          OFFICIAL TESTER PAGE
+        </p>
+        <h1 class="wordmark" id="hero-title">JJ<span>:</span>AM</h1>
+        <p class="tagline">피아노 보드 타고<br class="only-desktop"> 비트 찍는 <em>3D 오픈월드</em></p>
+
+        <div class="notice" role="note" aria-label="테스트 기간 안내">
+          <span class="notice-tag">TEST PHASE</span>
+          <p>현재 테스트 기간으로 신청하신 분들 중 순차적으로 개별 링크를 전달해 드립니다</p>
         </div>
-      </div>
 
-      <div class="hero-shot">
-        <div class="hero-frame">
-          <span class="hero-float hf-1"><span class="dot"></span>NOW PLAYING · NINA / MIDNIGHT TRANSIT</span>
-          <span class="hero-float hf-2"><span class="dot"></span>TOKYO → SIDE B</span>
-          <span class="hero-float hf-3"><span class="dot"></span>88 BPM · PIANO BOARD</span>
-          <img src="assets/hero_title.png" alt="JJ:AM — Midnight Transit title screen with Tokyo gate and piano board" width="1920" height="945" />
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#apply">테스트 신청하기 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="#channels">공식 채널 보기</a>
         </div>
       </div>
-    </div>
 
-    <div class="marquee" aria-hidden="true">
-      <div class="marquee-track" id="marqueeTrack"></div>
-    </div>
-  </section>
-
-  <!-- ================= PILLARS ================= -->
-  <section class="sec" id="world" aria-labelledby="worldTitle">
-    <div class="wrap">
-      <div class="sec-head reveal">
-        <div class="eyebrow">CORE PILLARS</div>
-        <h2 id="worldTitle"><span data-i18n="pillars.h2a">달리고, 만들고, 나누는</span> <span class="grad" data-i18n="pillars.h2b">하나의 세계</span></h2>
-        <p class="sec-sub" data-i18n="pillars.sub">비행보드 위의 탐험, 손끝의 스튜디오, 그리고 광장에서 만나는 사람들. JJ:AM은 놀기만 하는 게임이 아니라 당신의 사운드를 세상에 꺼내는 무대입니다.</p>
+      <div class="hero-visual">
+        <div class="banner-frame">
+          <img src="assets/banner.jpg" alt="JJ:AM 공식 배너 — 옥상에서 피아노 보드를 타는 캐릭터" width="1672" height="941" fetchpriority="high">
+        </div>
       </div>
+    </section>
 
-      <div class="pillars">
-        <article class="pillar reveal" style="--acc: var(--cyan)">
-          <div class="icon" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c3-6 6 4 9-2s6 2 9-4"/><circle cx="5" cy="18" r="1.6" fill="currentColor"/><path d="M19 4v7a2 2 0 0 1-2 2h-3"/></svg>
-          </div>
-          <div class="kicker">01 · RIDE</div>
-          <h3 data-i18n="pillars.p1t">음악을 타고 도시를 가로질러</h3>
-          <p data-i18n="pillars.p1d">피아노 보드를 타고 뉴욕·서울·도쿄·치앙마이·베를린·무인도와 우주 정거장까지. 도시 곳곳의 NPC, 숍, 벽화와 사운드를 발견하세요.</p>
-          <div class="tags">
-            <span class="tag" data-i18n="pillars.p1a">8개 도시</span>
-            <span class="tag" data-i18n="pillars.p1b">5개 행성 + 정거장</span>
-            <span class="tag" data-i18n="pillars.p1c">피아노 보드</span>
-          </div>
-        </article>
-
-        <article class="pillar reveal" style="--acc: var(--amber)">
-          <div class="icon" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v10M11 4v10M15 4v10M19 4v10M7 14v6M11 14v6M15 14v6M19 14v6" transform="translate(0 -2)"/></svg>
-          </div>
-          <div class="kicker">02 · CREATE</div>
-          <h3 data-i18n="pillars.p2t">트랙, FX, MPC, 그리고 그림까지</h3>
-          <p data-i18n="pillars.p2d">BPM과 마디를 정해 피아노 롤로 트랙을 찍고, FX 이펙트를 얹고, 4×4 MPC 패드로 비트를 두드리고, ART 갤러리에 그림을 남기세요.</p>
-          <div class="tags">
-            <span class="tag" data-i18n="pillars.p2a">DAW 피아노 롤</span>
-            <span class="tag" data-i18n="pillars.p2b">4×4 MPC 패드</span>
-            <span class="tag" data-i18n="pillars.p2c">FX 이펙트</span>
-            <span class="tag" data-i18n="pillars.p2d2">ART 갤러리</span>
-          </div>
-        </article>
-
-        <article class="pillar reveal" style="--acc: var(--purple)">
-          <div class="icon" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M12 15V4l8-2v11"/><circle cx="16" cy="13" r="4"/></svg>
-          </div>
-          <div class="kicker">03 · CONNECT</div>
-          <h3 data-i18n="pillars.p3t">멀티플레이 광장, DJ 부스, 그리고 펫까지</h3>
-          <p data-i18n="pillars.p3d">SOSA CLUB의 DJ 부스와 합주(JAM), 멀티플레이 광장, 벽화, 갤러리 하트로 다른 플레이어와 사운드와 그림을 나누고, 치앙마이 펫샵의 강물이와 반려동물도 만나세요.</p>
-          <div class="tags">
-            <span class="tag" data-i18n="pillars.p3a">DJ 부스</span>
-            <span class="tag" data-i18n="pillars.p3b">합주 JAM</span>
-            <span class="tag" data-i18n="pillars.p3c">멀티플레이 광장</span>
-            <span class="tag" data-i18n="pillars.p3d2">벽화 · ART · 펫</span>
-          </div>
-        </article>
+    <!-- ===== Ticker ===== -->
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track">
+        <div class="ticker-group">
+          <span>PIANO BOARD RIDER</span>
+          <span>BEAT MAKING</span>
+          <span>3D OPEN WORLD</span>
+          <span>STREET SESSIONS</span>
+          <span>JJ:AM</span>
+          <span>TEST PHASE</span>
+        </div>
+        <div class="ticker-group">
+          <span>PIANO BOARD RIDER</span>
+          <span>BEAT MAKING</span>
+          <span>3D OPEN WORLD</span>
+          <span>STREET SESSIONS</span>
+          <span>JJ:AM</span>
+          <span>TEST PHASE</span>
+        </div>
       </div>
     </div>
-  </section>
 
-  <!-- ================= GALLERY ================= -->
-  <section class="sec" id="studio" aria-labelledby="studioTitle">
-    <div class="wrap">
-      <div class="sec-head reveal">
-        <div class="eyebrow">WORLD TOUR &amp; STUDIO</div>
-        <h2 id="studioTitle"><span data-i18n="gallery.h2a">실제 플레이</span> <span class="grad" data-i18n="gallery.h2b">스크린샷</span></h2>
-        <p class="sec-sub" data-i18n="gallery.sub">서울의 네온 거리부터 우주 정거장까지, 그리고 DAW·MPC·ART 스튜디오의 실제 화면. 카드를 눌러 크게 보세요.</p>
-      </div>
+    <!-- ===== Apply ===== -->
+    <section class="section" id="apply" aria-labelledby="apply-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-eyebrow"><b>//</b> 01 — TESTER APPLICATION</p>
+          <h2 class="section-title" id="apply-title">테스터 신청</h2>
+          <p class="section-desc">닉네임과 연락받을 채널만 남겨주세요. 테스트 기간 중 순차적으로 개별 링크를 보내드립니다.</p>
+        </div>
 
-      <div class="filters" role="tablist" aria-label="Gallery filter">
-        <button class="chip active" data-filter="all" role="tab" aria-selected="true" data-i18n="filter.all">전체</button>
-        <button class="chip" data-filter="world" role="tab" aria-selected="false" data-i18n="filter.world">월드</button>
-        <button class="chip" data-filter="studio" role="tab" aria-selected="false" data-i18n="filter.studio">스튜디오</button>
-      </div>
+        <div class="apply-card">
+          <form id="applyForm" novalidate autocomplete="on">
+            <div class="form-row">
+              <div class="field">
+                <label for="nickname">닉네임 <span class="opt">또는 이름</span></label>
+                <input type="text" id="nickname" name="nickname" maxlength="30" placeholder="예: 비트메이커 JK" autocomplete="nickname" autocapitalize="off" spellcheck="false" required>
+              </div>
 
-      <div class="gallery" id="gallery"></div>
-    </div>
-  </section>
-
-  <!-- ================= DOWNLOAD ================= -->
-  <section class="sec" id="download" aria-labelledby="dlTitle">
-    <div class="wrap">
-      <div class="sec-head reveal">
-        <div class="eyebrow">DOWNLOAD</div>
-        <h2 id="dlTitle"><span data-i18n="dl.h2a">실행파일 다운로드</span> <span class="grad" data-i18n="dl.h2b">· 준비 중</span></h2>
-        <p class="sec-sub" data-i18n="dl.sub">PC 실행파일과 모바일 앱을 준비하고 있어요. 그동안은 웹에서 지금 바로 같은 게임을 즐길 수 있습니다.</p>
-      </div>
-
-      <div class="dl-grid">
-        <article class="dl-card reveal">
-          <div class="dl-top">
-            <div class="dl-os">
-              <span class="os-ico" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5l7.5-1v7H3v-6zm8.5-1.15L21 3v8.5h-9.5V4.35zM3 12.5h7.5v7L3 18.5v-6zm8.5 0H21V21l-9.5-1.35V12.5z"/></svg>
-              </span>
-              <span data-i18n="dl.win">Windows</span>
+              <div class="field">
+                <label for="contact">연락 받을 채널 / ID</label>
+                <input type="text" id="contact" name="contact" maxlength="80" placeholder="인스타 @id 또는 이메일" autocomplete="email" autocapitalize="off" spellcheck="false" required>
+              </div>
             </div>
-            <span class="soon-badge"><span class="dot"></span><span data-i18n="dl.soon">준비 중 · Coming Soon</span></span>
-          </div>
-          <div class="dl-file">JJAM-MidnightTransit-Setup.exe</div>
-          <p class="desc" data-i18n="dl.winDesc">Windows 10/11 64-bit용 PC 실행파일. 설치 후 웹과 동일한 풀 사운드로 플레이.</p>
-          <button class="btn btn-soon btn-block" type="button" data-dl="windows">⬇ Windows 실행파일 준비 중</button>
-        </article>
 
-        <article class="dl-card reveal">
-          <div class="dl-top">
-            <div class="dl-os">
-              <span class="os-ico" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.7c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.6.9-.8 0-1.9-.9-3.1-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.2.9-1.3 1.2-2.6 1.3-2.7-.1-.1-2.3-.9-2.3-3.6zM14 5.4c.6-.8 1.1-1.9 1-3-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.2-.6 2.9-1.4z"/></svg>
-              </span>
-              <span data-i18n="dl.mac">macOS</span>
+            <div class="field">
+              <label for="message">한마디 <span class="opt">선택</span></label>
+              <textarea id="message" name="message" maxlength="300" placeholder="하고 싶은 말이 있다면 자유롭게 남겨주세요"></textarea>
             </div>
-            <span class="soon-badge"><span class="dot"></span><span data-i18n="dl.soon">준비 중 · Coming Soon</span></span>
-          </div>
-          <div class="dl-file">JJAM-MidnightTransit.dmg</div>
-          <p class="desc" data-i18n="dl.macDesc">macOS 12+ Apple Silicon / Intel용 디스크 이미지. 설치 후 웹과 동일하게 플레이.</p>
-          <button class="btn btn-soon btn-block" type="button" data-dl="mac">⬇ macOS 실행파일 준비 중</button>
-        </article>
 
-        <article class="dl-card reveal">
-          <div class="dl-top">
-            <div class="dl-os">
-              <span class="os-ico" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>
-              </span>
-              <span data-i18n="dl.mobile">Mobile App · iOS / Android</span>
+            <!-- honeypot (hidden from real users) -->
+            <div class="hp-field" aria-hidden="true">
+              <label for="company">회사</label>
+              <input type="text" id="company" name="company" tabindex="-1" autocomplete="off">
             </div>
-            <span class="soon-badge"><span class="dot"></span><span data-i18n="dl.soon">준비 중 · Coming Soon</span></span>
-          </div>
-          <div class="dl-file">App Store · Google Play</div>
-          <p class="desc" data-i18n="dl.mobileDesc">App Store(iOS) · Google Play(Android) 모바일 앱 빌드. 지금도 모바일 브라우저에서 웹 버전을 그대로 즐길 수 있어요.</p>
-          <div class="dl-btns">
-            <button class="btn btn-soon btn-block" type="button" data-dl="ios">🍎 iOS · 준비 중 · Coming Soon</button>
-            <button class="btn btn-soon btn-block" type="button" data-dl="android">🤖 Android · 준비 중 · Coming Soon</button>
-          </div>
-        </article>
-      </div>
 
-      <div class="dl-status" id="dlStatus" role="status" aria-live="polite">
-        <span aria-hidden="true">⏳</span><span data-i18n="dl.status">PC 실행파일(.exe/.dmg)과 앱 빌드를 준비 중입니다. 지금 바로 위 웹 플레이 버튼으로 동일하게 즐기실 수 있어요!</span>
-      </div>
+            <div class="form-foot">
+              <button type="submit" class="btn btn-primary" id="submitBtn">
+                <span id="submitLabel">신청서 보내기</span>
+              </button>
+              <p class="form-privacy">제출하신 정보는 테스트 링크 전달 목적으로만 사용됩니다.</p>
+            </div>
 
-      <div class="dl-banner reveal">
-        <div>
-          <h3 data-i18n="dl.bannerT">기다리지 말고 지금 웹에서!</h3>
-          <p data-i18n="dl.bannerD">설치 없이 브라우저에서 실행파일과 똑같은 JJ:AM을 바로 플레이할 수 있어요.</p>
+            <p class="form-status" id="formStatus" role="alert" aria-live="assertive"></p>
+          </form>
+
+          <div class="done-panel" id="donePanel" hidden>
+            <div class="done-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg>
+            </div>
+            <h3 id="doneTitle" tabindex="-1">신청 완료!</h3>
+            <p><span id="doneName"></span>님, 신청이 접수됐어요.<br>테스트 기간 중 순차적으로 개별 링크를 보내드립니다.</p>
+            <button type="button" class="btn btn-ghost" id="resetBtn">다른 신청서 작성하기</button>
+          </div>
         </div>
-        <a class="btn btn-primary" href="https://side-b-sessions.genuinenova8.chatgpt.site" target="_blank" rel="noopener" data-i18n="hero.cta1">▶ 지금 웹에서 바로 플레이</a>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- ================= PRICING ================= -->
-  <section class="sec" id="pricing" aria-labelledby="priceTitle">
-    <div class="wrap">
-      <div class="sec-head reveal">
-        <div class="eyebrow">PRICING · PRO CREATOR</div>
-        <h2 id="priceTitle"><span data-i18n="price.h2a">가격</span> <span class="grad" data-i18n="price.h2b">· PRO CREATOR</span></h2>
-        <p class="sec-sub" data-i18n="price.sub">웹 플레이는 완전 무료. 크리에이터를 위한 확장 패스와 사운드 팩은 결제 연동을 준비 중입니다.</p>
+    <!-- ===== Channels ===== -->
+    <section class="section" id="channels" aria-labelledby="channels-title" style="padding-top: 0;">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-eyebrow"><b>//</b> 02 — OFFICIAL CHANNELS</p>
+          <h2 class="section-title" id="channels-title">공식 채널</h2>
+          <p class="section-desc">JJ:AM의 새 소식과 테스트 소식은 아래 공식 채널에서 가장 먼저 전해집니다.</p>
+        </div>
+
+        <div class="channels-grid">
+          <a class="channel-card yt" href="https://www.youtube.com/@Jjampocketsessions" target="_blank" rel="noopener noreferrer">
+            <div class="channel-top">
+              <span class="channel-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
+              </span>
+              <span class="channel-arrow" aria-hidden="true">↗</span>
+            </div>
+            <div class="channel-body">
+              <div class="channel-name">YouTube</div>
+              <div class="channel-handle">@Jjampocketsessions</div>
+              <div class="channel-desc">포켓 세션 영상과 월드 플레이</div>
+            </div>
+          </a>
+
+          <a class="channel-card ig" href="https://www.instagram.com/jjampocketsessions" target="_blank" rel="noopener noreferrer">
+            <div class="channel-top">
+              <span class="channel-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.3"/><circle cx="17.4" cy="6.6" r="1.15" fill="currentColor" stroke="none"/></svg>
+              </span>
+              <span class="channel-arrow" aria-hidden="true">↗</span>
+            </div>
+            <div class="channel-body">
+              <div class="channel-name">Instagram</div>
+              <div class="channel-handle">@jjampocketsessions</div>
+              <div class="channel-desc">비트메이킹 &amp; 월드 근황</div>
+            </div>
+          </a>
+
+          <a class="channel-card tt" href="https://www.tiktok.com/@jjam.world" target="_blank" rel="noopener noreferrer">
+            <div class="channel-top">
+              <span class="channel-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.3 0 .6.05.88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.04-.1z"/></svg>
+              </span>
+              <span class="channel-arrow" aria-hidden="true">↗</span>
+            </div>
+            <div class="channel-body">
+              <div class="channel-name">TikTok</div>
+              <div class="channel-handle">@jjam.world</div>
+              <div class="channel-desc">짧고 힙한 클립 &amp; 비하인드</div>
+            </div>
+          </a>
+        </div>
+
+        <p class="channels-note">* JJ:AM의 공식 계정은 위 3곳뿐입니다.</p>
       </div>
+    </section>
+  </main>
 
-      <div class="price-grid">
-        <article class="plan reveal">
-          <div class="plan-head">
-            <span class="plan-name">FREE</span>
-          </div>
-          <div class="plan-price"><b data-i18n="price.freePrice">0원</b><small data-i18n="price.freeSmall">영원히 무료</small></div>
-          <p class="plan-desc" data-i18n="price.freeDesc">웹에서 지금 바로, 모든 핵심 콘텐츠를 무료로.</p>
-          <ul>
-            <li><span class="chk">✓</span><span data-i18n="price.f1">8개 도시 + 우주 정거장 탐험</span></li>
-            <li><span class="chk">✓</span><span data-i18n="price.f2">기본 악기 · 트랙 · MPC · DJ · 합주 · 벽화</span></li>
-            <li><span class="chk">✓</span><span data-i18n="price.f3">ART 갤러리 · 그림 공유</span></li>
-            <li><span class="chk">✓</span><span data-i18n="price.f4">PC · 모바일 브라우저 플레이</span></li>
-          </ul>
-          <a class="btn btn-primary btn-block" href="https://side-b-sessions.genuinenova8.chatgpt.site" target="_blank" rel="noopener" data-i18n="price.freeBtn">▶ 지금 바로 플레이</a>
-        </article>
-
-        <article class="plan pro reveal">
-          <div class="plan-head">
-            <span class="plan-name">PRO CREATOR</span>
-            <span class="soon-badge"><span class="dot"></span><span data-i18n="price.checkoutSoon">결제 연동 준비 중</span></span>
-          </div>
-          <div class="plan-price"><b data-i18n="price.proPrice">월 6,900원</b></div>
-          <div class="plan-alt" data-i18n="price.proAlt">또는 평생 소장 19,900원</div>
-          <p class="plan-desc" data-i18n="price.proDesc">내 작업물을 게임 밖으로 꺼내는 크리에이터 패스.</p>
-          <ul>
-            <li><span class="chk">✓</span><span data-i18n="price.p1">고음질 WAV 내보내기</span></li>
-            <li><span class="chk">✓</span><span data-i18n="price.p2">트랙별 스템 분리</span></li>
-            <li><span class="chk">✓</span><span data-i18n="price.p3">MIDI 내보내기</span></li>
-            <li><span class="chk">✓</span><span data-i18n="price.p4">쇼츠 · 음원 상업적 사용권</span></li>
-          </ul>
-          <button class="btn btn-amber btn-block" type="button" data-modal="payment" data-checkout="pro" data-i18n="price.proBtn">PRO CREATOR 준비 중 · 알림</button>
-        </article>
-      </div>
-
-      <div class="addons reveal">
-        <div class="addons-title">ADD-ONS · <span data-i18n="price.addons">확장팩</span></div>
-        <div class="addon-grid">
-          <article class="addon">
-            <h4>SAMSOSA SIGNATURE SOUND PACK</h4>
-            <div class="price-line" data-i18n="price.a1price">2,900~4,900원 · 준비 중</div>
-            <p data-i18n="price.a1desc">SAMSOSA 시그니처 사운드와 프리셋을 모은 사운드 팩. 트랙과 MPC에 바로 불러와 씁니다.</p>
-            <button class="btn btn-soon btn-block" type="button" data-modal="payment" data-checkout="soundPack" data-i18n="dl.btn2">준비 중 · Coming Soon</button>
-          </article>
-          <article class="addon">
-            <h4 data-i18n="price.a2name">우주 행성 확장 DLC (앰버·라일락·민트·로즈)</h4>
-            <div class="price-line" data-i18n="price.a2price">준비 중</div>
-            <p data-i18n="price.a2desc">앰버·라일락·민트·로즈 행성을 여는 확장 DLC. 행성마다 새벽빛과 사운드가 다릅니다.</p>
-            <button class="btn btn-soon btn-block" type="button" data-modal="payment" data-checkout="planetDlc" data-i18n="dl.btn2">준비 중 · Coming Soon</button>
-          </article>
+  <!-- ===== Footer ===== -->
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <img class="footer-logo" src="assets/logo.jpg" alt="" width="34" height="34">
+        <div class="footer-text">
+          <strong>JJ:AM</strong>
+          <small>© 2026 JJ:AM. All rights reserved.</small>
         </div>
       </div>
 
-      <p class="plan-note" data-i18n="price.note">※ 모든 결제 수단 연동은 준비 중입니다. 지금은 FREE 플레이만 열려 있어요.</p>
-    </div>
-  </section>
-</main>
-
-<!-- ================= FOOTER ================= -->
-<footer class="site">
-  <div class="wrap">
-    <div class="foot-top">
-      <div class="foot-brand">
-        <div class="logo"><span>JJ<span class="colon">:</span>AM</span></div>
-        <p data-i18n="foot.tag">음악으로 세계를 달리는 3D 오픈월드 — Midnight Transit</p>
-        <div class="made">Made by SAMSOSA · ANTI SOSA</div>
+      <div class="footer-social" aria-label="공식 소셜 채널">
+        <a href="https://www.youtube.com/@Jjampocketsessions" target="_blank" rel="noopener noreferrer" aria-label="JJ:AM YouTube">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
+        </a>
+        <a href="https://www.instagram.com/jjampocketsessions" target="_blank" rel="noopener noreferrer" aria-label="JJ:AM Instagram">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.3"/><circle cx="17.4" cy="6.6" r="1.15" fill="currentColor" stroke="none"/></svg>
+        </a>
+        <a href="https://www.tiktok.com/@jjam.world" target="_blank" rel="noopener noreferrer" aria-label="JJ:AM TikTok">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.3 0 .6.05.88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.04-.1z"/></svg>
+        </a>
       </div>
-      <div class="foot-links">
-        <button type="button" data-modal="terms" data-i18n="foot.terms">이용약관</button>
-        <button type="button" data-modal="privacy" data-i18n="foot.privacy">개인정보처리방침</button>
-        <button type="button" data-modal="contact" data-i18n="foot.contact">문의</button>
-      </div>
+
+      <span class="footer-domain">JJAM.WORLD</span>
     </div>
-    <div class="foot-bottom">
-      <span>© 2026 SAMSOSA · ANTI SOSA</span>
-      <span>JJ:AM — MIDNIGHT TRANSIT</span>
-    </div>
-  </div>
-</footer>
+  </footer>
 
-<!-- ================= LIGHTBOX ================= -->
-<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview">
-  <div class="lb-panel">
-    <div class="lb-frame"><img id="lbImg" alt="" /></div>
-    <div class="lb-meta">
-      <div>
-        <h4 id="lbTitle"></h4>
-        <p id="lbDesc"></p>
-        <div class="lb-count" id="lbCount"></div>
-      </div>
-      <div class="lb-controls">
-        <button class="lb-btn" type="button" id="lbPrev" aria-label="Previous">‹</button>
-        <button class="lb-btn" type="button" id="lbNext" aria-label="Next">›</button>
-        <button class="lb-btn" type="button" id="lbClose" aria-label="Close">✕</button>
-      </div>
-    </div>
-  </div>
-</div>
+  <script>
+    (function () {
+      'use strict';
 
-<!-- ================= MODAL ================= -->
-<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-  <div class="modal-panel">
-    <button class="modal-close" type="button" id="modalClose" aria-label="Close">✕</button>
-    <div class="modal-kicker" id="modalKicker"></div>
-    <h3 id="modalTitle"></h3>
-    <div id="modalBody"></div>
-    <div class="modal-actions" id="modalActions"></div>
-  </div>
-</div>
+      var FIREBASE_URL = 'https://nebula-protocol-rank-default-rtdb.firebaseio.com/jjam/tester_requests.json';
 
-<script>
-(function () {
-  "use strict";
+      var form = document.getElementById('applyForm');
+      var donePanel = document.getElementById('donePanel');
+      var doneTitle = document.getElementById('doneTitle');
+      var doneName = document.getElementById('doneName');
+      var resetBtn = document.getElementById('resetBtn');
+      var statusEl = document.getElementById('formStatus');
+      var submitBtn = document.getElementById('submitBtn');
+      var submitLabel = document.getElementById('submitLabel');
 
-  /* ---------------- i18n ---------------- */
-  var D = {
-    'nav.world': { ko: '월드 <small>World</small>', en: 'World' },
-    'nav.studio': { ko: '창작 <small>Studio</small>', en: 'Studio' },
-    'nav.download': { ko: '다운로드 <small>Download</small>', en: 'Download' },
-    'nav.pricing': { ko: '가격 <small>Pricing</small>', en: 'Pricing' },
-    'nav.play': { ko: '▶ 바로 플레이', en: '▶ Play Now' },
+      var nicknameEl = document.getElementById('nickname');
+      var contactEl = document.getElementById('contact');
+      var messageEl = document.getElementById('message');
+      var companyEl = document.getElementById('company'); // honeypot
 
-    'hero.badge': { ko: 'MIDNIGHT TRANSIT · MADE BY SAMSOSA', en: 'MIDNIGHT TRANSIT · MADE BY SAMSOSA' },
-    'hero.h1a': { ko: '음악으로 세계를 달리는', en: 'A 3D open world you ride with' },
-    'hero.h1b': { ko: '3D 오픈월드', en: 'music' },
-    'hero.sub': {
-      ko: '설치 없이 브라우저에서 바로 피아노 보드를 타고 뉴욕·서울·도쿄·치앙마이·베를린·우주까지 달리며 비트 찍고, DJing하고, 그림까지 공유하세요.',
-      en: 'No install. Grab your piano board in the browser and ride through New York, Seoul, Tokyo, Chiang Mai, Berlin and outer space — drop beats, DJ, and share your art.'
-    },
-    'hero.cta1': { ko: '▶ 지금 웹에서 바로 플레이', en: '▶ Play Now in Browser' },
-    'hero.cta2': { ko: '⬇ 실행파일 다운로드 (준비 중)', en: '⬇ Download Installer (Coming Soon)' },
-    'hero.note': { ko: '설치 0초 · 무료 플레이 · PC · 모바일 브라우저 지원', en: 'Zero install · Free to play · Desktop & mobile browsers' },
-    'stat.cities': { ko: '개 도시 월드', en: 'city worlds' },
-    'stat.planets': { ko: '우주 행성 & 정거장', en: 'planets & station' },
-    'stat.freeB': { ko: '무료', en: 'FREE' },
-    'stat.free': { ko: '웹에서 지금 바로', en: 'play right now on web' },
-    'stat.zeroB': { ko: '0초', en: '0s' },
-    'stat.zero': { ko: '설치 없이 시작', en: 'to start, no install' },
+      var submitting = false;
 
-    'pillars.h2a': { ko: '달리고, 만들고, 나누는', en: 'Ride, create and share in' },
-    'pillars.h2b': { ko: '하나의 세계', en: 'one world' },
-    'pillars.sub': {
-      ko: '비행보드 위의 탐험, 손끝의 스튜디오, 그리고 광장에서 만나는 사람들. JJ:AM은 놀기만 하는 게임이 아니라 당신의 사운드를 세상에 꺼내는 무대입니다.',
-      en: 'Exploration on a hover board, a studio at your fingertips, and people you meet in the plaza. JJ:AM is not just a game — it is a stage for your sound.'
-    },
-    'pillars.p1t': { ko: '음악을 타고 도시를 가로질러', en: 'Ride across cities on a beat' },
-    'pillars.p1d': {
-      ko: '피아노 보드를 타고 뉴욕·서울·도쿄·치앙마이·베를린·무인도와 우주 정거장까지. 도시 곳곳의 NPC, 숍, 벽화와 사운드를 발견하세요.',
-      en: 'Carve through New York, Seoul, Tokyo, Chiang Mai, Berlin, Ember Island and the Space Station on your piano board. Discover NPCs, shops, murals and sounds around every corner.'
-    },
-    'pillars.p1a': { ko: '8개 도시', en: '8 cities' },
-    'pillars.p1b': { ko: '5개 행성 + 정거장', en: '5 planets + station' },
-    'pillars.p1c': { ko: '피아노 보드', en: 'piano board' },
-    'pillars.p2t': { ko: '트랙, FX, MPC, 그리고 그림까지', en: 'Tracks, FX, MPC pads, and murals' },
-    'pillars.p2d': {
-      ko: 'BPM과 마디를 정해 피아노 롤로 트랙을 찍고, FX 이펙트를 얹고, 4×4 MPC 패드로 비트를 두드리고, ART 갤러리에 그림을 남기세요.',
-      en: 'Set BPM and bars, write tracks on the piano roll, layer FX, tap beats on the 4×4 MPC pad, and leave your art in the ART gallery.'
-    },
-    'pillars.p2a': { ko: 'DAW 피아노 롤', en: 'DAW piano roll' },
-    'pillars.p2b': { ko: '4×4 MPC 패드', en: '4×4 MPC pad' },
-    'pillars.p2c': { ko: 'FX 이펙트', en: 'FX' },
-    'pillars.p2d2': { ko: 'ART 갤러리', en: 'ART gallery' },
-    'pillars.p3t': { ko: '멀티플레이 광장, DJ 부스, 그리고 펫까지', en: 'Multiplayer plaza, DJ booth and pets' },
-    'pillars.p3d': {
-      ko: 'SOSA CLUB의 DJ 부스와 합주(JAM), 멀티플레이 광장, 벽화, 갤러리 하트로 다른 플레이어와 사운드와 그림을 나누고, 치앙마이 펫샵의 강물이와 반려동물도 만나세요.',
-      en: 'Share sound and art with other players at the DJ booth in SOSA CLUB, live jams, the multiplayer plaza, murals and gallery hearts — and meet Gangmuri and the pets at the Chiang Mai pet shop.'
-    },
-    'pillars.p3a': { ko: 'DJ 부스', en: 'DJ booth' },
-    'pillars.p3b': { ko: '합주 JAM', en: 'JAM session' },
-    'pillars.p3c': { ko: '멀티플레이 광장', en: 'Multiplayer plaza' },
-    'pillars.p3d2': { ko: '벽화 · ART · 펫', en: 'murals · ART · pets' },
-
-    'gallery.h2a': { ko: '실제 플레이', en: 'Real in-game' },
-    'gallery.h2b': { ko: '스크린샷', en: 'screenshots' },
-    'gallery.sub': {
-      ko: '서울의 네온 거리부터 우주 정거장까지, 그리고 DAW·MPC·ART 스튜디오의 실제 화면. 카드를 눌러 크게 보세요.',
-      en: 'From the neon streets of Seoul to the Space Station, plus the real DAW, MPC and ART studio screens. Click a card to enlarge.'
-    },
-    'filter.all': { ko: '전체', en: 'All' },
-    'filter.world': { ko: '월드', en: 'World' },
-    'filter.studio': { ko: '스튜디오', en: 'Studio' },
-
-    'dl.h2a': { ko: '실행파일 다운로드', en: 'Download Installer' },
-    'dl.h2b': { ko: '· 준비 중', en: '· Coming Soon' },
-    'dl.sub': {
-      ko: 'PC 실행파일과 모바일 앱을 준비하고 있어요. 그동안은 웹에서 지금 바로 같은 게임을 즐길 수 있습니다.',
-      en: 'PC installers and mobile app builds are on the way. In the meantime, play the exact same game right now on the web.'
-    },
-    'dl.win': { ko: 'Windows', en: 'Windows' },
-    'dl.mac': { ko: 'macOS', en: 'macOS' },
-    'dl.mobile': { ko: 'Mobile App · iOS / Android', en: 'Mobile App · iOS / Android' },
-    'dl.soon': { ko: '준비 중 · Coming Soon', en: 'Coming Soon' },
-    'dl.winDesc': { ko: 'Windows 10/11 64-bit용 PC 실행파일. 설치 후 웹과 동일한 풀 사운드로 플레이.', en: 'PC installer for Windows 10/11 64-bit. Full sound, same game as the web version.' },
-    'dl.macDesc': { ko: 'macOS 12+ Apple Silicon / Intel용 디스크 이미지. 설치 후 웹과 동일하게 플레이.', en: 'Disk image for macOS 12+ on Apple Silicon / Intel.' },
-    'dl.mobileDesc': { ko: 'App Store(iOS) · Google Play(Android) 모바일 앱 빌드. 지금도 모바일 브라우저에서 웹 버전을 그대로 즐길 수 있어요.', en: 'Mobile app builds for the App Store (iOS) and Google Play (Android). You can already play the web version in your mobile browser.' },
-    'dl.btnWin': { ko: '⬇ Windows 실행파일 준비 중', en: '⬇ Windows installer coming soon' },
-    'dl.btnWinLive': { ko: '⬇ Windows 다운로드 (.exe)', en: '⬇ Download for Windows (.exe)' },
-    'dl.btnMac': { ko: '⬇ macOS 실행파일 준비 중', en: '⬇ macOS installer coming soon' },
-    'dl.btnMacLive': { ko: '⬇ macOS 다운로드 (.dmg)', en: '⬇ Download for macOS (.dmg)' },
-    'dl.btnIos': { ko: '🍎 iOS · 준비 중 · Coming Soon', en: '🍎 iOS · Coming Soon' },
-    'dl.btnIosLive': { ko: '⬇ iOS 앱 다운로드', en: '⬇ Get the iOS app' },
-    'dl.btnAndroid': { ko: '🤖 Android · 준비 중 · Coming Soon', en: '🤖 Android · Coming Soon' },
-    'dl.btnAndroidLive': { ko: '⬇ Android 앱 다운로드', en: '⬇ Get the Android app' },
-    'dl.btn': { ko: '⬇ 다운로드 준비 중', en: '⬇ Download Coming Soon' },
-    'dl.btn2': { ko: '준비 중 · Coming Soon', en: 'Coming Soon' },
-
-    'dl.status': {
-      ko: 'PC 실행파일(.exe/.dmg)과 앱 빌드를 준비 중입니다. 지금 바로 위 웹 플레이 버튼으로 동일하게 즐기실 수 있어요!',
-      en: 'PC installers (.exe/.dmg) and app builds are on the way. You can play the exact same game right now via the web play button above!'
-    },
-    'dl.bannerT': { ko: '기다리지 말고 지금 웹에서!', en: 'Don\'t wait — play on the web now!' },
-    'dl.bannerD': { ko: '설치 없이 브라우저에서 실행파일과 똑같은 JJ:AM을 바로 플레이할 수 있어요.', en: 'Play the same JJ:AM straight from your browser, no install required.' },
-
-    'price.h2a': { ko: '가격', en: 'Pricing' },
-    'price.h2b': { ko: '· PRO CREATOR', en: '· PRO CREATOR' },
-    'price.sub': {
-      ko: '웹 플레이는 완전 무료. 크리에이터를 위한 확장 패스와 사운드 팩은 결제 연동을 준비 중입니다.',
-      en: 'Web play is completely free. Creator passes and sound packs are coming soon — checkout is being prepared.'
-    },
-    'price.freePrice': { ko: '0원', en: '₩0' },
-    'price.freeSmall': { ko: '영원히 무료', en: 'free forever' },
-    'price.freeDesc': { ko: '웹에서 지금 바로, 모든 핵심 콘텐츠를 무료로.', en: 'Every core feature, free, right now on the web.' },
-    'price.f1': { ko: '8개 도시 + 우주 정거장 탐험', en: 'Explore 8 cities + Space Station' },
-    'price.f2': { ko: '기본 악기 · 트랙 · MPC · DJ · 합주 · 벽화', en: 'Core instruments · Tracks · MPC · DJ · Jam · Murals' },
-    'price.f3': { ko: 'ART 갤러리 · 그림 공유', en: 'ART gallery · share your art' },
-    'price.f4': { ko: 'PC · 모바일 브라우저 플레이', en: 'Play on desktop & mobile browsers' },
-    'price.freeBtn': { ko: '▶ 지금 바로 플레이', en: '▶ Play Now' },
-    'price.checkoutSoon': { ko: '결제 연동 준비 중', en: 'Checkout coming soon' },
-    'price.proPrice': { ko: '월 6,900원', en: '₩6,900 / month' },
-    'price.proAlt': { ko: '또는 평생 소장 19,900원', en: 'or ₩19,900 lifetime' },
-    'price.proDesc': { ko: '내 작업물을 게임 밖으로 꺼내는 크리에이터 패스.', en: 'The creator pass that takes your work beyond the game.' },
-    'price.p1': { ko: '고음질 WAV 내보내기', en: 'High-quality WAV export' },
-    'price.p2': { ko: '트랙별 스템 분리', en: 'Per-track stems' },
-    'price.p3': { ko: 'MIDI 내보내기', en: 'MIDI export' },
-    'price.p4': { ko: '쇼츠 · 음원 상업적 사용권', en: 'Commercial license for Shorts & releases' },
-    'price.proBtn': { ko: 'PRO CREATOR 준비 중 · 결제 연동 안내', en: 'PRO CREATOR — Checkout Coming Soon' },
-    'price.addons': { ko: '확장팩', en: 'Add-ons' },
-    'price.a1price': { ko: '2,900~4,900원 · 준비 중', en: '₩2,900–4,900 · Coming soon' },
-    'price.a1desc': { ko: 'SAMSOSA 시그니처 사운드와 프리셋을 모은 사운드 팩. 트랙과 MPC에 바로 불러와 씁니다.', en: 'A sound pack of SAMSOSA signature sounds and presets, ready to load into tracks and MPC.' },
-    'price.a2name': { ko: '우주 행성 확장 DLC (앰버·라일락·민트·로즈)', en: 'Space Planet Expansion DLC (Amber · Lilac · Mint · Rose)' },
-    'price.a2price': { ko: '준비 중', en: 'Coming soon' },
-    'price.a2desc': { ko: '앰버·라일락·민트·로즈 행성을 여는 확장 DLC. 행성마다 새벽빛과 사운드가 다릅니다.', en: 'An expansion DLC opening the Amber, Lilac, Mint and Rose planets, each with its own light and sound.' },
-    'price.note': { ko: '※ 모든 결제 수단 연동은 준비 중입니다. 지금은 FREE 플레이만 열려 있어요.', en: '※ All payment methods are coming soon. For now, FREE play is open.' },
-
-    'foot.tag': { ko: '음악으로 세계를 달리는 3D 오픈월드 — Midnight Transit', en: 'A 3D open world you ride with music — Midnight Transit' },
-    'foot.terms': { ko: '이용약관', en: 'Terms' },
-    'foot.privacy': { ko: '개인정보처리방침', en: 'Privacy' },
-    'foot.contact': { ko: '문의', en: 'Contact' }
-  };
-
-  var GALLERY = [
-    { img: 'assets/seoul_2088.png', cat: 'world', featured: true,
-      chip: { ko: 'SEOUL 2088 · WORLD', en: 'SEOUL 2088 · WORLD' },
-      title: { ko: '서울 2088', en: 'Seoul 2088' },
-      desc: { ko: '네온 간판이 번지는 새벽 거리 — 새벽시장, 별빛 FM, 소리상점이 늘어선 서울 2088.', en: 'Neon signs bleed into the dawn street — Dawn Market, Starlight FM and the Sound Shop line Seoul 2088.' } },
-    { img: 'assets/tokyo.png', cat: 'world',
-      chip: { ko: 'TOKYO · WORLD', en: 'TOKYO · WORLD' },
-      title: { ko: '도쿄', en: 'Tokyo' },
-      desc: { ko: '비 내리는 골목을 가르는 피아노 보드 — SIDE B / ALLEY RUN과 SOSA LP.', en: 'A piano board carving through rainy alleys — SIDE B / ALLEY RUN and SOSA LP.' } },
-    { img: 'assets/chiangmai_pets.png', cat: 'world',
-      chip: { ko: 'CHIANG MAI · WORLD', en: 'CHIANG MAI · WORLD' },
-      title: { ko: '치앙마이 · 강물이 & 펫샵', en: 'Chiang Mai · Gangmuri & Pet Shop' },
-      desc: { ko: 'PAW CLUB / PET SHOP 앞, 강물이와 반려동물들이 모이는 해안 마을.', en: 'In front of PAW CLUB / PET SHOP, a seaside town where Gangmuri and the pets gather.' } },
-    { img: 'assets/ember_island.png', cat: 'world',
-      chip: { ko: 'EMBER ISLAND · WORLD', en: 'EMBER ISLAND · WORLD' },
-      title: { ko: '무인도 Ember Island', en: 'Ember Island' },
-      desc: { ko: '나무 데크를 따라 펼쳐진 무인도 — 팜트리와 모래사장, 그리고 바다.', en: 'An uninhabited island along a wooden boardwalk — palm trees, sandy shore and the sea.' } },
-    { img: 'assets/berlin_club.png', cat: 'world',
-      chip: { ko: 'BERLIN · SOSA CLUB', en: 'BERLIN · SOSA CLUB' },
-      title: { ko: '베를린 SOSA CLUB', en: 'Berlin · SOSA CLUB' },
-      desc: { ko: 'SOSA CLUB 입구에 늘어선 크루들 — 도시가 밤마다 파티로 바뀐다.', en: 'The crew lining up at SOSA CLUB — the city turns into a party every night.' } },
-    { img: 'assets/space_flight.png', cat: 'world',
-      chip: { ko: 'SPACE STATION · WORLD', en: 'SPACE STATION · WORLD' },
-      title: { ko: '우주 정거장 & 5개 행성', en: 'Space Station & 5 Planets' },
-      desc: { ko: '비행·방향 안내 — 지구, 앰버, 라일락, 민트, 로즈 행성 사이를 날아간다.', en: 'Flight navigation — soar between Earth, Amber, Lilac, Mint and Rose.' } },
-    { img: 'assets/daw_track.png', cat: 'studio',
-      chip: { ko: 'DAW · PIANO ROLL', en: 'DAW · PIANO ROLL' },
-      title: { ko: 'DAW 트랙 · 피아노 롤', en: 'DAW Track · Piano Roll' },
-      desc: { ko: 'BPM 90, 마디를 정해 찍고 FX를 얹고 반복하고 WAV로 내보내는 트랙 에디터.', en: 'A track editor — set BPM and bars, record, layer FX, loop and export to WAV.' } },
-    { img: 'assets/mpc_pad.png', cat: 'studio',
-      chip: { ko: 'MPC 4×4 PAD · STUDIO', en: 'MPC 4×4 PAD · STUDIO' },
-      title: { ko: 'MPC 4×4 패드', en: 'MPC 4×4 Pad' },
-      desc: { ko: '16개 패드를 두드려 비트를 찍는 드럼·샘플 머신. Boom bap 프리셋까지.', en: 'A drum and sample machine with 16 pads — including Boom bap presets.' } },
-    { img: 'assets/art_gallery.png', cat: 'studio',
-      chip: { ko: 'ART · GALLERY', en: 'ART · GALLERY' },
-      title: { ko: 'ART 갤러리', en: 'ART Gallery' },
-      desc: { ko: '플레이어들이 그린 그림과 하트를 구경하는 ART · GALLERY 창.', en: 'The ART · GALLERY window where players\' drawings and hearts are on display.' } }
-  ];
-
-  var MODALS = {
-    payment: {
-      kicker: { ko: 'CHECKOUT · COMING SOON', en: 'CHECKOUT · COMING SOON' },
-      title: { ko: '결제 연동 준비 중', en: 'Checkout coming soon' },
-      body: {
-        ko: ['PRO CREATOR 패스와 확장팩의 결제 연동을 준비 중입니다. 지금은 결제가 진행되지 않아요.', '그동안 FREE 플레이(8개 도시 + 우주 정거장, 기본 스튜디오)는 웹에서 완전 무료로 열려 있습니다.'],
-        en: ['Checkout for the PRO CREATOR pass and add-ons is being prepared. No payment is taken yet.', 'Meanwhile, FREE play (8 cities + Space Station, core studio) is fully open on the web.']
-      },
-      cta: true
-    },
-    terms: {
-      kicker: { ko: 'LEGAL', en: 'LEGAL' },
-      title: { ko: '이용약관 (준비 중)', en: 'Terms of Service (Draft)' },
-      body: {
-        ko: ['JJ:AM — Midnight Transit은 SAMSOSA(ANTI SOSA)가 만드는 게임입니다. 정식 서비스 약관은 출시 전에 이 페이지에 게시됩니다.', '현재 웹 버전은 무료로 제공되며, 게임 내에서 만든 창작물의 권리는 창작자에게 있습니다.'],
-        en: ['JJ:AM — Midnight Transit is a game made by SAMSOSA (ANTI SOSA). The full terms of service will be published here before launch.', 'The web version is currently free to play, and the rights to what you create in-game belong to you.']
+      function showError(msg, field) {
+        statusEl.textContent = msg;
+        statusEl.classList.add('show');
+        [nicknameEl, contactEl].forEach(function (el) { el.classList.remove('invalid'); });
+        if (field) {
+          field.classList.add('invalid');
+          field.focus();
+        }
       }
-    },
-    privacy: {
-      kicker: { ko: 'LEGAL', en: 'LEGAL' },
-      title: { ko: '개인정보처리방침 (준비 중)', en: 'Privacy Policy (Draft)' },
-      body: {
-        ko: ['정식 개인정보처리방침은 출시 전에 이 페이지에 게시됩니다.', '게임 플레이는 별도 회원가입 없이 브라우저에서 바로 이용할 수 있으며, 계정·결제 기능이 열릴 때 필요한 항목만 안내할 예정입니다.'],
-        en: ['The full privacy policy will be published here before launch.', 'The game is playable in the browser without an account; when accounts and payments open, we will explain exactly what is collected.']
+
+      function clearError() {
+        statusEl.textContent = '';
+        statusEl.classList.remove('show');
+        [nicknameEl, contactEl].forEach(function (el) { el.classList.remove('invalid'); });
       }
-    },
-    contact: {
-      kicker: { ko: 'CONTACT', en: 'CONTACT' },
-      title: { ko: '문의', en: 'Contact' },
-      body: {
-        ko: ['JJ:AM 문의 창구를 준비 중입니다. 출시와 함께 공식 이메일과 커뮤니티 채널을 이곳에 안내합니다.', '제작: SAMSOSA · ANTI SOSA'],
-        en: ['The JJ:AM contact channel is being prepared. Official email and community links will be posted here at launch.', 'Made by SAMSOSA · ANTI SOSA']
+
+      function setLoading(loading) {
+        submitting = loading;
+        submitBtn.disabled = loading;
+        submitLabel.textContent = loading ? '보내는 중…' : '신청서 보내기';
       }
-    }
-  };
 
-  var lang = 'ko';
-  try { var saved = localStorage.getItem('jjam_lang'); if (saved === 'en' || saved === 'ko') lang = saved; } catch (e) {}
+      function showDone(nickname) {
+        doneName.textContent = nickname;
+        form.hidden = true;
+        donePanel.hidden = false;
+        try { doneTitle.focus({ preventScroll: true }); } catch (e) { doneTitle.focus(); }
+      }
 
-  /* ---------------- Site links (unlock buttons) ----------------
-     Leave a value as '' to keep that button in "준비 중" (coming soon) mode.
-     Put the live URL in and the button unlocks on the next visit — no other edits needed. */
-  var CONFIG = {
-    play: 'https://side-b-sessions.genuinenova8.chatgpt.site',
-    downloads: {
-      windows: '',   // .exe installer URL
-      mac: '',       // .dmg URL
-      ios: '',       // App Store URL
-      android: ''    // Google Play URL
-    },
-    checkout: {
-      pro: '',       // PRO CREATOR checkout URL
-      soundPack: '', // SAMSOSA SIGNATURE SOUND PACK checkout URL
-      planetDlc: ''  // Space planet expansion DLC checkout URL
-    }
-  };
-  var DL_I18N = {
-    windows: ['dl.btnWin', 'dl.btnWinLive'],
-    mac: ['dl.btnMac', 'dl.btnMacLive'],
-    ios: ['dl.btnIos', 'dl.btnIosLive'],
-    android: ['dl.btnAndroid', 'dl.btnAndroidLive']
-  };
-
-  function t(key) { return D[key] ? D[key][lang] : key; }
-
-  function refreshDownloadButtons() {
-    var btns = document.querySelectorAll('[data-dl]');
-    for (var i = 0; i < btns.length; i++) {
-      var key = btns[i].getAttribute('data-dl');
-      var live = !!(CONFIG.downloads && CONFIG.downloads[key]);
-      var map = DL_I18N[key] || ['dl.btn', 'dl.btn'];
-      btns[i].innerHTML = esc(t(live ? map[1] : map[0]));
-      btns[i].classList.toggle('btn-soon', !live);
-      btns[i].classList.toggle('btn-primary', live);
-    }
-  }
-
-
-  function applyLang() {
-    document.documentElement.lang = lang;
-    document.title = lang === 'ko'
-      ? 'JJ:AM — Midnight Transit · 3D 음악 오픈월드'
-      : 'JJ:AM — Midnight Transit · 3D Music Open World';
-    var nodes = document.querySelectorAll('[data-i18n]');
-    for (var i = 0; i < nodes.length; i++) {
-      var k = nodes[i].getAttribute('data-i18n');
-      if (D[k]) nodes[i].innerHTML = D[k][lang];
-    }
-    document.getElementById('langLabel').textContent = lang === 'ko' ? 'EN' : '한국어';
-    renderGallery();
-    renderMarquee();
-    refreshDownloadButtons();
-  }
-
-  /* ---------------- Marquee ---------------- */
-  function renderMarquee() {
-    var items = ['SEOUL 2088', 'TOKYO', 'CHIANG MAI', 'EMBER ISLAND', 'BERLIN', 'SOSA CLUB', 'SPACE STATION', 'AMBER', 'LILAC', 'MINT', 'ROSE'];
-    var half = '';
-    for (var i = 0; i < items.length; i++) {
-      half += '<span><i>◆</i>' + items[i] + '<em> ·</em></span>';
-    }
-    document.getElementById('marqueeTrack').innerHTML = half + half;
-  }
-
-  /* ---------------- Header scroll state ---------------- */
-  var header = document.querySelector('header.site');
-  function onScroll() {
-    if (window.scrollY > 12) header.classList.add('scrolled'); else header.classList.remove('scrolled');
-  }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-
-  /* ---------------- Reveal on scroll ---------------- */
-  var revealNodes = document.querySelectorAll('.reveal');
-  if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+      [nicknameEl, contactEl].forEach(function (el) {
+        el.addEventListener('input', function () {
+          if (el.classList.contains('invalid')) clearError();
+          else if (statusEl.classList.contains('show')) clearError();
+        });
       });
-    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-    revealNodes.forEach(function (n) { io.observe(n); });
-  } else {
-    revealNodes.forEach(function (n) { n.classList.add('in'); });
-  }
 
-  /* ---------------- Gallery ---------------- */
-  var galleryEl = document.getElementById('gallery');
-  var activeFilter = 'all';
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (submitting) return;
 
-  function visibleItems() {
-    return GALLERY.filter(function (it) { return activeFilter === 'all' || it.cat === activeFilter; });
-  }
+        // 봇 트랩: 숨김 필드가 채워졌으면 조용히 완료 처리
+        if (companyEl && companyEl.value.trim() !== '') {
+          showDone(nicknameEl.value.trim() || '테스터');
+          form.reset();
+          return;
+        }
 
-  function renderGallery() {
-    var html = '';
-    for (var i = 0; i < GALLERY.length; i++) {
-      var it = GALLERY[i];
-      var hide = (activeFilter !== 'all' && it.cat !== activeFilter) ? ' hidden' : '';
-      var feat = it.featured && activeFilter === 'all' ? ' featured' : '';
-      var catCls = it.cat === 'studio' ? 'chip-cat studio' : 'chip-cat';
-      html += '<article class="gcard' + feat + hide + '" data-index="' + i + '" tabindex="0" role="button" aria-label="' + esc(it.title[lang]) + '">'
-        + '<img src="' + it.img + '" alt="' + esc(it.title[lang]) + '" loading="lazy" width="1920" height="945" />'
-        + '<div class="cap"><div><div class="' + catCls + '">' + esc(it.chip[lang]) + '</div><h4>' + esc(it.title[lang]) + '</h4></div>'
-        + '<span class="zoom" aria-hidden="true">⤢</span></div></article>';
-    }
-    galleryEl.innerHTML = html;
-    var cards = galleryEl.querySelectorAll('.gcard');
-    for (var c = 0; c < cards.length; c++) {
-      cards[c].addEventListener('click', function () { openLightbox(parseInt(this.getAttribute('data-index'), 10)); });
-      cards[c].addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLightbox(parseInt(this.getAttribute('data-index'), 10)); }
+        var nickname = nicknameEl.value.trim().replace(/\s+/g, ' ');
+        var contact = contactEl.value.trim();
+        var message = messageEl.value.trim();
+
+        clearError();
+
+        if (!nickname) return showError('닉네임을 입력해 주세요.', nicknameEl);
+        if (nickname.length < 2) return showError('닉네임은 2글자 이상으로 적어 주세요.', nicknameEl);
+        if (!contact) return showError('연락 받을 채널이나 ID를 입력해 주세요.', contactEl);
+        if (contact.length < 3) return showError('연락 받을 채널/ID를 조금 더 정확히 적어 주세요.', contactEl);
+
+        setLoading(true);
+
+        var payload = {
+          nickname: nickname,
+          contact: contact,
+          message: message,
+          createdAt: new Date().toISOString(),
+          source: 'jjam.world'
+        };
+
+        fetch(FIREBASE_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        })
+          .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json().catch(function () { return null; });
+          })
+          .then(function () {
+            showDone(nickname);
+            form.reset();
+          })
+          .catch(function (err) {
+            console.error('[JJ:AM] tester_requests 저장 실패:', err);
+            showError('지금은 신청을 저장하지 못했어요. 잠시 후 다시 시도해 주세요. (작성하신 내용은 그대로 남아 있습니다)');
+          })
+          .then(function () {
+            setLoading(false);
+          });
       });
-    }
-  }
 
-  function esc(s) {
-    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
-
-  var chips = document.querySelectorAll('.chip');
-  for (var ci = 0; ci < chips.length; ci++) {
-    chips[ci].addEventListener('click', function () {
-      for (var j = 0; j < chips.length; j++) { chips[j].classList.remove('active'); chips[j].setAttribute('aria-selected', 'false'); }
-      this.classList.add('active'); this.setAttribute('aria-selected', 'true');
-      activeFilter = this.getAttribute('data-filter');
-      renderGallery();
-    });
-  }
-
-  /* ---------------- Lightbox ---------------- */
-  var lb = document.getElementById('lightbox');
-  var lbImg = document.getElementById('lbImg');
-  var lbTitle = document.getElementById('lbTitle');
-  var lbDesc = document.getElementById('lbDesc');
-  var lbCount = document.getElementById('lbCount');
-  var lbIndex = 0;
-  var lbList = [];
-
-  function openLightbox(idx) {
-    lbList = visibleItems();
-    var target = GALLERY[idx];
-    lbIndex = lbList.indexOf(target);
-    if (lbIndex < 0) lbIndex = 0;
-    showLb();
-    lb.classList.add('open');
-    document.body.style.overflow = 'hidden';
-  }
-  function showLb() {
-    var it = lbList[lbIndex];
-    if (!it) return;
-    lbImg.src = it.img; lbImg.alt = it.title[lang];
-    lbTitle.textContent = it.title[lang];
-    lbDesc.textContent = it.desc[lang];
-    lbCount.textContent = (lbIndex + 1) + ' / ' + lbList.length + '  ·  ' + it.chip[lang];
-  }
-  function stepLb(d) {
-    if (!lbList.length) return;
-    lbIndex = (lbIndex + d + lbList.length) % lbList.length;
-    showLb();
-  }
-  function closeLb() { lb.classList.remove('open'); document.body.style.overflow = ''; }
-  document.getElementById('lbPrev').addEventListener('click', function () { stepLb(-1); });
-  document.getElementById('lbNext').addEventListener('click', function () { stepLb(1); });
-  document.getElementById('lbClose').addEventListener('click', closeLb);
-  lb.addEventListener('click', function (e) { if (e.target === lb) closeLb(); });
-
-  /* ---------------- Download status ---------------- */
-  var dlStatus = document.getElementById('dlStatus');
-  var dlBtns = document.querySelectorAll('[data-dl]');
-  for (var di = 0; di < dlBtns.length; di++) {
-    dlBtns[di].addEventListener('click', function () {
-      var url = CONFIG.downloads && CONFIG.downloads[this.getAttribute('data-dl')];
-      if (url) { window.open(url, '_blank', 'noopener'); return; }
-      dlStatus.classList.remove('show');
-      // force reflow so the pop animation replays
-      void dlStatus.offsetWidth;
-      dlStatus.classList.add('show');
-      dlStatus.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-  }
-
-  /* ---------------- Modal ---------------- */
-  var modal = document.getElementById('modal');
-  var mKicker = document.getElementById('modalKicker');
-  var mTitle = document.getElementById('modalTitle');
-  var mBody = document.getElementById('modalBody');
-  var mActions = document.getElementById('modalActions');
-  var lastFocus = null;
-
-  function openModal(key) {
-    var m = MODALS[key];
-    if (!m) return;
-    lastFocus = document.activeElement;
-    mKicker.textContent = m.kicker[lang];
-    mTitle.textContent = m.title[lang];
-    var bodyHtml = '';
-    for (var i = 0; i < m.body[lang].length; i++) bodyHtml += '<p>' + esc(m.body[lang][i]) + '</p>';
-    mBody.innerHTML = bodyHtml;
-    mActions.innerHTML = m.cta
-      ? '<a class="btn btn-primary" href="https://side-b-sessions.genuinenova8.chatgpt.site" target="_blank" rel="noopener">' + esc(t('hero.cta1')) + '</a>'
-        + '<button class="btn btn-ghost" type="button" data-close-modal>' + esc(lang === 'ko' ? '닫기' : 'Close') + '</button>'
-      : '<button class="btn btn-ghost" type="button" data-close-modal>' + esc(lang === 'ko' ? '닫기' : 'Close') + '</button>';
-    modal.classList.add('open');
-    document.body.style.overflow = 'hidden';
-    var cb = mActions.querySelector('[data-close-modal]');
-    if (cb) cb.addEventListener('click', closeModal);
-    document.getElementById('modalClose').focus();
-  }
-  function closeModal() {
-    modal.classList.remove('open');
-    document.body.style.overflow = '';
-    if (lastFocus && lastFocus.focus) lastFocus.focus();
-  }
-  var modalTriggers = document.querySelectorAll('[data-modal]');
-  for (var mi = 0; mi < modalTriggers.length; mi++) {
-    modalTriggers[mi].addEventListener('click', function () {
-      var ck = this.getAttribute('data-checkout');
-      var url = ck && CONFIG.checkout && CONFIG.checkout[ck];
-      if (url) { window.open(url, '_blank', 'noopener'); return; }
-      openModal(this.getAttribute('data-modal'));
-    });
-  }
-  document.getElementById('modalClose').addEventListener('click', closeModal);
-  modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
-
-  /* ---------------- Keyboard ---------------- */
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') {
-      if (lb.classList.contains('open')) closeLb();
-      else if (modal.classList.contains('open')) closeModal();
-    }
-    if (lb.classList.contains('open')) {
-      if (e.key === 'ArrowLeft') stepLb(-1);
-      if (e.key === 'ArrowRight') stepLb(1);
-    }
-  });
-
-  /* ---------------- Language toggle ---------------- */
-  document.getElementById('langBtn').addEventListener('click', function () {
-    lang = lang === 'ko' ? 'en' : 'ko';
-    try { localStorage.setItem('jjam_lang', lang); } catch (e) {}
-    applyLang();
-    if (lb.classList.contains('open')) showLb();
-    if (modal.classList.contains('open')) { /* re-render open modal in new language */ }
-  });
-
-  applyLang();
-})();
-</script>
+      resetBtn.addEventListener('click', function () {
+        donePanel.hidden = true;
+        form.hidden = false;
+        clearError();
+        form.reset();
+        nicknameEl.focus();
+      });
+    })();
+  </script>
 </body>
 </html>
