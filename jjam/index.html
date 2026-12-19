@@ -25,7 +25,7 @@
       --line2: rgba(150, 185, 255, .24);
       --panel: rgba(255, 255, 255, .04);
       --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
-      --sans: "Pretendard", "Inter", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      --sans: "Pretendard", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", Arial, sans-serif;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
@@ -164,7 +164,7 @@
     }
     .hero h1 .grad {
       display: inline-block;
-      background: linear-gradient(100deg, var(--cyan) 0%, var(--cyber, #a8f0e2) 35%, var(--purple) 68%, var(--amber) 100%);
+      background: linear-gradient(100deg, var(--cyan) 0%, #a8f0e2 35%, var(--purple) 68%, var(--amber) 100%);
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
     .hero-sub { margin: 0 auto 30px; max-width: 680px; color: #b6c3dc; font-size: clamp(15px, 2vw, 18px); }
@@ -486,6 +486,10 @@
       .stat { flex: 1 1 calc(50% - 10px); min-width: 0; }
       .lb-meta { flex-direction: column; }
       .hero-float { display: none; }
+      .hero-badge { font-size: 10px; letter-spacing: .1em; padding: 6px 12px; white-space: nowrap; }
+      .hero-badge .dot { flex: none; }
+      .nav-links a small { display: none; }
+      .nav-cta .cta-long { display: none; }
     }
   </style>
 </head>
