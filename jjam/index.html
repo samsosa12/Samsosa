@@ -645,7 +645,7 @@
           </div>
           <div class="dl-file">JJAM-MidnightTransit-Setup.exe</div>
           <p class="desc" data-i18n="dl.winDesc">Windows 10/11 64-bit용 PC 실행파일. 설치 후 웹과 동일한 풀 사운드로 플레이.</p>
-          <button class="btn btn-soon btn-block" type="button" data-dl="windows" aria-disabled="true">⬇ Windows 실행파일 준비 중</button>
+          <button class="btn btn-soon btn-block" type="button" data-dl="windows">⬇ Windows 실행파일 준비 중</button>
         </article>
 
         <article class="dl-card reveal">
@@ -660,7 +660,7 @@
           </div>
           <div class="dl-file">JJAM-MidnightTransit.dmg</div>
           <p class="desc" data-i18n="dl.macDesc">macOS 12+ Apple Silicon / Intel용 디스크 이미지. 설치 후 웹과 동일하게 플레이.</p>
-          <button class="btn btn-soon btn-block" type="button" data-dl="mac" aria-disabled="true">⬇ macOS 실행파일 준비 중</button>
+          <button class="btn btn-soon btn-block" type="button" data-dl="mac">⬇ macOS 실행파일 준비 중</button>
         </article>
 
         <article class="dl-card reveal">
@@ -676,8 +676,8 @@
           <div class="dl-file">App Store · Google Play</div>
           <p class="desc" data-i18n="dl.mobileDesc">App Store(iOS) · Google Play(Android) 모바일 앱 빌드. 지금도 모바일 브라우저에서 웹 버전을 그대로 즐길 수 있어요.</p>
           <div class="dl-btns">
-            <button class="btn btn-soon btn-block" type="button" data-dl="ios" aria-disabled="true">🍎 iOS · 준비 중 · Coming Soon</button>
-            <button class="btn btn-soon btn-block" type="button" data-dl="android" aria-disabled="true">🤖 Android · 준비 중 · Coming Soon</button>
+            <button class="btn btn-soon btn-block" type="button" data-dl="ios">🍎 iOS · 준비 중 · Coming Soon</button>
+            <button class="btn btn-soon btn-block" type="button" data-dl="android">🤖 Android · 준비 중 · Coming Soon</button>
           </div>
         </article>
       </div>
@@ -1067,7 +1067,6 @@
       btns[i].innerHTML = esc(t(live ? map[1] : map[0]));
       btns[i].classList.toggle('btn-soon', !live);
       btns[i].classList.toggle('btn-primary', live);
-      if (live) btns[i].removeAttribute('aria-disabled'); else btns[i].setAttribute('aria-disabled', 'true');
     }
   }
 
