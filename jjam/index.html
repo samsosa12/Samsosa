@@ -73,9 +73,9 @@
       display: flex; align-items: center; gap: 18px;
       height: 68px; max-width: 1180px; margin: 0 auto; padding: 0 24px;
     }
-    .logo { display: flex; align-items: baseline; gap: 10px; font-weight: 900; font-size: 21px; letter-spacing: .02em; white-space: nowrap; }
+    .logo { display: flex; align-items: baseline; gap: 0; font-weight: 900; font-size: 21px; letter-spacing: .02em; white-space: nowrap; }
     .logo .colon { color: var(--amber); }
-    .logo small { font-size: 10px; font-weight: 700; letter-spacing: .26em; color: var(--dim); font-family: var(--mono); }
+    .logo small { margin-left: 10px; font-size: 10px; font-weight: 700; letter-spacing: .26em; color: var(--dim); font-family: var(--mono); }
     .nav-links { display: flex; align-items: center; gap: 4px; margin-left: auto; }
     .nav-links a {
       padding: 8px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--dim);
@@ -493,7 +493,7 @@
 
 <header class="site" id="top">
   <nav class="nav" aria-label="Main">
-    <a class="logo" href="#top" aria-label="JJ:AM home">JJ<span class="colon">:</span>AM<small>MIDNIGHT TRANSIT</small></a>
+    <a class="logo" href="#top" aria-label="JJ:AM home"><span>JJ<span class="colon">:</span>AM</span><small>MIDNIGHT TRANSIT</small></a>
     <div class="nav-links">
       <a href="#world" data-i18n="nav.world">월드 <small>World</small></a>
       <a href="#studio" data-i18n="nav.studio">창작 <small>Studio</small></a>
@@ -767,7 +767,7 @@
   <div class="wrap">
     <div class="foot-top">
       <div class="foot-brand">
-        <div class="logo">JJ<span class="colon">:</span>AM</div>
+        <div class="logo"><span>JJ<span class="colon">:</span>AM</span></div>
         <p data-i18n="foot.tag">음악으로 세계를 달리는 3D 오픈월드 — Midnight Transit</p>
         <div class="made">Made by SAMSOSA · ANTI SOSA</div>
       </div>
@@ -787,7 +787,7 @@
 <!-- ================= LIGHTBOX ================= -->
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview">
   <div class="lb-panel">
-    <div class="lb-frame"><img id="lbImg" src="" alt="" /></div>
+    <div class="lb-frame"><img id="lbImg" alt="" /></div>
     <div class="lb-meta">
       <div>
         <h4 id="lbTitle"></h4>
