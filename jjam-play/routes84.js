@@ -27,7 +27,6 @@ async function load84(i,spot){
  enter(i,spot)
 }
 function gates84(){
- if(!mapOpen(15)||!mapOpen(16))return
  for(const [id,z] of [[15,-39],[16,39]]){
  const c=id===15?'#9bff52':'#61ffeb',accent=id===15?'#ffdc42':'#ff769f'
  const gate=group(base,-94.25,0,z);gate.rotation.y=Math.PI/2
@@ -48,7 +47,6 @@ function gates84(){
  }
 }
 function portal84(){
- if(!mapOpen(15)||!mapOpen(16))return false
  if(loading78||spray48||playing||!live||$('modal').open||jumpY>3)return false
  if(place===14&&px< -91&&Math.abs(Math.abs(pz)-39)<7.8){trip84(pz<0?15:16);return true}
  return false

@@ -734,6 +734,8 @@ const bandNames=[['Blue','Moses','June','Kilo','Ivy','Dusty','Sol'],['Haru','Ren
 let delta=.02,activeBus=null,streetClock=0,streetStep=0,streetGain=null,stageName='',recoveryTime=0,localAmbient
 function profileAt(j){return {...npcLook83(j,place),case:j%12,skin:(j+place)%5,sex:j%2,hair:(j*7+place)%15,dye:(j*5+place)%12,fit:j%4,face:j%2?j%3:(j+1)%4}}
 let turnLook=0,studio=new T.Scene(),lens=new T.PerspectiveCamera(38,1,.05,20)
+// Character custom camera presets: [focus height on the model, visible height in metres]
+let lookViews={all:[1.02,2.79],head:[1.80,.95],top:[1.18,1.24],bottom:[.52,1.02],shoes:[.22,.82]},lookAnim=null
 let lamp=new T.DirectionalLight(0xfff1dd,1.12);lamp.position.set(3,5,6)
 studio.add(lamp,new T.HemisphereLight(0xfffaff,0xe6bdad,1.16))
 let showroom
@@ -1011,12 +1013,14 @@ function talk(){
  popup(a.n,(quest?tr('samsosa의 친구구나! 같이 연주하자. 동물들에게 잠깐 들려줄래?','A friend of samsosa! Play a little tune with me?'):tr('같이 연주하지 않을래?','Want to jam?'))+'<p><button class=accent onclick="duet('+quest+')">'+tr('처음부터 같이 연주','Play from the top')+'</button></p>'+offerLoop(a))}
 function duet(q){if(!unlocked('piano'))return journal();if(near?.n==='Nina')goal('jam');closeBox();wake();if(!playing)instrument();if(q&&atGangmul()&&!me.pet){petQuest=performance.now();presses=[];say(tr('3초 이상, 네 번 이상 연주해 봐','Play 4 notes over at least 3 seconds'))}quietBand();busker()}
 function catchFish(){closeBox();fishTime=performance.now();toast(tr('cos　어?! 던지자마자 잡았어?!','cos　Wait! On the first cast?!'));if(!me.secrets.includes('fish')){me.secrets.push('fish');keep();redeem('fishBonus');ding()}}
-let direct={},pid,x0,y0,deltaWalk=0
-function resetMove(){thrust84=false;holdJump=null;vertical=0;brake=false;keysDown={};stick=[0,0];$('stick').firstChild.style.transform='none';pid=null;cameraFingers.clear();tapAt=0}
-$('stick').onpointerdown=e=>{$('stick').setPointerCapture(e.pointerId);moveStick(e)}
-$('stick').onpointermove=e=>{if($('stick').hasPointerCapture(e.pointerId))moveStick(e)}
+let direct={},pid,x0,y0,deltaWalk=0,stickPid=null
+function resetStick(){stickPid=null;stick=[0,0];$('stick').firstChild.style.transform='none'}
+function resetMove(){thrust84=false;holdJump=null;vertical=0;brake=false;keysDown={};stickPid=null;stick=[0,0];$('stick').firstChild.style.transform='none';pid=null;cameraFingers.clear();tapAt=0}
+$('stick').onpointerdown=e=>{e.preventDefault&&e.preventDefault();stickPid=e.pointerId;try{$('stick').setPointerCapture(e.pointerId)}catch{};moveStick(e)}
+$('stick').onpointermove=e=>{if(e.pointerId===stickPid)moveStick(e)}
 function moveStick(e){let b=$('stick').getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,d=Math.max(34,Math.hypot(x,y));stick=[x/d,y/d];$('stick').firstChild.style.transform='translate('+stick[0]*32+'px,'+stick[1]*32+'px)'}
-$('stick').onpointerup=$('stick').onpointercancel=resetMove
+// Only the joystick is released here — the other hand may still be steering the camera.
+$('stick').onpointerup=$('stick').onpointercancel=$('stick').onlostpointercapture=resetStick
 const cameraFingers=new Map(),magnification=[1,1]
 let tapAt=0,tapX=0,tapY=0,zoomTimer
 function changeZoom(value){
@@ -1035,7 +1039,7 @@ stage.onpointerdown=e=>{
  if(inspection)return
  if(spray48&&e.pointerType==='mouse')return
  if(!live||editing||e.button!==0||cameraFingers.size>=2)return
- stage.setPointerCapture(e.pointerId)
+ try{stage.setPointerCapture(e.pointerId)}catch{}
  cameraFingers.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,start:performance.now(),tap:true})
  if(cameraFingers.size===2){tapAt=0;for(let a of cameraFingers.values())a.tap=false}
 }
@@ -1193,15 +1197,24 @@ function paint(ms){
  }
  if(editing&&model){
  const rect=$('modal').getBoundingClientRect(),w=stage.clientWidth,h=stage.clientHeight,stack=rect.width>w*.72
- const x=inStore||stack?w/2:rect.left/2,y=stack?Math.max(65,rect.top/2):h/2,area=Math.min(y*2-24,x*3)
+ const x=inStore||stack?w/2:rect.left/2,y=stack?Math.max(65,rect.top/2):h/2,area=Math.max(100,Math.min(y*2-24,x*3))
  if(inStore&&!showroom)showroom=makeBoutique()
  lens.aspect=w/h;lens.setViewOffset(w,h,w/2-x,h/2-y,w,h)
- lens.position.set(0,1.02,4.05*h/Math.max(100,area));lens.lookAt(0,1.02,0)
  if(inStore){
  const available=stack?rect.top:Math.min(h,w*.92)
  lens.fov=2*Math.atan(.367*h/available)*180/Math.PI
  lens.position.set(0,1.53,4.55);lens.lookAt(0,1.22,0)
- }else lens.fov=38
+ }else{
+ const v=lookViews[lookFocus]||lookViews.all
+ if(!lookAnim)lookAnim={y:v[0],h:v[1]}
+ const ease=1-Math.exp(-delta*9)
+ lookAnim.y+=(v[0]-lookAnim.y)*ease;lookAnim.h+=(v[1]-lookAnim.h)*ease
+ if(Math.abs(v[0]-lookAnim.y)<.0008)lookAnim.y=v[0]
+ if(Math.abs(v[1]-lookAnim.h)<.0008)lookAnim.h=v[1]
+ lens.fov=38
+ const dist=lookAnim.h*h/(2*Math.tan(lens.fov*Math.PI/360)*area)
+ lens.position.set(0,lookAnim.y,dist);lens.lookAt(0,lookAnim.y,0)
+ }
  lens.updateProjectionMatrix()
  model.o.position.set(0,0,0);model.o.rotation.y=turnLook;animate(model,0,t)
  ren.autoClear=inStore;if(!inStore)ren.clearDepth();ren.render(studio,lens);ren.autoClear=true

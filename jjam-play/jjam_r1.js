@@ -1,15 +1,23 @@
 // JJ:AM Remaster · Phase 1 (skeleton, visibility, art spec)
-// - 3 open maps (JJAM WORLD plaza 14 · Berlin 10 · Chiang Mai 2), other worlds shown as "coming soon"
+// - all city maps open (plaza 14 · New York 0 · Berlin 10 · Chiang Mai 2 · Ember Island 5 · Tokyo 1 · Seoul 2088 4 · Australia 6 · Mongolia 7 · Rio 15 · Pattaya 16)
 // - floor neon guide for the first 60 seconds in the plaza (spawn → Sosa → Jay → plaza), with skip
 // - night-street readability accents (curbs, crossings, entrances)
 'use strict';
 const R1=(()=>{
  const MAPS=[
   {i:14,ko:'메인맵',en:'Main map',name:'JJAM WORLD',sub:['중앙 광장 · 상점 · JAM DJ','Central plaza · shops · JAM DJ'],color:'#ffc987'},
+  {i:0,ko:'뉴욕',en:'New York',name:'NEW YORK',sub:['강변 야경 · LP숍 · 헤어샵','River lights · LP shop · hair salon'],color:'#ff9a76'},
   {i:10,ko:'베를린',en:'Berlin',name:'SOSA CLUB',sub:['야경 거리 · JAM DJ · MC','Night street · JAM DJ · MC'],color:'#9c9bff'},
-  {i:2,ko:'치앙마이',en:'Chiang Mai',name:'PAW CLUB',sub:['호숫가 거리 · 강물이 · cos','Lakeside · Gangmul · cos'],color:'#63e6dc'}
+  {i:2,ko:'치앙마이',en:'Chiang Mai',name:'PAW CLUB',sub:['호숫가 거리 · 강물이 · cos','Lakeside · Gangmul · cos'],color:'#63e6dc'},
+  {i:5,ko:'무인도',en:'Ember Island',name:'EMBER ISLAND',sub:['에코 케이브 · 해변 버스킹','Echo Cave · beach buskers'],color:'#ffb454'},
+  {i:1,ko:'도쿄',en:'Tokyo',name:'REN CUSTOM LAB',sub:['시부야 거리 · Ren 커스텀 랩','Shibuya streets · Ren custom lab'],color:'#8fd0ff'},
+  {i:4,ko:'서울 2088',en:'Seoul 2088',name:'SEOUL 2088',sub:['한강 야경 · 네온 거리','Han River night · neon streets'],color:'#ff7bb5'},
+  {i:6,ko:'호주',en:'Australia',name:'BONDI',sub:['본다이 해변 · 옷 상점 · 헤어샵','Bondi beach · store · hair salon'],color:'#f2d06b'},
+  {i:7,ko:'몽골',en:'Mongolia',name:'MONGOLIA',sub:['초원 노을 · 거리 연주','Steppe sunset · buskers'],color:'#a8d86b'},
+  {i:15,ko:'리우',en:'Rio',name:'RIO',sub:['옥상 다운힐 · 레일 그라인드','Rooftop downhill · rail grind'],color:'#9bff52'},
+  {i:16,ko:'파타야',en:'Pattaya',name:'PATTAYA',sub:['해변 도로 · 낚시','Beach road · fishing'],color:'#61ffeb'}
  ]
- const LOCKED=[['서울 2088','Seoul 2088'],['도쿄','Tokyo'],['뉴욕','New York'],['무인도','Ember Island'],['호주','Australia'],['몽골','Mongolia'],['리우','Rio'],['파타야','Pattaya']]
+ const LOCKED=[]
  const state={guide:null,tex:null,started:0,hiding:0,timer:0,chip:null}
  return {MAPS,LOCKED,state}
 })()
@@ -23,7 +31,7 @@ function r1MapCards(active){
  }).join('')
  const locked=R1.LOCKED.map(([ko,en])=>'<span class="r1LockedChip">'+tr(ko,en)+'</span>').join('')
  return '<div class="r1WorldNav"><div class="r1MapCards">'+cards+'</div>'+
-  '<div class="r1LockedRow"><span class="r1LockedLabel">'+tr('준비 중','Coming soon')+'</span>'+locked+'</div></div>'
+  (locked?'<div class="r1LockedRow"><span class="r1LockedLabel">'+tr('준비 중','Coming soon')+'</span>'+locked+'</div>':'')+'</div>'
 }
 
 function r1Trip(i){
@@ -32,16 +40,17 @@ function r1Trip(i){
  if(loading78||recording||recorder||running||playing||spray48)return toast(tr('먼저 연습이나 작업을 끝내 줘','Finish your session first'))
  closeBox()
  if(i===14){enter(14)}
+ else if(i>=15)trip84(i)
  else enter(i)
 }
 
-// 3-map world selector (used by the main-map button and the M map panel)
+// World selector (used by the main-map button and the M map panel) · every city map open
 function travel84(){
  if(loading78||recording||recorder||running||playing||spray48)return toast(tr('먼저 작업을 종료해 줘','Finish your session first'))
- popup('JJ:AM  /  WORLD',r1MapCards(place)+'<p><small>'+tr('오픈 지역 3곳에서 바로 시작해. 다른 지역은 준비 중이야.','Three areas are open now. More districts are coming soon.')+'</small></p>')
+ popup('JJ:AM  /  WORLD',r1MapCards(place)+'<p><small>'+tr('모든 지역을 자유롭게 오갈 수 있어. 카드를 누르면 바로 이동해.','Every district is open. Tap a card to travel.')+'</small></p>')
 }
 
-// Local map for open mainland cities (Berlin · Chiang Mai) with the 3-map header
+// Local map for mainland cities with the world-selector header
 function r1CityMap(){
  const c=$('map'),g=c.getContext('2d'),X=x=>430+x*9,Y=z=>164+z*8.2
  const cards=document.createElement('div');cards.className='r1NavHost';cards.innerHTML=r1MapCards(place);c.before(cards)

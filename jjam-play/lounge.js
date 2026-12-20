@@ -37,6 +37,9 @@ const printPlate=new T.PlaneGeometry(),shirtInk=(()=>{
  return new T.MeshBasicMaterial({map:new T.CanvasTexture(c)})
 })()
 let thumbRenderer,thumbScene,thumbCam,thumbCache=new Map()
+// Fitting-room camera presets per wearKeys index: [focus y, distance z]
+const previewViews=[[1.04,3.9],[1.2,1.68],[.56,1.83],[.2,1.2],[1.82,1.62],[1.73,1.55],[1.74,1.72],[1.26,1.63],[.81,1.8],[.81,1.8]]
+let previewBody=null,previewBodyKey='',previewLook={y:1.04,z:3.9},previewRAF=0,previewToken=0
 function portrait(canvas,p,slotKey){
  if(!canvas||!ren)return
  if(!thumbRenderer){
@@ -52,10 +55,18 @@ function portrait(canvas,p,slotKey){
  thumbCam.aspect=aspect;thumbCam.updateProjectionMatrix()
  let img=thumbCache.get(id)
  if(!img||large){
- const o=slotKey==='canView'?canModel(p):paw?dressAnimal(animalModel(p.type),p.wear):animal?animalModel(p):body(p,!cut,slotKey==='case'||unlocked('piano')).o
- if(slotKey==='preview'&&p.pet){let f=dressAnimal(animalModel(p.pet.type),p.pet.wear);o.add(f);f.position.set(.622,.025,.08);f.rotation.y=-.45}
+ let o
+ if(slotKey==='preview'){
+ const bodyKey=JSON.stringify(p)
+ if(!previewBody||previewBodyKey!==bodyKey){
+ if(previewBody)thumbScene.remove(previewBody)
+ previewBody=body(p,true,unlocked('piano')).o;previewBodyKey=bodyKey
+ if(p.pet){let f=dressAnimal(animalModel(p.pet.type),p.pet.wear);previewBody.add(f);f.position.set(.622,.025,.08);f.rotation.y=-.45}
+ }
+ o=previewBody
+ }else o=slotKey==='canView'?canModel(p):paw?dressAnimal(animalModel(p.type),p.wear):animal?animalModel(p):body(p,!cut,slotKey==='case'||unlocked('piano')).o
  thumbScene.add(o)
- let [y,z]=({canView:[1.42,2.72],cutView:[1.75,Math.max(1.89,1.22/aspect)],cutCard:[1.75,1.89],pawMain:[.454,1.97],pawCard:[.44,1.84],animal:[.425,1.79],shirt:[1.2,1.68],pants:[.56,1.83],shoe:[.2,1.2],hat:[1.82,1.62],eyes:[1.73,1.55],phones:[1.74,1.72],chain:[1.26,1.63],bracelet:[.81,1.8],ring:[.81,1.8],case:[1.1,3.3]})[slotKey]||[1.04,3.9]
+ let [y,z]=slotKey==='preview'?[previewLook.y,previewLook.z]:({canView:[1.42,2.72],cutView:[1.75,Math.max(1.89,1.22/aspect)],cutCard:[1.75,1.89],pawMain:[.454,1.97],pawCard:[.44,1.84],animal:[.425,1.79],shirt:[1.2,1.68],pants:[.56,1.83],shoe:[.2,1.2],hat:[1.82,1.62],eyes:[1.73,1.55],phones:[1.74,1.72],chain:[1.26,1.63],bracelet:[.81,1.8],ring:[.81,1.8],case:[1.1,3.3]})[slotKey]||[1.04,3.9]
  o.rotation.y=cut||paw||slotKey==='canView'?p.angle:large?turnLook:slotKey==='case'?Math.PI:animal?-.48:-.22
  thumbCam.position.set(0,y+.08,z);thumbCam.lookAt(0,y,0)
  if(slotKey==='cutView')thumbScene.add(salonRoom());thumbRenderer.render(thumbScene,thumbCam);thumbScene.remove(o);if(slotKey==='cutView')thumbScene.remove(vanity)
@@ -65,8 +76,11 @@ function portrait(canvas,p,slotKey){
  canvas.getContext('2d').drawImage(img,0,0)
 }
 function profileUI(j=1,store=false,merch=false){
+ const opening=!$('modal').open||!$('modal').classList.contains('ward')
  if(!outfit||!$('fittingView')||!$('modal').open){outfit={...me};turnLook=0}
  let k=wearKeys[j],options=merch?[1,6,7,8,9]:wearKeys.map((_,n)=>n)
+ const pv=previewViews[j]||previewViews[0]
+ if(opening){previewLook={y:pv[0],z:pv[1]}}
  if(j===0)turnLook=Math.PI
  else if(turnLook===Math.PI)turnLook=0
  let count=j===0?pianoNames.length:j===4?12:j===5?6:j>5?8:clothing.length
@@ -79,6 +93,20 @@ function profileUI(j=1,store=false,merch=false){
  if(!store&&j===2)waist83(refresh)
  if(!store)expressionMenu88(refresh)
  $('exitFit').onclick=()=>{outfit=null;closeBox()}
+ // Smoothly glide the fitting-room camera to the selected part
+ const token=++previewToken;cancelAnimationFrame(previewRAF)
+ let lastFrame=performance.now()
+ const easeCam=now=>{
+ if(token!==previewToken||!$('modal').open||!$('modal').classList.contains('ward')||!$('fittingView'))return
+ const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now
+ const f=1-Math.exp(-dt*10)
+ previewLook.y+=(pv[0]-previewLook.y)*f;previewLook.z+=(pv[1]-previewLook.z)*f
+ const done=Math.abs(pv[0]-previewLook.y)<.0015&&Math.abs(pv[1]-previewLook.z)<.0015
+ if(done){previewLook.y=pv[0];previewLook.z=pv[1]}
+ refresh()
+ if(!done)previewRAF=requestAnimationFrame(easeCam)
+ }
+ if(Math.abs(pv[0]-previewLook.y)>.001||Math.abs(pv[1]-previewLook.z)>.001)previewRAF=requestAnimationFrame(easeCam)
  const view=$('fittingView')
  let down
  view.onpointerdown=e=>{down=[e.clientX,turnLook];view.setPointerCapture(e.pointerId)}

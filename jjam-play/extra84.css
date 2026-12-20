@@ -86,6 +86,11 @@ body #eat83{left:max(12px,env(safe-area-inset-left));right:auto;bottom:calc(var(
 :root{--r1-cyan:#5de6e0;--r1-purple:#a57cff}
 dialog{background:#0f121efa!important;border:1px solid #ffffff42!important;box-shadow:0 26px 90px #03040bd9!important}
 dialog::backdrop{background:#06081299!important;backdrop-filter:blur(2px)}
+/* Character look/custom modals: never blur the 3D character behind — keep it crisp */
+#modal.avatar::backdrop,#modal.ward::backdrop,#modal.store::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#modal.avatar::backdrop{background:linear-gradient(90deg,#0b0e1a00 0%,#0b0e1a00 44%,#0b0e1a59 100%)!important}
+#modal.ward::backdrop{background:#070a14a6!important}
+#modal.store::backdrop{background:#0b0e1a33!important}
 dialog .top{background:#121626!important;border-bottom:1px solid #ffffff1f}
 dialog p,dialog small{color:#e6e0d2}
 button{background:#ffffff22;border-color:#ffffff40}
@@ -99,11 +104,11 @@ button.accent,button.on,.on{text-shadow:none}
 #storePin{background:#0b0f1bf2;border:1px solid #ffcf87aa}
 .r1NavHost{margin:6px 0 4px}
 .r1WorldNav{display:flex;flex-direction:column;gap:6px}
-.r1MapCards{display:grid;grid-template-columns:1fr;gap:6px}
-.r1MapCard{position:relative;display:flex;align-items:center;gap:9px;text-align:left;padding:9px 12px;border-radius:14px;background:linear-gradient(135deg,#1d2236,#141727);border:1px solid #ffffff33;color:#f4efe4;min-width:0}
+.r1MapCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.r1MapCard{position:relative;display:flex;align-items:center;gap:8px;text-align:left;padding:9px 10px;border-radius:14px;background:linear-gradient(135deg,#1d2236,#141727);border:1px solid #ffffff33;color:#f4efe4;min-width:0}
 .r1MapCard span{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
 .r1MapCard b{font-size:14px;color:#fff8ea;line-height:1.2}
-.r1MapCard small{font-size:10.5px;color:#c8cddc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;line-height:1.25}
+.r1MapCard small{font-size:10.5px;color:#c8cddc;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-align:left;line-height:1.25}
 .r1MapCard em{margin-left:auto;font-style:normal;font-size:11px;color:#ffd79c;white-space:nowrap}
 .r1MapCard .r1Ring{width:11px;height:11px;border-radius:50%;border:3px solid var(--c);box-shadow:0 0 9px var(--c);flex:0 0 auto}
 .r1MapCard.on{border-color:var(--c);background:linear-gradient(135deg,#283353,#171c30);box-shadow:inset 0 0 0 1px var(--c)}
@@ -111,13 +116,23 @@ button.accent,button.on,.on{text-shadow:none}
 .r1LockedLabel{font-size:11px;color:#ffcf8a;font-weight:700}
 .r1LockedChip{font-size:10px;padding:3px 8px;border-radius:20px;background:#ffffff0f;border:1px dashed #ffffff33;color:#9aa0b4}
 .r1FlowBar{margin:4px 0}
-.r1StripRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.r1StripRow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}
 .r1StripCard{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;padding:9px 11px;background:linear-gradient(135deg,#1d2236,#141727);border:1px solid #ffffff33}
 .r1StripCard b{color:#fff6e4}
 .r1StripCard small{color:#c6cbdb}
 .r1StripCard.here{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
 .r1StripLocked{display:block;margin-top:5px;color:#9aa0b4}
-@media(max-width:660px){.r1MapCard{padding:8px 10px}.r1StripRow{grid-template-columns:1fr}}
+@media(max-width:660px){.r1MapCard{padding:8px 9px;gap:6px}.r1MapCard b{font-size:13px}.r1MapCard em{font-size:10px}.r1StripRow{grid-template-columns:1fr 1fr}}
+/* Mobile joystick: keep the whole stick surface a single, non-scrolling touch target */
+body #stick,body #stick *{touch-action:none!important;user-select:none!important;-webkit-user-select:none!important}
+/* Part tabs + camera focus for the character custom modal */
+.lookParts{display:flex;gap:4px;overflow-x:auto;margin:0 0 9px;padding-bottom:2px;scrollbar-width:none}
+.lookParts::-webkit-scrollbar{display:none}
+.lookParts button{flex:1 0 auto;padding:7px 9px;font-size:11px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff2e;white-space:nowrap}
+.lookParts button.on{background:var(--a)!important;color:#261927!important;border-color:#ffcf87}
+#modal.avatar label[hidden],#modal.avatar .lookDyes[hidden]{display:none!important}
+#modal.avatar .looks{margin-bottom:6px}
+#modal.avatar .lookDyes small{display:block;margin:2px 0 4px}
 #guideSkip{position:fixed;z-index:6;left:calc(var(--edge) + 128px);bottom:max(30px,calc(env(safe-area-inset-bottom) + 26px));padding:8px 14px;border-radius:20px;background:#0b1020f2;border:1px solid #5de6e0aa;color:#b9f7f2;font-size:12px;box-shadow:0 4px 16px #0009}
 .intro #guideSkip,.view #guideSkip,body:has(dialog[open]) #guideSkip{display:none}
 @media(max-height:520px){#guideSkip{bottom:24px;left:calc(var(--edge) + 120px)}}

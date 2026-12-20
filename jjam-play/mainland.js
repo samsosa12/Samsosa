@@ -113,7 +113,7 @@ function acrossTo(i,x=0,z=3){
 function overview(){
  const wrap=document.createElement('div');wrap.id='worldStrip'
  const header=document.createElement('header')
- header.textContent=tr('지금 열린 3곳 · 바로 이동','3 OPEN AREAS · JUMP IN');wrap.append(header)
+ header.textContent=tr('지금 열린 모든 지역 · 바로 이동','ALL AREAS OPEN · JUMP IN');wrap.append(header)
  const row=document.createElement('div');row.className='r1StripRow';wrap.append(row)
  for(const m of R1.MAPS){
   const b=document.createElement('button');b.className=(m.i===place?'here':'')+' r1StripCard';b.style.setProperty('--c',m.color)
@@ -121,8 +121,8 @@ function overview(){
   b.onclick=()=>r1Trip(m.i);row.append(b)
  }
  const locked=document.createElement('small');locked.className='r1StripLocked'
- locked.textContent=tr('준비 중 · ','Coming soon · ')+R1.LOCKED.map(([ko,en])=>tr(ko,en)).join(' · ')
- wrap.append(locked)
+ locked.textContent=R1.LOCKED.length?tr('준비 중 · ','Coming soon · ')+R1.LOCKED.map(([ko,en])=>tr(ko,en)).join(' · '):''
+ if(R1.LOCKED.length)wrap.append(locked)
  $('map').before(wrap)
 }
 

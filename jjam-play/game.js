@@ -1,6 +1,6 @@
 let en=localStorage.language==='en',place=0,playing=false,live=false,editing=false,px=0,pz=5,heading=Math.PI,path=null,near=null,nowPlaying=null,lastPress=-1e5,fingers=0,applause=0,earn=0,petQuest=0,found=new Set(),lastPay=0,guestCount=0,presses=[],letterTimer,styled
 const tr=(a,b)=>en?b:a,esc=x=>String(x).replace(/[&<>"']/g,s=>'&#'+s.charCodeAt(0)+';'),get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
-const places=['USA','Tokyo','Thailand','Orbit'],OPEN_MAPS=[14,10,2],mapOpen=i=>OPEN_MAPS.includes(i),palette=['#282639','#fbdf9c','#cd5338','#77ae99','#7268af','#dfb538','#89bddb','#d66192','#9ad43c','#635047','#2856a3','#faf4da'],skin=['#f6c39b','#cb8863','#9b5942','#713b2e','#482c27']
+const places=['USA','Tokyo','Thailand','Orbit'],OPEN_MAPS=[14,0,1,2,4,5,6,7,10,15,16],mapOpen=i=>OPEN_MAPS.includes(i),palette=['#282639','#fbdf9c','#cd5338','#77ae99','#7268af','#dfb538','#89bddb','#d66192','#9ad43c','#635047','#2856a3','#faf4da'],skin=['#f6c39b','#cb8863','#9b5942','#713b2e','#482c27']
 let defaults={made:false,name:'',hair:0,dye:0,fit:0,face:0,skin:1,shirt:12,pants:13,shoe:12,hat:0,eyes:0,sex:0,case:0,coins:0,owns:[],pet:null,letters:[],secrets:[],petPass:false},me={...defaults,...get('jamPerson')},prefs={music:.54,street:.68,friends:.8,sens:1,env:.22,quality:1.6,...get('jamPrefs')}
 if(prefs.quality===1&&!localStorage.qualityChosen)prefs.quality=1.6
 const clothing=['#242736','#eadfca','#1e2b48','#343a4a','#9a6dff','#c4cad6','#162238','#4a3566','#43d9d6','#3a3b45','#22365e','#f1ead9','#ece2cd','#2c2f3c','#9aa3b3','#243250','#d6cbb8','#7047a0','#e6dac2','#2c4750','#5a2c4a','#2b4a7a','#b9b1a1','#1a1d2e']
@@ -130,8 +130,17 @@ function changeLook(k,i){
  if(k==='dye')document.querySelectorAll('.dyes button').forEach((b,j)=>b.classList.toggle('picked',i===j))
  showModel(styled)
 }
+let lookFocus='all'
+function lookPart(p){
+ lookFocus=p||'all'
+ const m=$('modal');if(!m||!m.classList.contains('avatar'))return
+ m.querySelectorAll('.lookParts button').forEach(b=>b.classList.toggle('on',b.dataset.part===lookFocus))
+ m.querySelectorAll('.looks label').forEach(l=>l.hidden=!(lookFocus==='all'||l.dataset.part===lookFocus))
+ m.querySelectorAll('.lookDyes').forEach(d=>d.hidden=!(lookFocus==='all'||lookFocus==='head'))
+}
 function customize(resume=false){
  editing=true;if(!resume)styled=copy(me)
+ if(!resume){lookFocus='all';lookAnim=null}
  if(!me.made){
   for(const k of ['shirt','pants','shoe'])if(styled[k]<12)styled[k]=defaults[k]
   styled.hat=0;styled.eyes=0
@@ -140,18 +149,22 @@ function customize(resume=false){
  const opts={sex:tr(['남성','여성'],['Male','Female']),hair:hairLabels(),face:faceLabels83(),skin:['01','02','03','04','05'],shirt:clothing,pants:clothing,shoe:clothing}
  if(me.made)for(const k of ['shirt','pants','shoe'])delete opts[k]
  const labels=tr(['성별','머리','얼굴','피부','상의','하의','신발','모자','안경'],['Gender','Hair','Face','Skin','Top','Bottoms','Shoes','Hat','Eyes'])
- popup('',`<div class="lookhead"><b>${esc(me.name)}</b><small>${tr('↔ 밀어 회전','↔ Swipe')}</small><button class=accent onclick="commitStyle()">${tr('확인','Done')} →</button></div><div class=looks>`+Object.entries(opts).map(([k,list],j)=>'<label>'+labels[j]+'<select id=s_'+k+' onchange="changeLook(\''+k+'\',+this.value)">'+list.map((a,i)=>j<4||(i>=12&&i<17)?'<option value="'+i+'" '+(i===styled[k]?'selected':'')+'>'+(j<4?a:garment(k,i,styled.sex))+'</option>':'').join('')+'</select></label>').join('')+'</div><small>'+tr('머리색','Hair color')+'</small><div class=dyes>'+hairDyes.map((c,i)=>'<button aria-label="'+c+'" class="'+(i===styled.dye?'picked':'')+'" style="background:'+c+'" onclick="changeLook(\'dye\','+i+')"></button>').join('')+'</div>','avatar')
+ const partFor={sex:'head',hair:'head',face:'head',skin:'head',shirt:'top',pants:'bottom',shoe:'shoes'}
+ const tabs=me.made?[['all','전체','All'],['head','얼굴·피부','Face']]:[['all','전체','All'],['head','헤어·얼굴','Face'],['top','상의','Top'],['bottom','하의','Bottom'],['shoes','신발','Shoes']]
+ const tabsHtml='<div class=lookParts>'+tabs.map(([p,a,b])=>'<button type=button data-part="'+p+'" class="'+(lookFocus===p?'on':'')+'" onclick="lookPart(\''+p+'\')">'+tr(a,b)+'</button>').join('')+'</div>'
+ popup('',`<div class="lookhead"><b>${esc(me.name)}</b><small>${tr('↔ 밀어 회전','↔ Swipe')}</small><button class=accent onclick="commitStyle()">${tr('확인','Done')} →</button></div>`+tabsHtml+`<div class=looks>`+Object.entries(opts).map(([k,list],j)=>'<label data-part="'+(partFor[k]||'head')+'">'+labels[j]+'<select id=s_'+k+' onchange="changeLook(\''+k+'\',+this.value)">'+list.map((a,i)=>j<4||(i>=12&&i<17)?'<option value="'+i+'" '+(i===styled[k]?'selected':'')+'>'+(j<4?a:garment(k,i,styled.sex))+'</option>':'').join('')+'</select></label>').join('')+'</div><div class=lookDyes><small>'+tr('머리색','Hair color')+'</small><div class=dyes>'+hairDyes.map((c,i)=>'<button aria-label="'+c+'" class="'+(i===styled.dye?'picked':'')+'" style="background:'+c+'" onclick="changeLook(\'dye\','+i+')"></button>').join('')+'</div></div>','avatar')
  if(!me.made){
  styled.build83??=0
- $('modal').querySelector('.looks').insertAdjacentHTML('afterbegin','<label>'+tr('체형','Build')+'<select id=s_build83 onchange="changeLook(\'build83\',+this.value)">'+buildNames83().map((n,j)=>'<option value="'+j+'" '+(styled.build83===j?'selected':'')+'>'+n+'</option>').join('')+'</select></label>')
+ $('modal').querySelector('.looks').insertAdjacentHTML('afterbegin','<label data-part="head">'+tr('체형','Build')+'<select id=s_build83 onchange="changeLook(\'build83\',+this.value)">'+buildNames83().map((n,j)=>'<option value="'+j+'" '+(styled.build83===j?'selected':'')+'>'+n+'</option>').join('')+'</select></label>')
  }
  requestAnimationFrame(()=>{if(editing){resize3();showModel(styled)}})
  const pickHair=$('s_hair').parentElement
  if(me.made){
- pickHair.remove();$('modal').querySelector('.dyes').previousElementSibling.remove();$('modal').querySelector('.dyes').remove()
+ pickHair.remove();$('modal').querySelector('.lookDyes')?.remove()
  }else{
  pickHair.replaceChildren();let b=document.createElement('button');b.type='button';b.textContent='✂ '+tr('헤어 · 염색','Hair & dye');b.onclick=()=>hairStudio(true);pickHair.append(b)
  }
+ lookPart(lookFocus)
  turnLook=0
 }
 function commitStyle(){if(me.made)for(let k of shopTypes)styled[k]=me[k];me=styled;me.made=true;rememberClothes();me.styleConfirmed=true;keep();editing=false;if(live){loadCity();closeBox()}else startMain79(true)}
@@ -200,7 +213,7 @@ function settings(){popup(tr('설정','Settings'),installButton()+backupButton()
 function hideHUD(){closeBox();document.body.classList.add('view');$('stage').addEventListener('click',()=>document.body.classList.remove('view'),{once:true})}
 function guide(){
  let a=tr([
- ['열린 3개 지역','메인맵 버튼이나 지도(M)에서 메인 광장 · 베를린 · 치앙마이 사이를 바로 오가. 다른 지역은 준비 중이야. 퀘스트에서 찾아가기를 누르면 필요한 곳으로 안내해.'],
+ ['전체 지역 이동','메인맵 버튼이나 지도(M)에서 메인 광장 · 뉴욕 · 베를린 · 치앙마이 · 무인도 · 서울 2088 · 도쿄 · 호주 · 몽골 · 리우 · 파타야를 자유롭게 오가. 퀘스트에서 찾아가기를 누르면 필요한 곳으로 안내해.'],
  ['샘플 보관함','LP숍에서 제작자가 허용한 곡을 저장하고 테이프 → 내 샘플에서 들어 봐. 트랙에 넣거나 건반으로 연주할 수 있어. 다시 진열하면 원작자와 곡명이 표시돼.'],
  ['건반 음이름','Z X C V B N M , 는 도 레 미 파 솔 라 시 도. 검은 건반은 S D G H J. B♯는 다음 도, E♯는 파와 같은 소리야.'],
  ['버튼과 채팅','설정 → 조작 버튼 위치에서 끌어 배치하고 저장해. 가로 · 세로 별도. 말풍선으로 이번 접속 중 받은 대화 100개를 다시 보고 ✎로 입력해. −로 접어. 통합 사운드의 전체 소리는 내 기기에서만 바뀌어.'],
@@ -219,7 +232,7 @@ function guide(){
  ['공연','직접 여러 번 연주하면 관객이 다가와 팁을 줘. 손을 멈추면 공연이 끝나. 내 정보에서 쪽지를 읽고 상점에서 스킨을 사 봐. 동물들과 연주하는 강물이도 찾아봐.'],
  ['저장과 친구','이 링크를 나누면 같은 도시에 있는 친구와 만날 수 있어. 내장 악기 연주가 공유돼. 테이프는 기기 저장이야. 다른 기기에선 내 정보의 복구 코드로 외형과 소장품을 불러와.']
  ],[
- ['3 open areas','Use Main map or Map (M) to jump between the plaza, Berlin and Chiang Mai. More districts are coming soon. Quest navigation takes you to the right place.'],
+ ['All districts','Use Main map or Map (M) to jump freely between the plaza, New York, Berlin, Chiang Mai, Ember Island, Seoul 2088, Tokyo, Australia, Mongolia, Rio and Pattaya. Quest navigation takes you right there.'],
  ['Sample library','Save permitted LPs. In Tapes → Samples you can preview, play or add them to a track. Publishing a remix credits the original artist.'],
  ['Piano','Z X C V B N M , play C D E F G A B C. S D G H J play sharps. B♯ is the next C and E♯ is F.'],
  ['Controls','Settings → Controls layout. Drag and save separately for portrait and landscape. Bubble opens up to 100 recent messages from this session. ✎ writes, − collapses. Master affects local listening only.'],

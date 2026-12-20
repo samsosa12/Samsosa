@@ -159,7 +159,7 @@ function glide78(dt,u,v){
 function map78(){
  const c=$('map'),g=c.getContext('2d')
  c.width=800;c.height=736;c.style.cssText='width:100%;height:auto;max-height:52vh'
- const host=document.createElement('div');host.className='r1NavHost';host.innerHTML=r1MapCards(14);c.before(host)
+ const host=document.createElement('div');host.className='r1NavHost';host.innerHTML=r1MapCards(place);c.before(host)
  g.clearRect(0,0,800,736)
  g.save();g.translate(400,368);g.scale(4,4)
  g.fillStyle='#33294a';g.fillRect(-100,-92,200,184)
