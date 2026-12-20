@@ -253,3 +253,10 @@ body.view #stage{cursor:pointer}
   background:none!important;border:0!important;padding:0!important;box-shadow:none!important;opacity:0;white-space:nowrap;transform:translate(-50%,-50%) rotate(-5deg)!important}
 #perfect13.show{animation:clean4 .62s cubic-bezier(.2,1.55,.4,1) both!important}
 @keyframes clean4{0%{opacity:0;transform:translate(-50%,-46%) scale(.72) rotate(-9deg)}22%{opacity:1;transform:translate(-50%,-55%) scale(1.14) rotate(-5deg)}60%{opacity:1;transform:translate(-50%,-58%) scale(1.02) rotate(-4deg)}100%{opacity:0;transform:translate(-50%,-72%) scale(.96) rotate(-3deg)}}
+
+/* mobile spacing polish: CLEAN below quest card, ride dock / speedometer / deck stack */
+@media (max-width:740px){
+  #perfect13{top:45%!important;font-size:clamp(22px,6.6vw,34px)!important}
+  body.s4ride #rideAct4{bottom:calc(max(28px,env(safe-area-inset-bottom)) + 204px)!important}
+  #speed4{bottom:calc(max(28px,env(safe-area-inset-bottom)) + 144px)}
+}
