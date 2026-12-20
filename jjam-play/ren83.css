@@ -1,0 +1,30 @@
+#modal.renDesk83{width:min(95vw,1030px);max-height:calc(100dvh - var(--safeTop) - var(--safeBottom));padding:clamp(10px,1.6vw,20px);background:#151d24;color:#f7efdf;overflow:auto;border-radius:20px}
+#modal.renDesk83 .top{margin:0 0 10px;padding:0;background:#151d24}
+#modal.renDesk83 h2{font:900 italic 21px/1.1 Arial,sans-serif;letter-spacing:-.05em;color:#ffce98}
+.ren83{display:grid;grid-template-columns:1.04fr 1fr;gap:16px;align-items:stretch}
+.ren83 section{min-width:0}
+.ren83 .mirror83{position:relative;overflow:hidden;border-radius:14px;background:#222e38;border:1px solid #ffffff18}
+.ren83 canvas{display:block;width:100%;height:100%;touch-action:none}
+.ren83 #labPreview{position:absolute;inset:0;cursor:grab}
+.ren83 #labPreview:active{cursor:grabbing}
+.ren83 .mirror83>div{position:absolute;bottom:10px;left:10px;right:10px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.ren83 .mirror83 span,.ren83 #renZoom83{background:#111824db;border-radius:24px;padding:7px 12px;font-size:12px;color:#fff2da}
+.ren83 #renZoom83{pointer-events:auto}
+.ren83 .tools83{display:grid;gap:8px}
+.ren83 .kind83,.ren83 .paints83,.ren83 .acts83{display:grid;align-items:center;gap:6px}
+.ren83 .kind83{grid-template-columns:1fr 1.6fr}
+.ren83 .paints83{grid-template-columns:auto auto minmax(40px,1fr) repeat(3,44px)}
+.ren83 .acts83{grid-template-columns:1fr 1fr 1fr minmax(max-content,2fr)}
+#modal.renDesk83 .ren83 :is(button,select){margin:0;min-height:44px;min-width:0;padding:7px 8px;font-size:13px}
+.ren83 select{width:100%;text-overflow:ellipsis}
+.ren83 #cut73{width:min(100%,40dvh,410px);margin:0 auto;cursor:crosshair}
+.ren83 #cloth73{width:100%;height:100%}
+.ren83 .tools83 label{font-size:12px;display:flex;align-items:center;gap:4px;font-weight:bold;margin:0;white-space:nowrap}
+#modal.renDesk83 .ren83 input[type=color]{appearance:none;-webkit-appearance:none;display:block;box-sizing:border-box;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;border-radius:12px;border:1px solid #fff6;padding:3px;margin:0;background:#111923}
+.ren83 input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.ren83 input[type=color]::-webkit-color-swatch{border:0;border-radius:8px}
+.ren83 input[type=color]::-moz-color-swatch{border:0;border-radius:8px}
+#modal.renDesk83 .ren83 input[type=range]{padding:0;width:100%;min-width:0;min-height:44px;margin:0;accent-color:#ffb778}
+.ren83 #renStatus83{font-size:12px;display:block;color:#ffc38c}
+.ren83 #renStatus83:empty{display:none}
+.ren83 #eraser73.on{background:#ffc98f;color:#17222d}
