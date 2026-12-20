@@ -1,0 +1,1816 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07060f">
+<title>JJ:AM · SOLO PROTO</title>
+<style>
+  :root{
+    --ui-b: max(14px, env(safe-area-inset-bottom, 0px));
+    --ui-t: max(10px, env(safe-area-inset-top, 0px));
+    --safe-l: env(safe-area-inset-left, 0px);
+    --safe-r: env(safe-area-inset-right, 0px);
+    --kb-shift: 0px;
+    --pink:#ff6bd6; --cyan:#63e6ff; --violet:#b48cff; --amber:#ffb04d;
+    --ink:#f5f2ff;
+    --glass: rgba(17,15,30,.72);
+    --line: rgba(255,255,255,.14);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#07060f;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+    -webkit-user-select:none;user-select:none;overscroll-behavior:none;}
+  #stage{position:fixed;inset:0;touch-action:none;overflow:hidden;}
+  #stage canvas{display:block;width:100%;height:100%;outline:none;}
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:10;}
+  #hud > *{pointer-events:auto;}
+
+  #brand{position:fixed;top:calc(var(--ui-t) + 2px);left:calc(14px + var(--safe-l));pointer-events:none;
+    display:flex;align-items:center;gap:6px;font-weight:800;letter-spacing:.14em;font-size:12px;
+    text-shadow:0 1px 10px rgba(0,0,0,.7);opacity:.92;white-space:nowrap;}
+  #brand b{font-size:15px;letter-spacing:.08em;color:#fff;}
+  #brand small{font-size:9px;letter-spacing:.2em;padding:2px 6px;border-radius:999px;
+    border:1px solid rgba(99,230,255,.5);color:var(--cyan);background:rgba(99,230,255,.09);font-weight:700;}
+
+  #features{position:fixed;top:calc(var(--ui-t) + 2px);right:calc(12px + var(--safe-r));display:flex;gap:6px;}
+  .feat{--c:#fff;appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--glass);
+    color:var(--ink);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);border-radius:13px;
+    padding:0 9px;height:40px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:5px;
+    cursor:pointer;white-space:nowrap;font-family:inherit;touch-action:manipulation;
+    transition:transform .08s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease;}
+  .feat .ico{font-size:15px;line-height:1;}
+  .feat:active{transform:scale(.94);}
+  .feat.on{border-color:var(--c);background:rgba(26,23,46,.9);
+    box-shadow:0 0 16px -2px var(--c), inset 0 0 12px -4px var(--c);}
+  .feat.on .ico{filter:drop-shadow(0 0 6px var(--c));}
+  #btnPiano{--c:var(--pink);} #btnBoard{--c:var(--cyan);} #btnJet{--c:var(--amber);}
+
+  #hint{position:fixed;left:50%;top:calc(var(--ui-t) + 56px);transform:translateX(-50%);
+    max-width:min(84vw,440px);padding:7px 14px;border-radius:999px;background:rgba(13,11,24,.78);
+    border:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    font-size:12px;font-weight:600;line-height:1.35;text-align:center;opacity:0;transition:opacity .3s ease;
+    pointer-events:none;z-index:6;}
+  #hint.show{opacity:1;}
+
+  #stick{position:fixed;left:calc(20px + var(--safe-l));bottom:calc(var(--ui-b) + var(--kb-shift));
+    width:120px;height:120px;border-radius:50%;display:none;touch-action:none;z-index:4;
+    border:2px solid rgba(255,255,255,.22);
+    background:radial-gradient(circle at 50% 45%, rgba(255,255,255,.11), rgba(255,255,255,.035) 60%, rgba(255,255,255,0) 72%);
+    box-shadow:inset 0 0 22px rgba(99,230,255,.14), 0 6px 24px rgba(0,0,0,.35);
+    transition:bottom .22s cubic-bezier(.2,.8,.25,1);}
+  #stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;
+    background:radial-gradient(circle at 38% 32%, #ffffff, #b9b6d8 55%, #6e6a92);
+    box-shadow:0 4px 14px rgba(0,0,0,.45), 0 0 14px rgba(99,230,255,.3);pointer-events:none;will-change:transform;}
+  body.touch #stick{display:block;}
+
+  #jumpBtn{position:fixed;right:calc(20px + var(--safe-r));bottom:calc(var(--ui-b) + var(--kb-shift));
+    width:88px;height:88px;border-radius:50%;border:2px solid rgba(255,255,255,.28);
+    background:radial-gradient(circle at 50% 32%, rgba(99,230,255,.30), rgba(26,24,50,.88) 70%);
+    color:#fff;font-family:inherit;font-weight:800;font-size:14px;line-height:1.05;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    box-shadow:0 6px 24px rgba(0,0,0,.42), inset 0 0 18px rgba(99,230,255,.18);
+    touch-action:none;cursor:pointer;z-index:4;padding:0;
+    transition:bottom .22s cubic-bezier(.2,.8,.25,1), transform .07s ease, box-shadow .15s ease, border-color .15s ease;}
+  #jumpBtn .ar{font-size:20px;line-height:1;font-weight:900;}
+  #jumpBtn.held,#jumpBtn:active{transform:scale(.93);border-color:var(--cyan);
+    box-shadow:0 0 26px rgba(99,230,255,.6), inset 0 0 22px rgba(99,230,255,.32);}
+  #jumpBtn.charge{border-color:var(--pink);box-shadow:0 0 26px rgba(255,107,214,.65), inset 0 0 22px rgba(255,107,214,.32);}
+
+  #piano{position:fixed;left:50%;bottom:calc(var(--ui-b) + 2px);width:min(680px, calc(100vw - 16px));
+    transform:translate(-50%, calc(100% + 70px));padding:8px;border-radius:18px;z-index:5;
+    background:linear-gradient(180deg, rgba(23,21,40,.94), rgba(11,10,21,.97));
+    border:1px solid rgba(255,255,255,.14);
+    box-shadow:0 -8px 44px rgba(0,0,0,.6), 0 0 26px rgba(255,107,214,.12);
+    transition:transform .24s cubic-bezier(.2,.8,.25,1);
+    pointer-events:none;touch-action:none;}
+  body.pianoOpen #piano{transform:translate(-50%, 0);pointer-events:auto;}
+  #keys{position:relative;display:flex;height:132px;gap:3px;touch-action:none;}
+  .wk{position:relative;flex:1;min-width:0;border:none;border-radius:0 0 10px 10px;
+    background:linear-gradient(180deg,#faf7ef 0%, #ece7da 70%, #d2ccbe 100%);
+    box-shadow:0 3px 0 #9d978a, 0 6px 14px rgba(0,0,0,.35);color:#4a4658;font-size:11px;font-weight:800;
+    display:flex;align-items:flex-end;justify-content:center;padding:0 0 8px;cursor:pointer;font-family:inherit;
+    touch-action:none;-webkit-user-select:none;user-select:none;}
+  .wk.press{background:linear-gradient(180deg,#ffe6f5 0%, #ffc4e9 68%, #ff98d5 100%);
+    box-shadow:0 1px 0 #c06aa4, 0 0 20px rgba(255,107,214,.75);transform:translateY(2px);color:#7a2c62;}
+  .bk{position:absolute;top:0;width:5.4%;height:60%;border:none;border-radius:0 0 7px 7px;
+    background:linear-gradient(180deg,#3c3a54 0%, #16141f 84%);
+    box-shadow:0 3px 0 #05040a, 0 4px 10px rgba(0,0,0,.5);color:#c5c0e2;font-size:9px;font-weight:800;
+    display:flex;align-items:flex-end;justify-content:center;padding:0 0 5px;cursor:pointer;z-index:2;
+    font-family:inherit;touch-action:none;-webkit-user-select:none;user-select:none;}
+  .bk.press{background:linear-gradient(180deg,#9a78ff 0%, #5b3bd6 86%);
+    box-shadow:0 1px 0 #2a156d, 0 0 20px rgba(180,140,255,.85);transform:translateY(2px);color:#fff;}
+  .keyhint{position:absolute;top:5px;left:50%;transform:translateX(-50%);font-style:normal;font-size:8px;
+    font-weight:700;opacity:.42;pointer-events:none;display:none;}
+  body:not(.touch) .keyhint{display:block;}
+  .bk .keyhint{top:4px;opacity:.55;}
+
+  #pcHint{position:fixed;left:calc(20px + var(--safe-l));bottom:calc(var(--ui-b) + 2px);display:none;
+    font-size:11px;font-weight:600;color:rgba(245,242,255,.72);background:rgba(12,11,22,.6);
+    border:1px solid var(--line);padding:7px 11px;border-radius:11px;pointer-events:none;z-index:4;
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);}
+  body:not(.touch) #pcHint{display:block;}
+
+  @media (max-width: 520px){
+    #brand small{display:none;}
+  }
+
+  /* ---------- landscape phones (short viewport) ---------- */
+  @media (max-height: 480px){
+    #brand{font-size:10px;gap:5px;} #brand b{font-size:13px;} #brand small{font-size:8px;padding:1px 5px;}
+    #features{gap:5px;}
+    .feat{height:34px;padding:0 8px;font-size:12px;border-radius:11px;}
+    .feat .ico{font-size:13px;}
+    #hint{top:calc(var(--ui-t) + 42px);font-size:11px;padding:5px 12px;}
+    #stick{width:96px;height:96px;left:calc(14px + var(--safe-l));}
+    #stick i{width:40px;height:40px;margin:-20px 0 0 -20px;}
+    #jumpBtn{width:70px;height:70px;right:calc(16px + var(--safe-r));font-size:12px;}
+    #jumpBtn .ar{font-size:17px;}
+    #piano{padding:6px;border-radius:14px;width:min(620px, calc(100vw - 20px));}
+    #keys{height:72px;}
+    .wk{font-size:9px;padding-bottom:5px;border-radius:0 0 8px 8px;}
+    .bk{height:58%;font-size:8px;padding-bottom:4px;}
+    .keyhint{display:none !important;}
+    #pcHint{font-size:10px;padding:5px 9px;}
+  }
+
+  /* ---------- desktop (fine pointer) ---------- */
+  @media (pointer: fine) and (min-width: 900px){
+    #keys{height:112px;}
+    #piano{width:min(620px, calc(100vw - 24px));bottom:calc(var(--ui-b) + 8px);}
+    .wk{font-size:12px;}
+    .bk{font-size:10px;}
+  }
+
+  body.pianoOpen #jumpBtn{opacity:.9;}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="hud">
+  <div id="brand"><b>JJ:AM</b><small>SOLO PROTO</small></div>
+  <div id="features">
+    <button id="btnPiano" class="feat" data-k="piano" aria-pressed="false"><span class="ico">🎹</span><span>피아노</span></button>
+    <button id="btnBoard" class="feat" data-k="board" aria-pressed="false"><span class="ico">🛹</span><span>보드</span></button>
+    <button id="btnJet" class="feat" data-k="jet" aria-pressed="false"><span class="ico">🚀</span><span>제트팩</span></button>
+  </div>
+  <div id="hint"></div>
+  <div id="stick" aria-label="이동 조이스틱"><i id="knob"></i></div>
+  <button id="jumpBtn" aria-label="점프"><span class="ar" id="jumpArrow">⇧</span><span id="jumpLabel">점프</span></button>
+  <div id="pcHint">WASD 이동 · 마우스 드래그로 시점 · Space 점프</div>
+  <div id="piano"><div id="keys"></div></div>
+</div>
+<script src="three.min.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   JJ:AM · SOLO PROTO — pure solo main map + MPC earphone music creature
+   Features: Piano (1 octave Web Audio synth + chest MPC pad lights),
+             Board (hover piano board, charge jump, air flip, grind),
+             Jetpack (neon boosters, hold jump to ascend / release to descend)
+   ===================================================================== */
+
+// ---------- tiny helpers ----------
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const damp = (a, b, rate, dt) => lerp(a, b, 1 - Math.exp(-rate * dt));
+const TAU = Math.PI * 2;
+function angleDiff(a, b) { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }
+function wrapAngle(a) { a = a % TAU; if (a > Math.PI) a -= TAU; if (a < -Math.PI) a += TAU; return a; }
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+const touchMode = window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0;
+if (touchMode) document.body.classList.add('touch');
+
+// ---------- three basics ----------
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x07060f);
+scene.fog = new THREE.FogExp2(0x120c22, 0.0105);
+const camera = new THREE.PerspectiveCamera(52, 1, 0.05, 320);
+
+// ---------- canvas texture helpers ----------
+function makeGlowTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.32, 'rgba(255,255,255,0.48)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const glowTex = makeGlowTex();
+
+function makeFloorTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#13111d'; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = 'rgba(122,102,196,0.17)'; g.lineWidth = 2;
+  for (let i = 0; i <= 4; i++) {
+    const p = i * 64 + 0.5;
+    g.beginPath(); g.moveTo(p, 0); g.lineTo(p, 256); g.stroke();
+    g.beginPath(); g.moveTo(0, p); g.lineTo(256, p); g.stroke();
+  }
+  const rnd = mulberry32(77);
+  for (let i = 0; i < 220; i++) {
+    g.fillStyle = 'rgba(255,255,255,' + (0.015 + rnd() * 0.03).toFixed(3) + ')';
+    g.fillRect(rnd() * 256, rnd() * 256, 1 + rnd() * 2, 1 + rnd() * 2);
+  }
+  g.fillStyle = 'rgba(160,130,255,0.05)';
+  g.fillRect(0, 0, 128, 128); g.fillRect(128, 128, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(20, 20); t.anisotropy = 4;
+  return t;
+}
+
+function makeWindowTex(seed) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0a0914'; g.fillRect(0, 0, 128, 256);
+  const rnd = mulberry32(seed);
+  const palette = ['#ffe0a8', '#ffb0dc', '#9fe6ff', '#ffe9c4', '#c8a8ff', '#ffc79a', '#fff2d8'];
+  const cols = 6, rows = 14;
+  for (let r = 0; r < rows; r++) {
+    for (let col = 0; col < cols; col++) {
+      const lit = rnd() < 0.32;
+      const gx = 7 + col * 19 + (rnd() * 2 - 1), gy = 8 + r * 17.5;
+      if (lit) {
+        g.fillStyle = palette[Math.floor(rnd() * palette.length)];
+        g.globalAlpha = 0.38 + rnd() * 0.55;
+      } else {
+        g.fillStyle = '#16132a'; g.globalAlpha = 1;
+      }
+      g.fillRect(gx, gy, 10, 8);
+    }
+  }
+  g.globalAlpha = 1;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+const winBase = [makeWindowTex(11), makeWindowTex(29), makeWindowTex(53), makeWindowTex(97)];
+
+// ---------- sky dome + stars ----------
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: [
+    'varying vec3 vP;',
+    'void main(){',
+    '  float h = normalize(vP).y;',
+    '  vec3 top = vec3(0.014, 0.013, 0.045);',
+    '  vec3 mid = vec3(0.105, 0.050, 0.185);',
+    '  vec3 hor = vec3(0.30, 0.115, 0.32);',
+    '  vec3 col = mix(hor, mid, smoothstep(0.0, 0.24, h));',
+    '  col = mix(col, top, smoothstep(0.18, 0.72, h));',
+    '  col = mix(col, vec3(0.016, 0.014, 0.04), smoothstep(0.0, -0.22, h));',
+    '  gl_FragColor = vec4(col, 1.0);',
+    '  #include <colorspace_fragment>',
+    '}'
+  ].join('\n')
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 32, 20), skyMat);
+scene.add(sky);
+
+(function stars() {
+  const N = 230, pos = new Float32Array(N * 3), rnd = mulberry32(4242);
+  for (let i = 0; i < N; i++) {
+    const a = rnd() * TAU, y = 0.08 + rnd() * 0.92, r = Math.sqrt(Math.max(0, 1 - y * y)) * 125;
+    pos[i * 3] = Math.cos(a) * r; pos[i * 3 + 1] = y * 125; pos[i * 3 + 2] = Math.sin(a) * r;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const m = new THREE.PointsMaterial({ color: 0xffffff, size: 0.55, sizeAttenuation: true, transparent: true, opacity: 0.85, depthWrite: false, fog: false });
+  scene.add(new THREE.Points(g, m));
+})();
+
+// ---------- lights ----------
+const hemi = new THREE.HemisphereLight(0xb9a8ff, 0x241a3a, 0.85);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe2d4, 2.15);
+sun.position.set(6, 15, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(touchMode ? 1024 : 2048, touchMode ? 1024 : 2048);
+sun.shadow.camera.left = -8; sun.shadow.camera.right = 8;
+sun.shadow.camera.top = 8; sun.shadow.camera.bottom = -8;
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 42;
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.025;
+scene.add(sun); scene.add(sun.target);
+const pPink = new THREE.PointLight(0xff5fd2, 260, 46, 2); pPink.position.set(-13, 6.5, 6); scene.add(pPink);
+const pCyan = new THREE.PointLight(0x5fe6ff, 240, 46, 2); pCyan.position.set(12, 6.5, -7); scene.add(pCyan);
+const pViolet = new THREE.PointLight(0x9a7bff, 190, 44, 2); pViolet.position.set(-5, 7.5, -14); scene.add(pViolet);
+const pWarm = new THREE.PointLight(0xffc78a, 120, 34, 2); pWarm.position.set(7, 4.5, 9); scene.add(pWarm);
+
+// ---------- ground / plaza ----------
+const groundMat = new THREE.MeshStandardMaterial({ map: makeFloorTex(), roughness: 0.86, metalness: 0.15 });
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), groundMat);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+(function plaza() {
+  // subtle radial gradient floor disc
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(128, 128, 8, 128, 128, 128);
+  grd.addColorStop(0, '#252140');
+  grd.addColorStop(0.55, '#1d1a30');
+  grd.addColorStop(1, '#171528');
+  g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(15.4, 72), new THREE.MeshStandardMaterial({ map: t, roughness: 0.72, metalness: 0.28 }));
+  disc.rotation.x = -Math.PI / 2; disc.position.y = 0.012; disc.receiveShadow = true; scene.add(disc);
+})();
+
+const ringMats = [];
+function addNeonRing(r, w, color, opacity, y) {
+  const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(r - w / 2, r + w / 2, 96), m);
+  ring.rotation.x = -Math.PI / 2; ring.position.y = y || 0.03; scene.add(ring);
+  ringMats.push({ mat: m, base: opacity, phase: r });
+  return ring;
+}
+addNeonRing(15.2, 0.15, 0x63e6ff, 0.85);
+addNeonRing(10.4, 0.075, 0xff6bd6, 0.8);
+addNeonRing(4.4, 0.085, 0xb48cff, 0.75);
+addNeonRing(1.15, 0.06, 0xffffff, 0.4);
+
+(function spokes() {
+  const mat1 = new THREE.MeshBasicMaterial({ color: 0x9d7dff, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4 + Math.PI / 8;
+    const len = 5.6;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.05, len), mat1);
+    m.rotation.x = -Math.PI / 2; m.rotation.z = -a;
+    m.position.set(Math.sin(a) * 7.4, 0.028, Math.cos(a) * 7.4);
+    scene.add(m);
+  }
+  const mat2 = new THREE.MeshBasicMaterial({ color: 0x6f54c8, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 6.5), mat2);
+    m.rotation.x = -Math.PI / 2; m.rotation.z = -a;
+    m.position.set(Math.sin(a) * 18.4, 0.025, Math.cos(a) * 18.4);
+    scene.add(m);
+  }
+})();
+
+// ---------- lantern posts around plaza ----------
+function addHalo(parent, x, y, z, color, scale, opacity) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: opacity == null ? 0.6 : opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  sp.position.set(x, y, z); sp.scale.set(scale, scale, 1); parent.add(sp); return sp;
+}
+(function lanterns() {
+  const cols = [0xff6bd6, 0x63e6ff, 0xb48cff];
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x2c2944, roughness: 0.6, metalness: 0.45 });
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3 + Math.PI / 6;
+    const x = Math.cos(a) * 16.4, z = Math.sin(a) * 16.4;
+    const col = cols[i % 3];
+    const grp = new THREE.Group(); grp.position.set(x, 0, z); scene.add(grp);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 2.7, 10), poleMat);
+    pole.position.y = 1.35; pole.castShadow = true; grp.add(pole);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.1, 12), poleMat);
+    base.position.y = 0.05; grp.add(base);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), new THREE.MeshBasicMaterial({ color: col, fog: false }));
+    orb.position.y = 2.86; grp.add(orb);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.12, 0.08, 10), poleMat);
+    cap.position.y = 3.05; grp.add(cap);
+    addHalo(grp, 0, 2.86, 0, col, 1.9, 0.6);
+  }
+})();
+
+// ---------- distant skyline buildings (clean silhouettes only) ----------
+(function buildings() {
+  const rnd = mulberry32(90210);
+  const roofCols = [0xff6bd6, 0x63e6ff, 0xb48cff];
+  for (let i = 0; i < 22; i++) {
+    const ang = (i / 22) * TAU + (rnd() - 0.5) * 0.10;
+    const rad = 27 + rnd() * 8.5;
+    const w = 4.6 + rnd() * 3.2, d = 4.6 + rnd() * 3.2, h = 7 + rnd() * 14.5;
+    const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
+    const tex = winBase[i % 4].clone();
+    tex.needsUpdate = true;
+    tex.repeat.set(Math.max(1, Math.round(w / 4.8)), Math.max(1, Math.round(h / 8.2)));
+    const gm = new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.82, color: 0x5c587a, roughness: 0.88, metalness: 0.12 });
+    const grp = new THREE.Group();
+    grp.position.set(x, 0, z);
+    grp.rotation.y = Math.atan2(-x, -z);
+    scene.add(grp);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), gm);
+    b.position.y = h / 2; grp.add(b);
+    if (i % 3 !== 2) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(w * 0.82, 0.14, 0.14), new THREE.MeshBasicMaterial({ color: roofCols[i % 3] }));
+      strip.position.set(0, h + 0.07, d / 2 - 0.14); grp.add(strip);
+      addHalo(grp, 0, h + 0.1, d / 2, roofCols[i % 3], Math.min(6, w * 0.9), 0.32);
+    }
+  }
+})();
+
+// ---------- ramps + rails (definitions + visuals) ----------
+const rampsDef = [
+  { x: -4.5, z: -4.0, dx: 0, dz: -1, len: 5.2, w: 3.4, h: 1.9, cA: 0xff6bd6, cB: 0x63e6ff },
+  { x: 5.2, z: 4.5, dx: 1, dz: 0, len: 5.2, w: 3.4, h: 1.9, cA: 0x63e6ff, cB: 0xff6bd6 }
+];
+function groundHeightAt(px, pz) {
+  let h = 0;
+  for (let i = 0; i < rampsDef.length; i++) {
+    const r = rampsDef[i];
+    const ox = px - r.x, oz = pz - r.z;
+    const lz = ox * r.dx + oz * r.dz;
+    const lx = ox * (-r.dz) + oz * r.dx;
+    if (Math.abs(lx) <= r.w / 2 && lz >= 0 && lz <= r.len) {
+      const hh = (lz / r.len) * r.h;
+      if (hh > h) h = hh;
+    }
+  }
+  return h;
+}
+(function buildRamps() {
+  rampsDef.forEach((r) => {
+    const grp = new THREE.Group();
+    grp.position.set(r.x, 0, r.z);
+    grp.rotation.y = Math.atan2(r.dx, r.dz);
+    scene.add(grp);
+    const hw = r.w / 2, L = r.len, H = r.h;
+    const verts = new Float32Array([
+      -hw, 0, 0,   hw, 0, 0,   hw, H, L,
+      -hw, 0, 0,   hw, H, L,   -hw, H, L,
+      -hw, H, L,   hw, H, L,   hw, 0, L,
+      -hw, H, L,   hw, 0, L,   -hw, 0, L,
+      -hw, 0, 0,   -hw, H, L,  -hw, 0, L,
+      -hw, 0, 0,   -hw, 0, L,  -hw, H, L,
+      hw, 0, 0,    hw, H, L,   hw, 0, L,
+      hw, 0, 0,    hw, 0, L,   hw, H, L
+    ]);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+    geo.computeVertexNormals();
+    const surface = new THREE.MeshStandardMaterial({ color: 0x2b2844, roughness: 0.5, metalness: 0.42, side: THREE.DoubleSide });
+    const wedge = new THREE.Mesh(geo, surface);
+    wedge.castShadow = true; wedge.receiveShadow = true; grp.add(wedge);
+
+    const slopeLen = Math.hypot(L, H), ang = Math.atan2(H, L);
+    // side neon strips hugging the slope
+    [-1, 1].forEach((s) => {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.055, slopeLen), new THREE.MeshBasicMaterial({ color: s < 0 ? r.cA : r.cB, fog: false }));
+      strip.position.set(s * (hw - 0.02), H / 2 + 0.045, L / 2);
+      strip.rotation.x = -ang;
+      grp.add(strip);
+      // low edge glow feet
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.16), new THREE.MeshBasicMaterial({ color: s < 0 ? r.cA : r.cB, fog: false }));
+      foot.position.set(s * (hw - 0.02), 0.03, 0.03); grp.add(foot);
+    });
+    // top lip glow bar
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(r.w, 0.07, 0.10), new THREE.MeshBasicMaterial({ color: 0x63e6ff, fog: false }));
+    lip.position.set(0, H + 0.03, L - 0.03); grp.add(lip);
+    addHalo(grp, 0, H + 0.25, L, 0x63e6ff, 2.6, 0.4);
+    // subtle strip glow at middle
+    const mid = new THREE.Mesh(new THREE.BoxGeometry(r.w * 0.55, 0.03, slopeLen * 0.62), new THREE.MeshBasicMaterial({ color: 0x7d6cff, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    mid.position.set(0, H * 0.5 + 0.03, L * 0.5); mid.rotation.x = -ang; grp.add(mid);
+  });
+})();
+
+const rails = [];
+(function buildRails() {
+  const defs = [
+    { ax: -4.5, az: -10.2, bx: -4.5, bz: -17.6, y: 0.78, color: 0x63e6ff },
+    { ax: 11.4, az: 4.5, bx: 18.6, bz: 4.5, y: 0.78, color: 0xff6bd6 },
+    { ax: 6.2, az: -7.6, bx: 6.2, bz: -1.2, y: 0.62, color: 0xb48cff }
+  ];
+  defs.forEach((d) => {
+    const dx = d.bx - d.ax, dz = d.bz - d.az, len = Math.hypot(dx, dz);
+    const ux = dx / len, uz = dz / len;
+    const grp = new THREE.Group();
+    grp.position.set((d.ax + d.bx) / 2, 0, (d.az + d.bz) / 2);
+    grp.rotation.y = Math.atan2(dx, dz);
+    scene.add(grp);
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, len, 12), new THREE.MeshStandardMaterial({ color: 0xdff7ff, emissive: d.color, emissiveIntensity: 1.2, roughness: 0.3, metalness: 0.65 }));
+    tube.rotation.x = Math.PI / 2; tube.position.y = d.y; tube.castShadow = true; grp.add(tube);
+    const halo = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, len, 12), new THREE.MeshBasicMaterial({ color: d.color, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    halo.rotation.x = Math.PI / 2; halo.position.y = d.y; grp.add(halo);
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x302c4c, roughness: 0.65, metalness: 0.4 });
+    const footMat = new THREE.MeshBasicMaterial({ color: d.color, fog: false });
+    (len > 6 ? [-len * 0.42, 0, len * 0.42] : [-len * 0.4, len * 0.4]).forEach((zz) => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, d.y, 8), postMat);
+      post.position.set(0, d.y / 2, zz); post.castShadow = true; grp.add(post);
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.045, 12), footMat);
+      foot.position.set(0, 0.03, zz); grp.add(foot);
+      addHalo(grp, 0, 0.12, zz, d.color, 0.7, 0.4);
+    });
+    rails.push({ x1: d.ax, z1: d.az, x2: d.bx, z2: d.bz, dx: ux, dz: uz, len, y: d.y, color: d.color });
+  });
+})();
+
+/* =====================================================================
+   CHARACTER — buildMusicCreature (adapted for animation rig + hugged hair)
+   ===================================================================== */
+function roundedRectShape(w, h, r) {
+  const s = new THREE.Shape();
+  const x = -w / 2, y = -h / 2;
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y);
+  s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r);
+  s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h);
+  s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r);
+  s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+function makeRoundedBox(w, h, d, r, material, bevel) {
+  if (bevel == null) bevel = 0.025;
+  const geom = new THREE.ExtrudeGeometry(roundedRectShape(w - bevel * 2, h - bevel * 2, r), {
+    depth: d - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4, curveSegments: 10
+  });
+  geom.center();
+  const m = new THREE.Mesh(geom, material);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function mat(color, roughness, metalness) {
+  return new THREE.MeshStandardMaterial({ color, roughness: roughness == null ? 0.65 : roughness, metalness: metalness == null ? 0.06 : metalness });
+}
+function glow(color, intensity) {
+  return new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: intensity == null ? 1.0 : intensity, roughness: 0.25 });
+}
+function makeAudioJack(scale, collarColor) {
+  if (scale == null) scale = 1.0; if (collarColor == null) collarColor = '#e66c55';
+  const g = new THREE.Group();
+  const collarMat = mat(collarColor, 0.55, 0.05);
+  const goldMat = mat('#e3c16f', 0.25, 0.85);
+  const ringMat = mat('#1a1b1f', 0.5, 0.2);
+  const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.022 * scale, 0.026 * scale, 0.075 * scale, 12), collarMat);
+  boot.position.y = -0.037 * scale; g.add(boot);
+  const plug = new THREE.Mesh(new THREE.CylinderGeometry(0.011 * scale, 0.011 * scale, 0.09 * scale, 10), goldMat);
+  plug.position.y = -0.115 * scale; g.add(plug);
+  [-0.095, -0.125].forEach((yy) => {
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0115 * scale, 0.0115 * scale, 0.008 * scale, 10), ringMat);
+    band.position.y = yy * scale; g.add(band);
+  });
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.011 * scale, 8, 8), goldMat);
+  tip.position.y = -0.16 * scale; g.add(tip);
+  return g;
+}
+function makeEarbud(color) {
+  if (color == null) color = '#ece8df';
+  const g = new THREE.Group();
+  const m = mat(color, 0.5, 0.05);
+  const dark = mat('#2a2c30', 0.7, 0.05);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.011, 0.045, 10), m);
+  stem.position.y = -0.02; g.add(stem);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.034, 14, 12), m);
+  head.scale.set(1.0, 1.05, 0.78); head.position.set(0, -0.052, 0.01); g.add(head);
+  const grill = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.008, 12), dark);
+  grill.rotation.x = Math.PI / 2; grill.position.set(0, -0.052, 0.035); g.add(grill);
+  return g;
+}
+
+function buildMusicCreature() {
+  const root = new THREE.Group();
+  const rig = { root, legL: null, legR: null, footL: null, footR: null, armL: null, armR: null, torso: null, head: null, pads: [], headGlowMat: null, jet: null, flames: [], jetLight: null };
+
+  const charcoal = mat('#36383e', 0.62, 0.08);
+  const darkSlate = mat('#222428', 0.55, 0.12);
+  const cream = mat('#e7e3d8', 0.58, 0.04);
+  const coral = mat('#e27a63', 0.58, 0.05);
+  const cableMat = mat('#282a2f', 0.52, 0.12);
+  const cyanGlow = glow('#63e6ff', 1.1);
+  rig.headGlowMat = cyanGlow;
+
+  // --- 1 & 2. SUBWOOFER FEET + THIN CABLE LEGS (in pivots at the hip so they swing) ---
+  const hipY = 0.72;
+  [-1, 1].forEach((side) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.13, hipY, 0);
+    root.add(pivot);
+
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(side * 0.04, -0.24, 0.03),
+      new THREE.Vector3(side * 0.08, -0.45, 0.03)
+    ]);
+    const leg = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.028, 10, false), cableMat);
+    leg.castShadow = true;
+    pivot.add(leg);
+
+    // strain-relief rings
+    [[0.01, -0.05], [0.075, -0.40]].forEach(([lx, ly]) => {
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.055, 12), charcoal);
+      cuff.position.set(side * lx, ly, 0.02);
+      cuff.rotation.z = side * -0.14;
+      pivot.add(cuff);
+    });
+
+    // subwoofer foot pod
+    const foot = new THREE.Group();
+    foot.position.set(side * 0.08, 0.15 - hipY, 0.03);
+    const pod = new THREE.Mesh(new THREE.SphereGeometry(0.155, 18, 14), charcoal);
+    pod.scale.set(1.05, 0.92, 1.25); pod.castShadow = true; foot.add(pod);
+    const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.16, 0.045, 18), darkSlate);
+    baseRing.position.y = -0.115; foot.add(baseRing);
+    const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.015, 8, 20), darkSlate);
+    bezel.position.set(0, -0.01, 0.175); foot.add(bezel);
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.085, 0.035, 18), darkSlate);
+    cone.rotation.x = Math.PI / 2; cone.position.set(0, -0.01, 0.16); foot.add(cone);
+    const dustCap = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 10), charcoal);
+    dustCap.position.set(0, -0.01, 0.165); foot.add(dustCap);
+    const sideBezel = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.012, 8, 16), darkSlate);
+    sideBezel.rotation.y = Math.PI / 2; sideBezel.position.set(side * 0.155, -0.01, 0.01); foot.add(sideBezel);
+    pivot.add(foot);
+
+    if (side < 0) { rig.legL = pivot; rig.footL = foot; } else { rig.legR = pivot; rig.footR = foot; }
+  });
+
+  // --- 3. MPC BEAT-PAD TORSO ---
+  const torso = new THREE.Group();
+  torso.position.y = 0.96;
+  root.add(torso);
+  rig.torso = torso;
+
+  const shell = makeRoundedBox(0.52, 0.56, 0.34, 0.08, charcoal, 0.03);
+  torso.add(shell);
+  const faceplate = makeRoundedBox(0.41, 0.44, 0.04, 0.05, cream, 0.012);
+  faceplate.position.z = 0.165;
+  torso.add(faceplate);
+
+  // 5 rotary knobs
+  for (let i = 0; i < 5; i++) {
+    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.025, 0.028, 12), darkSlate);
+    knob.rotation.x = Math.PI / 2;
+    knob.position.set(-0.14 + i * 0.07, 0.165, 0.19);
+    torso.add(knob);
+  }
+
+  // 4x4 pastel glowing MPC drum pads (tracked for note flashes)
+  const padColors = [
+    '#ff9eb5', '#ffd88a', '#9bf0b8', '#90d8ff',
+    '#ff9eb5', '#ffd88a', '#9bf0b8', '#90d8ff',
+    '#d3a4ff', '#ff9eb5', '#ffd88a', '#9bf0b8',
+    '#d3a4ff', '#ff9eb5', '#ffd88a', '#555861'
+  ];
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      const idx = r * 4 + c;
+      const col = padColors[idx];
+      let pMat, base;
+      if (idx === 15) {
+        pMat = mat(col, 0.5);
+        pMat.emissive = new THREE.Color('#ffd88a');
+        pMat.emissiveIntensity = 0; base = 0;
+      } else {
+        pMat = glow(col, 0.45); base = 0.45;
+      }
+      const pad = makeRoundedBox(0.076, 0.068, 0.022, 0.012, pMat, 0.005);
+      pad.position.set(-0.13 + c * 0.086, 0.075 - r * 0.078, 0.185);
+      torso.add(pad);
+      rig.pads.push({ mesh: pad, mat: pMat, base, flash: 0 });
+    }
+  }
+
+  // --- 4. THIN CABLE ARMS + 3.5MM JACK CLAW HANDS (pivots at the shoulders) ---
+  [-1, 1].forEach((side) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.25, 1.12, 0);
+    root.add(pivot);
+
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(side * 0.16, -0.16, 0.05),
+      new THREE.Vector3(side * 0.23, -0.40, 0.11)
+    ]);
+    const arm = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.026, 10, false), cableMat);
+    arm.castShadow = true;
+    pivot.add(arm);
+
+    const hand = new THREE.Group();
+    hand.position.set(side * 0.23, -0.40, 0.11);
+    hand.rotation.set(0.25, 0, side * 0.28);
+    const hub = makeRoundedBox(0.11, 0.10, 0.06, 0.025, charcoal, 0.01);
+    hub.position.y = -0.04; hand.add(hub);
+    const fingerSpecs = [
+      { x: -0.032, z: 0.01, rz: -0.22, col: '#69c2b8', s: 0.85 },
+      { x: 0.0,    z: 0.015, rz: 0.0,  col: '#e3c87c', s: 1.05 },
+      { x: 0.032,  z: 0.0,  rz: 0.22,  col: '#e27a63', s: 0.9 }
+    ];
+    fingerSpecs.forEach((f) => {
+      const j = makeAudioJack(f.s, f.col);
+      j.position.set(f.x, -0.075, f.z);
+      j.rotation.z = f.rz;
+      hand.add(j);
+    });
+    pivot.add(hand);
+    if (side < 0) rig.armL = pivot; else rig.armR = pivot;
+  });
+
+  // --- 5. FLOATING SPEAKER/CRT HEAD ---
+  const head = new THREE.Group();
+  head.position.set(0, 1.54, 0.02);
+  rig.head = head;
+
+  const hShell = makeRoundedBox(0.58, 0.44, 0.36, 0.11, charcoal, 0.035);
+  head.add(hShell);
+  const bezel = makeRoundedBox(0.50, 0.36, 0.06, 0.085, cream, 0.02);
+  bezel.position.z = 0.165; head.add(bezel);
+  const screen = makeRoundedBox(0.41, 0.27, 0.03, 0.06, darkSlate, 0.01);
+  screen.position.z = 0.19; head.add(screen);
+
+  [-1, 1].forEach((side) => {
+    const eye = makeRoundedBox(0.055, 0.105, 0.015, 0.025, cyanGlow, 0.004);
+    eye.position.set(side * 0.095, 0.02, 0.205); head.add(eye);
+  });
+  for (let i = 0; i < 7; i++) {
+    const bh = [0.018, 0.038, 0.024, 0.048, 0.024, 0.038, 0.018][i];
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.014, bh, 0.012), cyanGlow);
+    bar.position.set(-0.06 + i * 0.02, -0.072, 0.205); head.add(bar);
+  }
+  [-1, 1].forEach((side) => {
+    const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.055, 18), darkSlate);
+    ear.rotation.z = Math.PI / 2; ear.position.set(side * 0.295, 0, -0.01); head.add(ear);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.012, 8, 18), charcoal);
+    ring.rotation.y = Math.PI / 2; ring.position.set(side * 0.32, 0, -0.01); head.add(ring);
+  });
+
+  // --- 6. EARPHONE-CORD HAIR (hugging the head closely: crown → sides/back → jaw length) ---
+  const strandCount = 24;
+  for (let i = 0; i < strandCount; i++) {
+    const t = i / (strandCount - 1);
+    const ang = -0.12 * Math.PI + t * 1.24 * Math.PI; // sides + back, face stays clear
+    const layer = i % 3;
+    const ringR = 0.07 + layer * 0.045;
+    const sx = Math.cos(ang) * ringR;
+    const sz = -Math.sin(ang) * ringR * 0.8 - 0.03;
+
+    // superellipse contour hugging the head box (rounded-rect like the shell)
+    const hx = 0.34 + layer * 0.014;   // clears the side headphone discs just slightly
+    const hz = 0.192 + layer * 0.012;  // close to the back of the head
+    const dx = Math.cos(ang), dz = -Math.sin(ang);
+    const nExp = 4;
+    const rho = 1 / Math.pow(Math.pow(Math.abs(dx) / hx, nExp) + Math.pow(Math.abs(dz) / hz, nExp), 1 / nExp);
+    const cxp = dx * rho, czp = dz * rho;
+    const dropY = -0.05 - layer * 0.05 - ((i * 7) % 3) * 0.015;
+
+    const p0 = new THREE.Vector3(sx, 0.20, sz);
+    const p1 = new THREE.Vector3(cxp * 0.72, 0.246 + (i % 2) * 0.02 + layer * 0.006, czp * 0.72);
+    const p2 = new THREE.Vector3(cxp * 0.985, 0.09 + layer * 0.03, czp * 0.985);
+    const p3 = new THREE.Vector3(cxp * 1.01, dropY, czp * 1.01);
+
+    const curve = new THREE.CatmullRomCurve3([p0, p1, p2, p3]);
+    const isCoral = i % 3 === 1;
+    const cord = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 18, 0.013, 8, false),
+      isCoral ? coral : cream
+    );
+    cord.castShadow = true;
+    head.add(cord);
+
+    const tipObj = i % 2 === 0 ? makeEarbud(isCoral ? '#e27a63' : '#ece8df') : makeAudioJack(0.62, isCoral ? '#e27a63' : '#e7e3d8');
+    tipObj.position.copy(p3);
+    tipObj.rotation.z = -Math.cos(ang) * 0.3;
+    tipObj.rotation.x = -Math.sin(ang) * 0.22;
+    head.add(tipObj);
+  }
+
+  // --- 7. BACK PANEL DETAIL ---
+  const backPlate = makeRoundedBox(0.38, 0.36, 0.035, 0.04, darkSlate, 0.01);
+  backPlate.position.z = -0.165; torso.add(backPlate);
+  ['#63e6ff', '#9bf0b8', '#ffd88a'].forEach((col, bi) => {
+    const bar = makeRoundedBox(0.24 - bi * 0.04, 0.035, 0.02, 0.008, glow(col, 0.85), 0.004);
+    bar.position.set(0, 0.08 - bi * 0.065, -0.182); torso.add(bar);
+  });
+  [-0.08, 0.08].forEach((bx) => {
+    const port = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.02, 12), mat('#e3c16f', 0.3, 0.8));
+    port.rotation.x = Math.PI / 2; port.position.set(bx, -0.11, -0.182); torso.add(port);
+  });
+
+  root.add(head);
+
+  // --- 8. JETPACK BOOSTERS (hidden until 🚀 is on) ---
+  const jet = new THREE.Group();
+  jet.position.set(0, -0.01, -0.205);
+  torso.add(jet);
+  const podMat = mat('#2c2e38', 0.45, 0.55);
+  const goldMat = mat('#e3c16f', 0.3, 0.8);
+  [-1, 1].forEach((s) => {
+    const pg = new THREE.Group();
+    pg.position.set(s * 0.225, 0.02, -0.02);
+    pg.rotation.z = s * 0.26;
+    pg.rotation.x = 0.14;
+    jet.add(pg);
+    // mount bracket to the back plate
+    const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.09), mat('#262832', 0.5, 0.4));
+    bracket.position.set(-s * 0.075, 0.04, 0.03); pg.add(bracket);
+    const bc = s === -1 ? '#63e6ff' : '#ff6bd6';
+    const bodyM = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.062, 0.24, 14), podMat);
+    bodyM.castShadow = true; pg.add(bodyM);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.056, 14, 10, 0, TAU, 0, Math.PI / 2), podMat);
+    cap.position.y = 0.12; pg.add(cap);
+    const ringM = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.012, 8, 18), glow(bc, 1.5));
+    ringM.rotation.x = Math.PI / 2; ringM.position.y = -0.06; pg.add(ringM);
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.036, 0.065, 14), goldMat);
+    nozzle.position.y = -0.145; pg.add(nozzle);
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.064, 0.70, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color: bc, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    flame.rotation.x = Math.PI; flame.position.y = -0.52; pg.add(flame);
+    const fInner = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.43, 10, 1, true),
+      new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    fInner.rotation.x = Math.PI; fInner.position.y = -0.385; pg.add(fInner);
+    const sp = addHalo(pg, 0, -0.24, 0, bc, 0.5, 0.55);
+    rig.flames.push({ flame, fInner, sp });
+  });
+  rig.jetLight = new THREE.PointLight(0x63e6ff, 0, 6, 2);
+  rig.jetLight.position.set(0, -0.15, -0.28);
+  jet.add(rig.jetLight);
+  jet.visible = false;
+  rig.jet = jet;
+
+  root.traverse((o) => { if (o.isMesh && !o.material.transparent && o.material !== cyanGlow) o.castShadow = true; });
+  return rig;
+}
+
+/* =====================================================================
+   HOVER PIANO BOARD
+   ===================================================================== */
+function makePianoBoard() {
+  const g = new THREE.Group();
+  const deck = makeRoundedBox(0.68, 1.56, 0.075, 0.2, mat(0x1c1b28, 0.45, 0.45), 0.016);
+  deck.rotation.x = Math.PI / 2;
+  g.add(deck);
+
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf3efe5, roughness: 0.42, metalness: 0.05, emissive: 0xfff1d8, emissiveIntensity: 0.14 });
+  const blackMat = new THREE.MeshStandardMaterial({ color: 0x15141c, roughness: 0.35, metalness: 0.3 });
+  const KW = 0.68 / 8;
+  for (let i = 0; i < 8; i++) {
+    const k = new THREE.Mesh(new THREE.BoxGeometry(KW - 0.008, 0.016, 1.42), whiteMat);
+    k.position.set(-0.34 + KW * (i + 0.5), 0.0445, 0);
+    g.add(k);
+  }
+  [0, 1, 3, 4, 5].forEach((w) => {
+    const k = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.022, 0.86), blackMat);
+    k.position.set(-0.34 + KW * (w + 1), 0.0375 + 0.016 + 0.011, 0.16);
+    g.add(k);
+  });
+  const cyanMass = new THREE.MeshBasicMaterial({ color: 0x63e6ff, fog: false });
+  const pinkMass = new THREE.MeshBasicMaterial({ color: 0xff6bd6, fog: false });
+  [-1, 1].forEach((s) => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.03, 1.48), cyanMass);
+    rail.position.set(s * 0.345, 0.004, 0); g.add(rail);
+  });
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.03, 0.024), pinkMass);
+  tail.position.set(0, 0.004, -0.79); g.add(tail);
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.03, 0.024), cyanMass);
+  nose.position.set(0, 0.004, 0.79); g.add(nose);
+
+  const mkUnder = (col) => new THREE.MeshBasicMaterial({ map: glowTex, color: col, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  [[0.46, 0x63e6ff], [-0.46, 0xff6bd6]].forEach(([zz, col]) => {
+    const u = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), mkUnder(col));
+    u.rotation.x = Math.PI / 2; u.position.set(0, -0.05, zz); g.add(u);
+  });
+  const aura = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.6), new THREE.MeshBasicMaterial({ map: glowTex, color: 0x8fe8ff, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  aura.rotation.x = -Math.PI / 2; aura.position.y = -0.14; g.add(aura);
+
+  const chargeRing = new THREE.Mesh(new THREE.RingGeometry(0.50, 0.64, 40), new THREE.MeshBasicMaterial({ color: 0xff6bd6, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  chargeRing.rotation.x = -Math.PI / 2; chargeRing.position.y = -0.135; g.add(chargeRing);
+
+  g.userData = { chargeRing, aura, whiteMat };
+  return g;
+}
+
+// ---------- assemble character rig ----------
+const charRoot = new THREE.Group();
+scene.add(charRoot);
+const flipPivot = new THREE.Group();
+flipPivot.position.y = 0.82;
+charRoot.add(flipPivot);
+const visual = new THREE.Group();
+visual.position.y = -0.82;
+flipPivot.add(visual);
+const body = new THREE.Group();
+visual.add(body);
+const rig = buildMusicCreature();
+body.add(rig.root);
+const boardGroup = makePianoBoard();
+boardGroup.position.y = -0.045;
+boardGroup.visible = false;
+visual.add(boardGroup);
+
+// ---------- effects: shock rings + sparks ----------
+const ringPool = [];
+for (let i = 0; i < 5; i++) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.78, 1.0, 40), new THREE.MeshBasicMaterial({ color: 0x9ff0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m);
+  ringPool.push({ mesh: m, t: 1, dur: 0.5, size: 1 });
+}
+function spawnRing(x, y, z, size, color) {
+  const r = ringPool.find((o) => o.t >= o.dur) || ringPool[0];
+  r.t = 0; r.dur = 0.52; r.size = size;
+  r.mesh.visible = true;
+  r.mesh.material.color.set(color);
+  r.mesh.position.set(x, y + 0.045, z);
+}
+function updateRings(dt) {
+  for (const r of ringPool) {
+    if (r.t >= r.dur) { r.mesh.visible = false; continue; }
+    r.t += dt;
+    const p = Math.min(1, r.t / r.dur);
+    const sc = r.size * (0.22 + p * 1.05);
+    r.mesh.scale.set(sc, sc, 1);
+    r.mesh.material.opacity = (1 - p) * 0.9;
+    if (p >= 1) r.mesh.visible = false;
+  }
+}
+
+const SPARK_N = 150;
+const sparkPos = new Float32Array(SPARK_N * 3);
+const sparkCol = new Float32Array(SPARK_N * 3);
+const sparkVel = new Float32Array(SPARK_N * 3);
+const sparkLife = new Float32Array(SPARK_N);
+for (let i = 0; i < SPARK_N; i++) { sparkPos[i * 3 + 1] = -999; }
+const sparkGeo = new THREE.BufferGeometry();
+sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+sparkGeo.setAttribute('color', new THREE.BufferAttribute(sparkCol, 3));
+const sparkMat = new THREE.PointsMaterial({ size: 0.08, vertexColors: true, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true, fog: false });
+const sparks = new THREE.Points(sparkGeo, sparkMat);
+sparks.frustumCulled = false;
+scene.add(sparks);
+let sparkCursor = 0;
+const _col = new THREE.Color();
+function spawnSpark(x, y, z, vx, vy, vz, colorHex, life) {
+  const i = sparkCursor; sparkCursor = (sparkCursor + 1) % SPARK_N;
+  sparkPos[i * 3] = x; sparkPos[i * 3 + 1] = y; sparkPos[i * 3 + 2] = z;
+  sparkVel[i * 3] = vx; sparkVel[i * 3 + 1] = vy; sparkVel[i * 3 + 2] = vz;
+  _col.set(colorHex);
+  sparkCol[i * 3] = _col.r; sparkCol[i * 3 + 1] = _col.g; sparkCol[i * 3 + 2] = _col.b;
+  sparkLife[i] = life;
+}
+function updateSparks(dt) {
+  const fade = Math.exp(-dt * 4.2);
+  for (let i = 0; i < SPARK_N; i++) {
+    if (sparkLife[i] <= 0) continue;
+    sparkLife[i] -= dt;
+    if (sparkLife[i] <= 0) { sparkPos[i * 3 + 1] = -999; sparkCol[i * 3] = sparkCol[i * 3 + 1] = sparkCol[i * 3 + 2] = 0; continue; }
+    sparkVel[i * 3 + 1] -= 5.5 * dt;
+    sparkPos[i * 3] += sparkVel[i * 3] * dt;
+    sparkPos[i * 3 + 1] += sparkVel[i * 3 + 1] * dt;
+    sparkPos[i * 3 + 2] += sparkVel[i * 3 + 2] * dt;
+    sparkCol[i * 3] *= fade; sparkCol[i * 3 + 1] *= fade; sparkCol[i * 3 + 2] *= fade;
+  }
+  sparkGeo.attributes.position.needsUpdate = true;
+  sparkGeo.attributes.color.needsUpdate = true;
+}
+
+/* =====================================================================
+   AUDIO — warm Web Audio synth piano + gentle jetpack whoosh
+   ===================================================================== */
+const NOTES = [
+  { name: 'C4', f: 261.63 }, { name: 'C♯', f: 277.18 },
+  { name: 'D4', f: 293.66 }, { name: 'D♯', f: 311.13 },
+  { name: 'E4', f: 329.63 }, { name: 'F4', f: 349.23 },
+  { name: 'F♯', f: 369.99 }, { name: 'G4', f: 392.00 },
+  { name: 'G♯', f: 415.30 }, { name: 'A4', f: 440.00 },
+  { name: 'A♯', f: 466.16 }, { name: 'B4', f: 493.88 },
+  { name: 'C5', f: 523.25 }
+];
+const WHITE_NOTES = [0, 2, 4, 5, 7, 9, 11, 12];
+const BLACK_NOTES = [[1, 1], [3, 2], [6, 4], [8, 5], [10, 6]];
+let ac = null, monitorGain = null, noiseBuf = null, jetAud = null, jetAudMode = '';
+const voices = {};
+
+function ensureAudio() {
+  if (!ac) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try {
+      ac = new AC();
+      monitorGain = ac.createGain(); monitorGain.gain.value = 0.5;
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -16; comp.knee.value = 18; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18;
+      monitorGain.connect(comp); comp.connect(ac.destination);
+      jetAudMode = '';
+    } catch (e) { ac = null; return null; }
+  }
+  if (ac.state === 'suspended') { try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  return ac;
+}
+function noteOn(n) {
+  const ctx = ensureAudio(); if (!ctx) return;
+  if (voices[n]) noteOff(n, 0.03);
+  const t = ctx.currentTime, f = NOTES[n].f;
+  const out = ctx.createGain();
+  const filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.Q.value = 0.5;
+  filt.frequency.setValueAtTime(3300, t);
+  filt.frequency.exponentialRampToValueAtTime(950, t + 1.4);
+  const o1 = ctx.createOscillator(); o1.type = 'triangle'; o1.frequency.setValueAtTime(f, t);
+  const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.setValueAtTime(f * 2.003, t);
+  const o3 = ctx.createOscillator(); o3.type = 'sine'; o3.frequency.setValueAtTime(f * 0.5, t);
+  const g1 = ctx.createGain(); g1.gain.value = 0.72;
+  const g2 = ctx.createGain(); g2.gain.value = 0.10;
+  const g3 = ctx.createGain(); g3.gain.value = 0.16;
+  o1.connect(g1); g1.connect(filt); o2.connect(g2); g2.connect(filt); o3.connect(g3); g3.connect(filt);
+  filt.connect(out); out.connect(monitorGain);
+  out.gain.setValueAtTime(0.0001, t);
+  out.gain.exponentialRampToValueAtTime(0.55, t + 0.012);
+  out.gain.exponentialRampToValueAtTime(0.24, t + 0.16);
+  out.gain.setTargetAtTime(0.16, t + 0.2, 0.6);
+  [o1, o2, o3].forEach((o) => o.start(t));
+  voices[n] = { out, oscs: [o1, o2, o3], ctx };
+}
+function noteOff(n, fast) {
+  const v = voices[n]; if (!v) return;
+  delete voices[n];
+  const t = v.ctx.currentTime;
+  try {
+    v.out.gain.cancelScheduledValues(t);
+    v.out.gain.setTargetAtTime(0.0001, t, fast || 0.07);
+    v.oscs.forEach((o) => { try { o.stop(t + 0.45); } catch (e) {} });
+  } catch (e) {}
+}
+function updateJetAudio() {
+  if (!ac) return;
+  const mode = !jetOn ? 'off' : (jetThrustNow ? 'thrust' : 'idle');
+  if (mode === jetAudMode) return;
+  jetAudMode = mode;
+  if (mode !== 'off' && !jetAud) {
+    try {
+      if (!noiseBuf) {
+        noiseBuf = ac.createBuffer(1, Math.floor(ac.sampleRate * 1.0), ac.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 0.8;
+      const g = ac.createGain(); g.gain.value = 0.0001;
+      src.connect(bp); bp.connect(g); g.connect(monitorGain); src.start();
+      jetAud = { src, bp, g };
+    } catch (e) { jetAud = null; return; }
+  }
+  if (jetAud) {
+    const t = ac.currentTime;
+    if (mode === 'off') {
+      const a = jetAud; jetAud = null;
+      a.g.gain.setTargetAtTime(0.0001, t, 0.06);
+      setTimeout(() => { try { a.src.stop(); } catch (e) {} }, 420);
+    } else if (mode === 'thrust') {
+      jetAud.g.gain.setTargetAtTime(0.20, t, 0.06);
+      jetAud.bp.frequency.setTargetAtTime(850, t, 0.1);
+    } else {
+      jetAud.g.gain.setTargetAtTime(0.045, t, 0.08);
+      jetAud.bp.frequency.setTargetAtTime(430, t, 0.12);
+    }
+  }
+}
+
+/* =====================================================================
+   UI + INPUT
+   ===================================================================== */
+let boardOn = false, jetOn = false, pianoOpen = false;
+let charging = false, charge = 0, jumpHeld = false;
+let flipping = false, flipTime = 0, flipAngle = 0, flippedThisAir = false;
+let grinding = null;
+let squash = 0, squashV = 0;
+let walkPhase = 0, headFlash = 0, boardBlend = 0, boardPop = 0;
+let jetThrustNow = false, jetSparkAcc = 0, skidAcc = 0;
+let timeGlobal = 0;
+let camYaw = 0, camPitch = 0.24, yawEase = false, yawGoal = 0, camZoom = 1;
+const camFocus = new THREE.Vector3(0, 1.06, 0);
+
+const state = {
+  x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, heading: 0,
+  grounded: true, lastClimb: 0
+};
+
+// hint pill
+let hintTimer = 0;
+function hint(text, ms) {
+  const el = $('hint');
+  if (!text) { el.classList.remove('show'); return; }
+  el.textContent = text; el.classList.add('show');
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => el.classList.remove('show'), ms || 2600);
+}
+
+// ---- piano keyboard DOM ----
+const keysEl = $('keys');
+const keyEls = {};
+const KEY_HINTS = { 0: 'A', 1: 'W', 2: 'S', 3: 'E', 4: 'D', 5: 'F', 6: 'T', 7: 'G', 8: 'Y', 9: 'H', 10: 'U', 11: 'J', 12: 'K' };
+function bindKey(el, n) {
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    pianoPress(n, 'p' + e.pointerId, el);
+  });
+  const up = (e) => { pianoRelease(n, 'p' + e.pointerId, el); };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('lostpointercapture', up);
+}
+WHITE_NOTES.forEach((n, i) => {
+  const b = document.createElement('button');
+  b.className = 'wk'; b.type = 'button'; b.dataset.note = n;
+  const lbl = n === 12 ? 'C5' : NOTES[n].name;
+  b.innerHTML = '<i class="keyhint">' + KEY_HINTS[n] + '</i><span>' + lbl + '</span>';
+  keysEl.appendChild(b); keyEls[n] = b; bindKey(b, n);
+});
+BLACK_NOTES.forEach(([n, k]) => {
+  const b = document.createElement('button');
+  b.className = 'bk'; b.type = 'button'; b.dataset.note = n; b.dataset.k = k;
+  b.innerHTML = '<i class="keyhint">' + KEY_HINTS[n] + '</i><span>' + NOTES[n].name + '</span>';
+  keysEl.appendChild(b); keyEls[n] = b; bindKey(b, n);
+});
+function layoutKeys() {
+  const W = keysEl.clientWidth;
+  if (!W) return;
+  const gap = 3, ww = (W - gap * 7) / 8;
+  document.querySelectorAll('.bk').forEach((b) => {
+    const k = +b.dataset.k;
+    b.style.left = (k * ww + (k - 1) * gap + gap / 2 - b.offsetWidth / 2) + 'px';
+  });
+}
+function updateKbShift() {
+  const pianoEl = $('piano');
+  const h = pianoOpen ? pianoEl.getBoundingClientRect().height : 0;
+  document.documentElement.style.setProperty('--kb-shift', pianoOpen ? Math.round(h + 12) + 'px' : '0px');
+}
+const heldNotes = {};
+function pianoPress(n, srcId, el) {
+  if (!pianoOpen) return;
+  let set = heldNotes[n]; if (!set) set = heldNotes[n] = new Set();
+  if (set.has(srcId)) return;
+  set.add(srcId);
+  if (set.size === 1) {
+    noteOn(n);
+    const pad = rig.pads[n]; if (pad) pad.flash = 1.0;
+    headFlash = 1.0;
+    if (el || keyEls[n]) (el || keyEls[n]).classList.add('press');
+    hint('', 0);
+  }
+}
+function pianoRelease(n, srcId, el) {
+  const set = heldNotes[n]; if (!set) return;
+  set.delete(srcId);
+  if (set.size === 0) {
+    noteOff(n);
+    if (el || keyEls[n]) (el || keyEls[n]).classList.remove('press');
+  }
+}
+function releaseAllNotes() {
+  Object.keys(heldNotes).forEach((n) => {
+    heldNotes[n].clear();
+    noteOff(+n, 0.05);
+    if (keyEls[n]) keyEls[n].classList.remove('press');
+  });
+}
+const noteKeyMap = { KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11, KeyK: 12 };
+
+// ---- feature toggles ----
+const btnPiano = $('btnPiano'), btnBoard = $('btnBoard'), btnJet = $('btnJet');
+function setPiano(on) {
+  if (pianoOpen === on) return;
+  pianoOpen = on;
+  document.body.classList.toggle('pianoOpen', on);
+  btnPiano.classList.toggle('on', on);
+  btnPiano.setAttribute('aria-pressed', on ? 'true' : 'false');
+  if (on) {
+    charging = false; charge = 0;
+    yawEase = true; yawGoal = state.heading;
+    hint('건반을 눌러 연주해 보세요 · 가슴 MPC 패드가 반응해요', 3200);
+  } else {
+    releaseAllNotes();
+    yawEase = true; yawGoal = state.heading + Math.PI;
+    hint('', 0);
+  }
+  updateKbShift();
+  updatePcHint();
+  updateJumpBtn(true);
+}
+function setBoard(on) {
+  if (boardOn === on) return;
+  boardOn = on;
+  btnBoard.classList.toggle('on', on);
+  btnBoard.setAttribute('aria-pressed', on ? 'true' : 'false');
+  if (on) {
+    boardPop = 0.05;
+    hint('보드 ON · 점프를 꾹 눌러 차징, 공중에서 한 번 더 누르면 공중제비!', 3000);
+  } else {
+    charging = false; charge = 0;
+    if (grinding) grinding = null;
+    hint('보드 OFF', 1200);
+  }
+  updateJumpBtn(true);
+}
+function setJet(on) {
+  if (jetOn === on) return;
+  jetOn = on;
+  rig.jet.visible = on;
+  btnJet.classList.toggle('on', on);
+  btnJet.setAttribute('aria-pressed', on ? 'true' : 'false');
+  if (on) {
+    hint('제트팩 ON · 점프를 꾹 누르면 상승, 떼면 하강', 3000);
+  } else {
+    hint('제트팩 OFF', 1200);
+  }
+  updateJetAudio();
+  updateJumpBtn(true);
+}
+btnPiano.addEventListener('click', () => setPiano(!pianoOpen));
+btnBoard.addEventListener('click', () => setBoard(!boardOn));
+btnJet.addEventListener('click', () => setJet(!jetOn));
+
+// ---- jump button + keyboard ----
+const jumpEl = $('jumpBtn');
+let jumpPid = null;
+jumpEl.addEventListener('pointerdown', (e) => {
+  if (jumpPid !== null) return;
+  e.preventDefault();
+  jumpPid = e.pointerId;
+  try { jumpEl.setPointerCapture(e.pointerId); } catch (err) {}
+  jumpEl.classList.add('held');
+  pressJump();
+});
+function jumpUp(e) {
+  if (e.pointerId !== jumpPid) return;
+  jumpPid = null;
+  jumpEl.classList.remove('held');
+  releaseJump();
+}
+jumpEl.addEventListener('pointerup', jumpUp);
+jumpEl.addEventListener('pointercancel', jumpUp);
+jumpEl.addEventListener('lostpointercapture', jumpUp);
+
+const keys = new Set();
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (!keys.has('Space')) { keys.add('Space'); pressJump(); }
+    return;
+  }
+  if (pianoOpen && noteKeyMap[e.code] !== undefined) {
+    e.preventDefault();
+    if (!keys.has(e.code)) { keys.add(e.code); pianoPress(noteKeyMap[e.code], 'k' + e.code, null); }
+    return;
+  }
+  keys.add(e.code);
+});
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'Space') { keys.delete('Space'); releaseJump(); return; }
+  if (pianoOpen && noteKeyMap[e.code] !== undefined) {
+    keys.delete(e.code);
+    pianoRelease(noteKeyMap[e.code], 'k' + e.code, null);
+    return;
+  }
+  keys.delete(e.code);
+});
+window.addEventListener('blur', () => { keys.clear(); jumpHeld = false; jumpEl.classList.remove('held'); });
+
+// ---- joystick (touch only) ----
+const stickEl = $('stick'), knobEl = $('knob');
+let stickPid = null, stickCX = 0, stickCY = 0, stickKX = 0, stickKY = 0;
+function stickStart(e) {
+  if (stickPid !== null) return;
+  e.preventDefault();
+  stickPid = e.pointerId;
+  const r = stickEl.getBoundingClientRect();
+  stickCX = r.left + r.width / 2; stickCY = r.top + r.height / 2;
+  try { stickEl.setPointerCapture(e.pointerId); } catch (err) {}
+  stickMove(e);
+}
+function stickMove(e) {
+  if (e.pointerId !== stickPid) return;
+  const R = stickEl.clientWidth * 0.34;
+  let dx = e.clientX - stickCX, dy = e.clientY - stickCY;
+  const d = Math.hypot(dx, dy);
+  if (d > R) { dx *= R / d; dy *= R / d; }
+  stickKX = dx / R; stickKY = dy / R;
+  knobEl.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+}
+function stickEnd(e) {
+  if (e.pointerId !== stickPid) return;
+  stickPid = null; stickKX = stickKY = 0;
+  knobEl.style.transform = 'translate(0px,0px)';
+}
+stickEl.addEventListener('pointerdown', stickStart);
+stickEl.addEventListener('pointermove', stickMove);
+stickEl.addEventListener('pointerup', stickEnd);
+stickEl.addEventListener('pointercancel', stickEnd);
+stickEl.addEventListener('lostpointercapture', stickEnd);
+
+// ---- camera orbit drag on canvas ----
+const canvasEl = renderer.domElement;
+let camDrag = null;
+canvasEl.addEventListener('pointerdown', (e) => {
+  if (camDrag) return;
+  camDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  try { canvasEl.setPointerCapture(e.pointerId); } catch (err) {}
+});
+canvasEl.addEventListener('pointermove', (e) => {
+  if (!camDrag || e.pointerId !== camDrag.id) return;
+  const dx = e.clientX - camDrag.x, dy = e.clientY - camDrag.y;
+  camDrag.x = e.clientX; camDrag.y = e.clientY;
+  if (!pianoOpen) { camYaw -= dx * 0.0055; yawEase = false; }
+  camPitch = clamp(camPitch + dy * 0.0042, 0.04, 1.15);
+});
+function camDragEnd(e) { if (camDrag && e.pointerId === camDrag.id) camDrag = null; }
+canvasEl.addEventListener('pointerup', camDragEnd);
+canvasEl.addEventListener('pointercancel', camDragEnd);
+canvasEl.addEventListener('lostpointercapture', camDragEnd);
+canvasEl.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  camZoom = clamp(camZoom + e.deltaY * 0.0006, 0.72, 1.45);
+}, { passive: false });
+canvasEl.addEventListener('contextmenu', (e) => e.preventDefault());
+
+/* =====================================================================
+   GAME LOGIC (jump • board • jetpack • grind • piano pad flash)
+   ===================================================================== */
+function pressJump() {
+  if (pianoOpen) return;
+  jumpHeld = true;
+  if (jetOn) return; // thrust while held
+  if (grinding) {
+    grinding = null;
+    state.vy = 6.8; state.grounded = false; flippedThisAir = false;
+    squashV += 1.9;
+    return;
+  }
+  if (boardOn) {
+    if (state.grounded) {
+      if (!charging) { charging = true; charge = 0; }
+    } else if (!flippedThisAir && !flipping) {
+      flipping = true; flipTime = 0; flippedThisAir = true;
+      const col = Math.random() < 0.5 ? '#63e6ff' : '#ff6bd6';
+      spawnRing(state.x, state.y + 0.2, state.z, 1.0, col);
+    }
+    return;
+  }
+  if (state.grounded) {
+    state.vy = 6.7; state.grounded = false; state.y += 0.02;
+    squashV += 2.3;
+    spawnRing(state.x, state.y, state.z, 0.9, '#b48cff');
+    for (let i = 0; i < 7; i++) {
+      const a = Math.random() * TAU;
+      spawnSpark(state.x + Math.cos(a) * 0.2, state.y + 0.05, state.z + Math.sin(a) * 0.2, Math.cos(a) * 1.6, 0.8 + Math.random(), Math.sin(a) * 1.6, '#b48cff', 0.3);
+    }
+  }
+}
+function releaseJump() {
+  jumpHeld = false;
+  if (charging && boardOn && state.grounded) {
+    charging = false;
+    const c = charge; charge = 0;
+    state.vy = 6.4 + c * 7.6;
+    state.grounded = false; state.y += 0.02;
+    squashV += 2.5;
+    const fwdX = Math.sin(state.heading), fwdZ = Math.cos(state.heading);
+    const curF = state.vx * fwdX + state.vz * fwdZ;
+    const want = 4.2 + c * 2.8;
+    if (curF < want) { state.vx += fwdX * (want - curF); state.vz += fwdZ * (want - curF); }
+    spawnRing(state.x, state.y, state.z, 1.2 + c * 0.9, '#63e6ff');
+    spawnRing(state.x, state.y, state.z, 0.8 + c * 0.6, '#ff6bd6');
+    const n = 8 + Math.floor(c * 12);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU;
+      const v = 1.2 + Math.random() * (2 + c * 2.6);
+      spawnSpark(state.x + Math.cos(a) * 0.25, state.y + 0.06, state.z + Math.sin(a) * 0.25, Math.cos(a) * v, 0.8 + Math.random() * (1.2 + c), Math.sin(a) * v, Math.random() < 0.5 ? '#63e6ff' : '#ff6bd6', 0.35 + Math.random() * 0.25);
+    }
+  }
+}
+function onLand(impact) {
+  flippedThisAir = false;
+  if (flipping) { flipping = false; flipAngle = wrapAngle(flipAngle); }
+  if (impact > 2.0) {
+    const hard = clamp((impact - 2.0) / 9, 0, 1);
+    squashV -= 1.6 + hard * 2.4;
+    spawnRing(state.x, state.y, state.z, 1.4 + hard * 1.4, boardOn ? '#63e6ff' : '#b48cff');
+    if (boardOn || hard > 0.2) spawnRing(state.x, state.y, state.z, 0.9 + hard * 0.8, '#ff6bd6');
+    const n = 8 + Math.floor(hard * 14);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, v = 1.6 + Math.random() * (2.2 + hard * 3.2);
+      spawnSpark(state.x, state.y + 0.08, state.z, Math.cos(a) * v, 0.8 + Math.random() * 2.2, Math.sin(a) * v, boardOn ? (Math.random() < 0.5 ? '#63e6ff' : '#ff6bd6') : '#b48cff', 0.35 + Math.random() * 0.3);
+    }
+  }
+}
+function findRail() {
+  for (let i = 0; i < rails.length; i++) {
+    const r = rails[i];
+    const px = state.x - r.x1, pz = state.z - r.z1;
+    const s = px * r.dx + pz * r.dz;
+    if (s < -0.3 || s > r.len + 0.3) continue;
+    const nx = px - r.dx * s, nz = pz - r.dz * s;
+    if (Math.hypot(nx, nz) > 0.88) continue;
+    if (state.y < r.y - 0.55 || state.y > r.y + 0.55) continue;
+    return { rail: r, s: clamp(s, 0.1, r.len - 0.1) };
+  }
+  return null;
+}
+function startGrind(hit) {
+  const r = hit.rail;
+  const vd = state.vx * r.dx + state.vz * r.dz;
+  const sign = vd >= 0 ? 1 : -1;
+  const sp = Math.max(Math.hypot(state.vx, state.vz), 7.2);
+  grinding = { rail: r, s: hit.s, sign, speed: sp };
+  state.y = r.y - 0.12; state.vy = 0;
+  state.vx = r.dx * sign * sp; state.vz = r.dz * sign * sp;
+  state.heading = Math.atan2(r.dx * sign, r.dz * sign);
+  flipping = false; flipAngle = wrapAngle(flipAngle); flippedThisAir = false;
+  spawnRing(state.x, r.y - 0.08, state.z, 1.0, '#63e6ff');
+  for (let i = 0; i < 10; i++) spawnSpark(state.x, r.y + 0.05, state.z, (Math.random() - 0.5) * 3, 1 + Math.random() * 2, (Math.random() - 0.5) * 3, '#63e6ff', 0.4);
+}
+
+let lastJumpLabel = '', lastJumpArrow = '', lastJumpCls = '';
+function updateJumpBtn(force) {
+  let label = '점프', arrow = '⇧', cls = '';
+  if (jetOn) { label = '상승'; arrow = '▲'; }
+  else if (boardOn) {
+    if (grinding) { label = '점프'; arrow = '⇧'; }
+    else if (!state.grounded) {
+      if (!flippedThisAir && !flipping) { label = '플립'; arrow = '↻'; }
+      else { label = '점프'; arrow = '⇧'; }
+    } else if (charging) { label = '놓기'; arrow = '✦'; cls = 'charge'; }
+  }
+  if (force || label !== lastJumpLabel || arrow !== lastJumpArrow || cls !== lastJumpCls) {
+    lastJumpLabel = label; lastJumpArrow = arrow; lastJumpCls = cls;
+    $('jumpLabel').textContent = label;
+    $('jumpArrow').textContent = arrow;
+    jumpEl.classList.toggle('charge', cls === 'charge');
+  }
+}
+let lastPcHint = '';
+function updatePcHint() {
+  const t = pianoOpen ? '건반: A W S E D F T G Y H U J K · 🎹를 다시 누르면 닫기' : 'WASD 이동 · 마우스 드래그 시점 · Space 점프/상승';
+  if (t !== lastPcHint) { lastPcHint = t; $('pcHint').textContent = t; }
+}
+
+/* =====================================================================
+   MAIN UPDATE LOOP
+   ===================================================================== */
+function update(dt) {
+  timeGlobal += dt;
+
+  // ---- gather input ----
+  let ix = 0, iz = 0;
+  if (touchMode && stickPid !== null) { ix = stickKX; iz = -stickKY; }
+  if (!pianoOpen) {
+    if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
+    if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
+    if (keys.has('KeyW') || keys.has('ArrowUp')) iz += 1;
+    if (keys.has('KeyS') || keys.has('ArrowDown')) iz -= 1;
+  }
+  const il = Math.hypot(ix, iz);
+  if (il > 1) { ix /= il; iz /= il; }
+  if (pianoOpen) { ix = 0; iz = 0; }
+
+  const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
+  const rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
+  const wx = fx * iz + rx * ix, wz = fz * iz + rz * ix;
+
+  // ---- charge tick ----
+  if (charging) {
+    if (!boardOn || !state.grounded || jetOn || pianoOpen) { charging = false; charge = 0; }
+    else charge = Math.min(1, charge + dt / 0.72);
+  }
+
+  const maxSpeed = boardOn ? 9.4 : 5.7;
+  const gy = groundHeightAt(state.x, state.z);
+
+  // ---- movement / physics ----
+  if (grinding) {
+    const r = grinding.rail, sp = grinding.speed;
+    grinding.s += grinding.sign * sp * dt;
+    state.x = r.x1 + r.dx * grinding.s;
+    state.z = r.z1 + r.dz * grinding.s;
+    state.y = r.y - 0.12;
+    state.vx = r.dx * grinding.sign * sp; state.vz = r.dz * grinding.sign * sp;
+    state.vy = 0; state.grounded = false;
+    if (Math.random() < 0.75) {
+      spawnSpark(state.x + (Math.random() - 0.5) * 0.35, r.y + 0.06, state.z + (Math.random() - 0.5) * 0.35, (Math.random() - 0.5) * 2.4, 1.2 + Math.random() * 2.2, (Math.random() - 0.5) * 2.4, Math.random() < 0.55 ? '#63e6ff' : '#ffffff', 0.32);
+    }
+    if (grinding.s >= r.len || grinding.s <= 0) {
+      grinding = null;
+      state.vy = 4.3;
+      flippedThisAir = false;
+      spawnRing(state.x, 0.12, state.z, 1.2, '#63e6ff');
+    }
+  } else {
+    const accel = state.grounded ? 13 : 4.2;
+    state.vx = damp(state.vx, wx * maxSpeed, accel, dt);
+    state.vz = damp(state.vz, wz * maxSpeed, accel, dt);
+    const spNow = Math.hypot(state.vx, state.vz);
+    if (spNow > 0.35 && (il > 0.05 || spNow > 2.6)) {
+      const th = Math.atan2(state.vx, state.vz);
+      state.heading += angleDiff(state.heading, th) * (1 - Math.exp(-dt * (boardOn ? 10 : 14)));
+    }
+    state.x += state.vx * dt;
+    state.z += state.vz * dt;
+
+    // circular boundary
+    const rr = Math.hypot(state.x, state.z);
+    if (rr > 21) { state.x *= 21 / rr; state.z *= 21 / rr; }
+
+    const gy2 = groundHeightAt(state.x, state.z);
+
+    if (state.grounded) {
+      if (jetOn && jumpHeld) {
+        state.grounded = false; state.vy = 2.6;
+      } else {
+        const diff = gy2 - state.y;
+        if (diff < -0.14) {
+          state.grounded = false;
+          state.vy = Math.max(0, state.lastClimb || 0) + 0.8;
+        } else {
+          state.lastClimb = damp(state.lastClimb || 0, clamp(diff / Math.max(dt, 1e-4), 0, 12), 18, dt);
+          state.y = gy2; state.vy = 0;
+        }
+      }
+    }
+
+    if (!state.grounded) {
+      jetThrustNow = jetOn && jumpHeld;
+      if (jetOn) {
+        if (jetThrustNow) state.vy = Math.min(state.vy + 30 * dt, 7.2);
+        else state.vy = Math.max(state.vy - 12.5 * dt, -4.6);
+      } else {
+        state.vy = Math.max(state.vy - 22 * dt, -24);
+      }
+      state.y += state.vy * dt;
+      if (jetOn && state.y > 26) { state.y = 26; if (state.vy > 0) state.vy = 0; }
+
+      if (boardOn && !jetOn && state.vy <= 0.9) {
+        const hit = findRail();
+        if (hit) startGrind(hit);
+      }
+      if (!grinding && state.y <= gy2) {
+        const impact = -state.vy;
+        state.y = gy2; state.vy = 0; state.grounded = true;
+        onLand(impact);
+      }
+    }
+  }
+  if (grinding) jetThrustNow = false;
+
+  // ---- flip animation ----
+  if (flipping) {
+    flipTime += dt;
+    const p = Math.min(1, flipTime / 0.62);
+    const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    flipAngle = -TAU * e;
+    if (p >= 1) { flipping = false; flipAngle = 0; }
+  } else {
+    flipAngle = damp(flipAngle, 0, 16, dt);
+  }
+  flipPivot.rotation.x = flipAngle;
+
+  // ---- character animation ----
+  const spNow = Math.hypot(state.vx, state.vz);
+  boardBlend = damp(boardBlend, boardOn ? 1 : 0, 10, dt);
+  boardPop = damp(boardPop, boardOn ? 1 : 0, 16, dt);
+  const swing = clamp(spNow / maxSpeed, 0, 1) * (1 - boardBlend) * (state.grounded ? 1 : 0.22);
+  if (spNow > 0.25) walkPhase += dt * (6.2 + spNow * 0.9) * (boardOn ? 0.35 : 1);
+  const s = Math.sin(walkPhase);
+
+  // legs / feet
+  const legSwing = s * 0.62 * swing;
+  rig.legL.rotation.x = legSwing - 0.20 * boardBlend;
+  rig.legR.rotation.x = -legSwing + 0.20 * boardBlend;
+  rig.legL.rotation.z = -0.10 * boardBlend;
+  rig.legR.rotation.z = 0.10 * boardBlend;
+  rig.footL.rotation.x = -rig.legL.rotation.x * 0.72;
+  rig.footR.rotation.x = -rig.legR.rotation.x * 0.72;
+
+  // arms (cross swing opposite to legs; open out on the board)
+  const armSwing = s * 0.5 * swing;
+  const armSway = Math.sin(timeGlobal * 2.1) * (0.05 + 0.05 * boardBlend);
+  rig.armL.rotation.x = -armSwing - 0.22 * boardBlend - charge * 0.3;
+  rig.armR.rotation.x = armSwing - 0.22 * boardBlend - charge * 0.3;
+  rig.armL.rotation.z = -0.30 * boardBlend - armSway;
+  rig.armR.rotation.z = 0.30 * boardBlend + armSway;
+
+  // floating head bounce
+  rig.head.position.y = 1.54 + Math.sin(timeGlobal * 2.0) * 0.018 + Math.abs(s) * 0.036 * swing
+    + (state.grounded ? 0 : clamp(state.vy * 0.008, -0.045, 0.05)) - charge * 0.055;
+  rig.head.position.z = 0.02 + Math.sin(timeGlobal * 1.3) * 0.006;
+  rig.head.rotation.z = Math.sin(timeGlobal * 1.1) * 0.025 + Math.sin(walkPhase) * 0.05 * swing;
+  rig.head.rotation.x = 0.02 * Math.sin(timeGlobal * 0.9) + charge * 0.1 - (state.grounded ? 0 : clamp(state.vy * 0.006, -0.08, 0.08));
+
+  // body squash & lean
+  squashV += (-190 * squash - 15 * squashV) * dt;
+  squash += squashV * dt;
+  squash = clamp(squash, -0.34, 0.26);
+  const sy = 1 + squash - charge * 0.15;
+  const sxz = 1 - squash * 0.45 + charge * 0.06;
+  body.scale.set(sxz, sy, sxz);
+  body.position.y = Math.abs(s) * 0.045 * swing;
+  const steer = touchMode && stickPid !== null ? stickKX : ix;
+  const leanX = 0.06 * clamp(spNow / maxSpeed, 0, 1) + 0.10 * boardBlend + charge * 0.24
+    - (state.grounded ? 0 : clamp(state.vy * 0.006, -0.10, 0.10));
+  body.rotation.x = damp(body.rotation.x, leanX, 12, dt);
+  body.rotation.z = damp(body.rotation.z, -steer * 0.15 * boardBlend - Math.sin(walkPhase) * 0.04 * swing + Math.sin(timeGlobal * 1.4) * 0.012, 12, dt);
+
+  // pads (idle shimmer + piano note flash, held notes stay lit)
+  headFlash = Math.max(0, headFlash - dt * 2.6);
+  for (const n in heldNotes) {
+    if (heldNotes[n].size > 0) {
+      const pad = rig.pads[+n];
+      if (pad) pad.flash = Math.max(pad.flash, 0.9);
+      headFlash = Math.max(headFlash, 0.5);
+    }
+  }
+  rig.headGlowMat.emissiveIntensity = 1.1 + headFlash * 1.5 + (pianoOpen ? 0.16 : 0);
+  for (let i = 0; i < rig.pads.length; i++) {
+    const p = rig.pads[i];
+    p.flash = Math.max(0, p.flash - dt * 2.8);
+    const idle = i < 15 ? 0.10 * Math.sin(timeGlobal * 1.7 + i * 0.65) : 0;
+    p.mat.emissiveIntensity = p.base + idle + p.flash * 3.4 + (pianoOpen && i < 13 ? 0.12 : 0);
+    p.mesh.scale.setScalar(1 + p.flash * 0.42);
+  }
+
+  // board placement & pose
+  const showBoard = boardOn || boardPop > 0.04;
+  boardGroup.visible = showBoard;
+  if (showBoard) {
+    const pop = clamp(boardPop, 0, 1);
+    const bscale = 0.001 + pop * (1.0 + 0.06 * Math.sin(Math.min(1, pop) * Math.PI));
+    boardGroup.scale.setScalar(bscale);
+    boardGroup.position.y = -0.045 + Math.sin(timeGlobal * 3.0) * 0.022 * boardBlend * (state.grounded ? 1 : 0.35);
+    // align board with slope when grounded
+    const fwdX = Math.sin(state.heading), fwdZ = Math.cos(state.heading);
+    const gF = groundHeightAt(state.x + fwdX * 0.55, state.z + fwdZ * 0.55);
+    const gB = groundHeightAt(state.x - fwdX * 0.55, state.z - fwdZ * 0.55);
+    const slopePitch = -Math.atan2(gF - gB, 1.1);
+    const airPitch = clamp(-state.vy * 0.022, -0.26, 0.26);
+    boardGroup.rotation.x = damp(boardGroup.rotation.x, slopePitch * boardBlend + airPitch * (state.grounded ? 0 : 1), 10, dt);
+    boardGroup.rotation.z = damp(boardGroup.rotation.z, -steer * 0.22 * boardBlend, 10, dt);
+    const ud = boardGroup.userData;
+    ud.whiteMat.emissiveIntensity = 0.14 + charge * 0.55 + Math.sin(timeGlobal * 2.4) * 0.04;
+    ud.chargeRing.material.opacity = charging ? 0.28 + charge * 0.5 : Math.max(0, ud.chargeRing.material.opacity - dt * 3);
+    const cs = 0.5 + charge * 0.8 + (charging ? Math.sin(timeGlobal * 12) * 0.025 : 0);
+    ud.chargeRing.scale.set(cs, cs, 1);
+    ud.aura.material.opacity = 0.26 + 0.1 * Math.sin(timeGlobal * 3.0) + charge * 0.18;
+
+    // board skid / charge sparks
+    if (boardOn && state.grounded && spNow > 6.5) {
+      skidAcc += dt;
+      if (skidAcc > 0.05) {
+        skidAcc = 0;
+        const backX = state.x - fwdX * 0.7, backZ = state.z - fwdZ * 0.7;
+        spawnSpark(backX + (Math.random() - 0.5) * 0.4, state.y + 0.09, backZ + (Math.random() - 0.5) * 0.4, -fwdX * 1.2 + (Math.random() - 0.5), 0.4 + Math.random() * 0.8, -fwdZ * 1.2 + (Math.random() - 0.5), Math.random() < 0.5 ? '#63e6ff' : '#ffd88a', 0.3);
+      }
+    }
+    if (charging && Math.random() < 0.35) {
+      const a = Math.random() * TAU;
+      spawnSpark(state.x + Math.cos(a) * 0.4, state.y + 0.08, state.z + Math.sin(a) * 0.4, -Math.cos(a) * 1.2, 0.8 + Math.random() * 1.4, -Math.sin(a) * 1.2, '#ff6bd6', 0.28);
+    }
+  }
+
+  // char root transform
+  const bobLift = boardBlend * 0.022 * Math.sin(timeGlobal * 3.0) * (state.grounded ? 1 : 0.35);
+  const rideLift = boardBlend * 0.21 + bobLift;
+  charRoot.position.set(state.x, state.y + rideLift, state.z);
+  charRoot.rotation.y = state.heading;
+
+  // ---- jetpack flames ----
+  if (jetOn) {
+    const thrustAmt = jetThrustNow ? 1 : 0.34;
+    for (let i = 0; i < rig.flames.length; i++) {
+      const f = rig.flames[i];
+      const flick = 0.84 + 0.24 * Math.sin(timeGlobal * 34 + i * 2.1) + 0.08 * Math.sin(timeGlobal * 59 + i * 0.7);
+      f.flame.scale.set(0.85 + 0.25 * thrustAmt, thrustAmt * 1.25 * flick, 0.85 + 0.25 * thrustAmt);
+      f.fInner.scale.set(0.9 + 0.1 * thrustAmt, thrustAmt * 1.1 * flick, 0.9 + 0.1 * thrustAmt);
+      f.sp.material.opacity = 0.32 + 0.5 * thrustAmt * flick;
+      f.sp.scale.setScalar(0.34 + 0.5 * thrustAmt);
+    }
+    rig.jetLight.intensity = 6 + 16 * thrustAmt * (0.85 + 0.15 * Math.sin(timeGlobal * 40));
+    if (jetThrustNow) {
+      jetSparkAcc += dt;
+      if (jetSparkAcc > 0.038) {
+        jetSparkAcc = 0;
+        const fwdX = Math.sin(state.heading), fwdZ = Math.cos(state.heading);
+        for (let k = -1; k <= 1; k += 2) {
+          const ox = k * 0.27, oz = -0.25;
+          const sx = state.x + fwdX * oz + fwdZ * ox;
+          const sz = state.z + fwdZ * oz - fwdX * ox;
+          const sy2 = charRoot.position.y + 0.56;
+          spawnSpark(sx + (Math.random() - 0.5) * 0.1, sy2, sz + (Math.random() - 0.5) * 0.1,
+            (Math.random() - 0.5) * 1.4 - fwdX * 0.6, -3.5 - Math.random() * 3, (Math.random() - 0.5) * 1.4 - fwdZ * 0.6,
+            k < 0 ? '#63e6ff' : '#ff6bd6', 0.32);
+        }
+      }
+    }
+  } else {
+    rig.jetLight.intensity = 0;
+  }
+  jetThrustNow = jetOn && jumpHeld && !pianoOpen;
+  updateJetAudio();
+
+  // ---- camera ----
+  if (pianoOpen) { yawEase = true; yawGoal = state.heading; }
+  if (yawEase) {
+    const d = angleDiff(camYaw, yawGoal);
+    camYaw += d * (1 - Math.exp(-dt * 5.5));
+    if (!pianoOpen && Math.abs(d) < 0.012) yawEase = false;
+  }
+  const asp = camera.aspect;
+  let baseDist = asp < 0.85 ? 4.35 : asp > 1.55 ? 3.55 : 4.0;
+  if (boardOn) baseDist *= 1.1;
+  if (pianoOpen) baseDist *= asp < 0.85 ? 0.95 : 1.0;
+  baseDist *= camZoom;
+  const shortScreen = window.innerHeight < 500;
+  const focusY = pianoOpen ? (asp < 0.85 ? 0.72 : 0.86) : (shortScreen && asp > 1.55 ? 0.96 : 1.06);
+  camFocus.x = damp(camFocus.x, state.x, 14, dt);
+  camFocus.y = damp(camFocus.y, state.y + focusY, 10, dt);
+  camFocus.z = damp(camFocus.z, state.z, 14, dt);
+  const cp = Math.cos(camPitch), sp2 = Math.sin(camPitch);
+  const cx = camFocus.x + Math.sin(camYaw) * cp * baseDist;
+  const cy = camFocus.y + sp2 * baseDist;
+  const cz = camFocus.z + Math.cos(camYaw) * cp * baseDist;
+  camera.position.set(cx, Math.max(cy, 0.32), cz);
+  camera.lookAt(camFocus.x, camFocus.y, camFocus.z);
+
+  // shadow-casting sun follows the character for crisp shadows
+  sun.position.set(state.x + 6, 15, state.z + 8);
+  sun.target.position.set(state.x, Math.min(state.y, 6), state.z);
+
+  // neon ring shimmer
+  for (let i = 0; i < ringMats.length; i++) {
+    const rm = ringMats[i];
+    rm.mat.opacity = rm.base * (0.86 + 0.14 * Math.sin(timeGlobal * 1.3 + rm.phase));
+  }
+
+  updateRings(dt);
+  updateSparks(dt);
+  updateJumpBtn(false);
+}
+
+/* =====================================================================
+   RESIZE + BOOT
+   ===================================================================== */
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  layoutKeys();
+  updateKbShift();
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+
+// initial camera: showcase front view (camera on +Z, character facing +Z)
+camYaw = 0; camPitch = 0.24;
+camFocus.set(0, 1.06, 0);
+resize();
+
+// opening hint
+(function openingHint() {
+  const t = touchMode
+    ? '조이스틱으로 이동 · 🎹🛹🚀 버튼을 눌러 보세요'
+    : 'WASD 이동 · 마우스 드래그 시점 · 🎹🛹🚀 버튼을 눌러 보세요';
+  hint(t, 4600);
+  updatePcHint();
+})();
+
+// debug / verification hook
+window.__proto = {
+  info() {
+    const box = (id) => {
+      const el = $(id); if (!el) return null;
+      const s = getComputedStyle(el), r = el.getBoundingClientRect();
+      return { display: s.display, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) };
+    };
+    return {
+      touch: touchMode, x: +state.x.toFixed(2), y: +state.y.toFixed(2), z: +state.z.toFixed(2),
+      heading: +state.heading.toFixed(2), vy: +state.vy.toFixed(2), grounded: state.grounded,
+      boardOn, jetOn, pianoOpen, charging, charge: +charge.toFixed(2), grinding: !!grinding,
+      flipping, flipAngle: +flipAngle.toFixed(2), flippedThisAir,
+      jumpLabel: $('jumpLabel').textContent, jumpArrow: $('jumpArrow').textContent,
+      camYaw: +camYaw.toFixed(2), cam: { y: +camera.position.y.toFixed(2), focusY: +camFocus.y.toFixed(2), dist: +camera.position.distanceTo(camFocus).toFixed(2), pitch: +camPitch.toFixed(2), aspect: +camera.aspect.toFixed(3) }, padsFlashing: rig.pads.filter((p) => p.flash > 0.08).length,
+      padFlash: rig.pads.map((p) => +p.flash.toFixed(2)),
+      audio: ac ? ac.state : 'none', voices: Object.keys(voices).length,
+      ui: { stick: box('stick'), jump: box('jumpBtn'), features: box('features'), brand: box('brand'), piano: box('piano'), keys: box('keys'), pcHint: box('pcHint') }
+    };
+  }
+};
+
+let lastT = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = (now - lastT) / 1000; lastT = now;
+  if (!(dt > 0)) dt = 0.016;
+  if (dt > 0.05) dt = 0.05;
+  update(dt);
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);
+window.__protoReady = true;
+</script>
+</body>
+</html>
