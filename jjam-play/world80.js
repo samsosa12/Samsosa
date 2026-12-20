@@ -189,7 +189,7 @@ function interior80(){
  wash80=new T.PointLight(0xff9b5a,72,22);scene.add(wash80)
  clubLamp=new T.PointLight(0x5affde,63,21);scene.add(clubLamp)
  for(let i=0;i<26;i++){
- const a=body(i===0?{...profileAt(5),hair:3,phones:3,shirt:19,eyes:2}:profileAt((i*5)%17),false)
+ const a=body(i===0?{...profileAt(5),hair:3,phones:5,shirt:43,eyes:2}:profileAt((i*5)%17),false)
  nightCast.push(a)
  const j=i-2,angle=j*2.39996,r=Math.sqrt(j+1)*1.45
  if(i===0)a.o.position.set(0,.14,-12.03)

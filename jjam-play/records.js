@@ -25,7 +25,7 @@ function lpOpen(){return $('modal').open&&$('modal').classList.contains('records
 function stopLP(){lpRequest++;if(needle){needle.onended=null;needle.stop();needle=null}}
 function lpPanel(html){
  stopLP();quietBand()
- popup('SOSA',`<div class=deckLP><div class=discLP></div><div class=armLP></div><div><small>33 ⅓　/　SIDE B</small><h3 id=lpSong>LP SHOP</h3><div id=lpBy>NEW YORK　·　TOKYO　·　CHIANG MAI</div><button id=lpStop hidden onclick="endLP()">■ ${tr('정지','Stop')}</button></div></div>
+ popup('SOSA',`<div class=deckLP><div class=discLP></div><div class=armLP></div><div><small>33 ⅓　/　JJ:AM</small><h3 id=lpSong>LP SHOP</h3><div id=lpBy>NEW YORK　·　TOKYO　·　CHIANG MAI</div><button id=lpStop hidden onclick="endLP()">■ ${tr('정지','Stop')}</button></div></div>
  <div id=lpPage>${html}</div>`,'records')
  return $('lpPage')
 }

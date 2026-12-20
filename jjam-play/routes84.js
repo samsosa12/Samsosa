@@ -7,6 +7,7 @@ function travel84(){
  popup('JJ:AM  /  WORLD',[14,15,16,0].map((i,j)=>'<button class="dest84" onclick="trip84('+i+')"><b>'+['JJAM WORLD','RIO','PATTAYA',tr('테마월드','Theme World')][j]+'</b><small>'+tr(['중앙 광장','옥상 · 다운힐','해변 도로 · 낚시','마지막 도시'],['Main plaza','Rooftop · downhill','Beach road · fishing','Last city'])[j]+'</small></button>').join('')+'<p>'+tr('서쪽 터널 03 리우 · 04 파타야　/　제트팩은 점프를 길게 눌러 상승, 떼면 하강','West 03 Rio · 04 Pattaya / Jetpack: hold jump to climb, release to descend')+'</p>')
 }
 function trip84(i){
+ if(!mapOpen(i))return toast(tr('준비 중인 지역이에요','Coming soon'))
  if(place===14)me.mainPosition79=[14,px,pz,yaw,pitch,heading]
  if(!i){const v=me.glowOrigin||[0,0,5,0,0,Math.PI];return enter(v[0],v)}
  if(onLand(place))me.glowOrigin=[place,px,pz,yaw,pitch,heading]
@@ -26,6 +27,7 @@ async function load84(i,spot){
  enter(i,spot)
 }
 function gates84(){
+ if(!mapOpen(15)||!mapOpen(16))return
  for(const [id,z] of [[15,-39],[16,39]]){
  const c=id===15?'#9bff52':'#61ffeb',accent=id===15?'#ffdc42':'#ff769f'
  const gate=group(base,-94.25,0,z);gate.rotation.y=Math.PI/2
@@ -46,6 +48,7 @@ function gates84(){
  }
 }
 function portal84(){
+ if(!mapOpen(15)||!mapOpen(16))return false
  if(loading78||spray48||playing||!live||$('modal').open||jumpY>3)return false
  if(place===14&&px< -91&&Math.abs(Math.abs(pz)-39)<7.8){trip84(pz<0?15:16);return true}
  return false

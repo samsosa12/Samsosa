@@ -1,5 +1,5 @@
 const extrasWear=['phones','chain','bracelet','ring'],wearKeys=[...shopTypes,...extrasWear]
-const shades=['#25243b','#ffe5a5','#ff804e','#57e9d3','#f797cc','#b498ff','#96ddff','#fff8dd']
+const shades=['#25243b','#ffe5a5','#e6dac2','#43d9d6','#f797cc','#a57cff','#7fe0f5','#fff8dd']
 const newClothes={shirt:['SOSA 01','SOSA CLUB','Vinyl Tour','Dawn Corset','Orchid Knit','Luna Crop'],pants:['Night Cargo','Studio Denim','Vinyl Wide','Ribbon Flare','Rose Pleats','Moon Skirt'],shoe:['Smoke Low','Club High','Record 01','Rose Runner','Iris Boot','Pearl Platform']}
 clothing.push('#182135','#913838','#28877d','#f48ebe','#8d65d7','#ebe6db')
 pianoNames.push('Street Wheels','Ivory Bones','Opal Reef','Northern Lights')
@@ -72,7 +72,7 @@ function profileUI(j=1,store=false,merch=false){
  let count=j===0?pianoNames.length:j===4?12:j===5?6:j>5?8:clothing.length
  const refresh=()=>portrait($('fittingView'),{...lookData(outfit),design:me.design&&outfit[renKind83(me.design.fit)]===me[renKind83(me.design.fit)]?me.design:null,pet:store?null:me.pet},'preview')
  function lookData(p){return Object.fromEntries(['expression88','build83','low83','band83','bandTint85','skin','dye','tint','face','sex','hair','fit',...wearKeys].map(k=>[k,p[k]||0]))}
- popup('',`<div class=closet><section><div class=row><b class=space>${store?merch?'SOSA':(cuts[place]?.[2]||'B-SIDE'):esc(me.name)} · ● ${me.coins}</b><button id=exitFit>✕</button></div><canvas id=fittingView></canvas>
+ popup('',`<div class=closet><section><div class=row><b class=space>${store?merch?'SOSA':(cuts[place]?.[2]||'JJ:AM'):esc(me.name)} · ● ${me.coins}</b><button id=exitFit>✕</button></div><canvas id=fittingView></canvas>
  <small>↔ ${tr('밀어 회전 · 현재 착용','Rotate · Wearing')}</small>${store?'':'<button id=profileSave onclick="accountPage()">☁ '+tr('내 정보 · 세이브','Account · Save')+'</button>'+equipment83()+fishLink85()+flowRecords()+'<div id=pawInfo>'+petInfo()+'</div>'}<div id=onBody></div>
  </section>
  <section><b>${store?tr('입어보기','Fitting room'):tr('인벤토리','Inventory')}</b><div id=fitTabs>${store?'':'<button class=pawTab onclick="pawPanel()">🐾 '+tr('반려동물','Pet')+'</button>'}</div><div id=fitDetails></div><div class=row><button id=fitReset>↶ ${tr('리셋','Reset')}</button><button class="accent space" id=applyFit></button></div><div id=fitStock></div></section></div>`,'ward')
@@ -173,7 +173,7 @@ function eventsPanel(){
 let returnReady=false
 function lesson(i){
  const pages=tr([['첫 산책','스틱이나 WASD로 걸어 봐. 피아노 보드로 더 멀리 가거나 지도에서 길을 찾을 수 있어.'],['첫 공연','악기를 꺼내고 몇 번 눌러 봐. 관객이 모이고 쉬거나 악기를 접으면 공연 수익이 들어와.'],['나만의 작업','트랙에서 건반과 마이크를 녹음해. 내장 악기로 만든 곡은 SOSA에 진열할 수 있어.'],['천천히 즐겨 봐','이름은 옷장, 코인은 이벤트와 퀘스트야. 치앙마이에서 강물이와 cos도 만나 봐!']],[['Explore','Stick or WASD to walk. Ride your piano or use the map.'],['Play','Play several notes to gather a crowd. Tips arrive after your show.'],['Produce','Record piano and mic in Tracks. Share built-in sounds at SOSA.'],['Relax','Name opens inventory, coins show events. Meet Gangmul and cos in Chiang Mai.']])
- popup(pages[i][0],'<small>SIDE B　'+(i+1)+' / 4</small><p>'+pages[i][1]+'</p><button onclick="inboxPanel()">Skip</button> <button class=accent onclick="'+(i===3?'inboxPanel()':'lesson('+(i+1)+')')+'">'+(i===3?'✉':tr('다음','Next'))+' →</button>')
+ popup(pages[i][0],'<small>JJ:AM　'+(i+1)+' / 4</small><p>'+pages[i][1]+'</p><button onclick="inboxPanel()">Skip</button> <button class=accent onclick="'+(i===3?'inboxPanel()':'lesson('+(i+1)+')')+'">'+(i===3?'✉':tr('다음','Next'))+' →</button>')
 }
 function petGallery(){
  if(!atGangmul()||me.pet||!me.petPass)return

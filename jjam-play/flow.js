@@ -203,7 +203,7 @@ function buildStreet(i,lit){
  else for(let j=0;j<4;j++)box(base,n,1+j*.3,wallZ+.224,1.98,.018,.025,'#a98972')
  }
  for(let y of [.28,3.06])box(base,13,y,wallZ+.26,18.1,.045,.08,lit)
- sign(13,1.79,wallZ+.34,i===4?'서울   /   NIGHT LINE':'SIDE B    /    '+courseNames[i],6.1,1.32)
+ sign(13,1.79,wallZ+.34,i===4?'서울   /   NIGHT LINE':'JJ:AM    /    '+courseNames[i],6.1,1.32)
 }
 function railStart(){
  if(playing)instrument()

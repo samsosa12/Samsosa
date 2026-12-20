@@ -1,9 +1,9 @@
 let en=localStorage.language==='en',place=0,playing=false,live=false,editing=false,px=0,pz=5,heading=Math.PI,path=null,near=null,nowPlaying=null,lastPress=-1e5,fingers=0,applause=0,earn=0,petQuest=0,found=new Set(),lastPay=0,guestCount=0,presses=[],letterTimer,styled
 const tr=(a,b)=>en?b:a,esc=x=>String(x).replace(/[&<>"']/g,s=>'&#'+s.charCodeAt(0)+';'),get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
-const places=['USA','Tokyo','Thailand','Orbit'],palette=['#282639','#fbdf9c','#cd5338','#77ae99','#7268af','#dfb538','#89bddb','#d66192','#9ad43c','#635047','#2856a3','#faf4da'],skin=['#f6c39b','#cb8863','#9b5942','#713b2e','#482c27']
+const places=['USA','Tokyo','Thailand','Orbit'],OPEN_MAPS=[14,10,2],mapOpen=i=>OPEN_MAPS.includes(i),palette=['#282639','#fbdf9c','#cd5338','#77ae99','#7268af','#dfb538','#89bddb','#d66192','#9ad43c','#635047','#2856a3','#faf4da'],skin=['#f6c39b','#cb8863','#9b5942','#713b2e','#482c27']
 let defaults={made:false,name:'',hair:0,dye:0,fit:0,face:0,skin:1,shirt:12,pants:13,shoe:12,hat:0,eyes:0,sex:0,case:0,coins:0,owns:[],pet:null,letters:[],secrets:[],petPass:false},me={...defaults,...get('jamPerson')},prefs={music:.54,street:.68,friends:.8,sens:1,env:.22,quality:1.6,...get('jamPrefs')}
 if(prefs.quality===1&&!localStorage.qualityChosen)prefs.quality=1.6
-const clothing=[...palette,'#e4dfd1','#35363c','#948f89','#414c62','#a7967b','#7047a0','#ff8754','#588781','#912e46','#1f4b8b','#a4977f','#232438']
+const clothing=['#242736','#eadfca','#1e2b48','#343a4a','#9a6dff','#c4cad6','#162238','#4a3566','#43d9d6','#3a3b45','#22365e','#f1ead9','#ece2cd','#2c2f3c','#9aa3b3','#243250','#d6cbb8','#7047a0','#e6dac2','#2c4750','#5a2c4a','#2b4a7a','#b9b1a1','#1a1d2e']
 const previousLook=get('jamPerson')
 
 if(previousLook&&!('eyes' in previousLook)){
@@ -120,7 +120,7 @@ async function enterProfile(s,k,p,n){
  finally{entering=false;if(!live&&!editing){releaseSlot?.();releaseSlot=null}}
 }
 function openingSwitch(){themeWanted=$('opening').paused;if(themeWanted)startTheme();else $('opening').pause();themeStatus()}
-const hueNames=['Ink','Butter','Chili','Jade','Lilac','Gold','Sky','Berry','Lime','Mocha','Royal','Pearl']
+const hueNames=['Charcoal','Cream','Navy','Slate','Violet','Silver','Deep Navy','Plum','Cyan','Ash','Cobalt','Ivory']
 function changeLook(k,i){
  styled[k]=i
  if(!me.made&&k==='sex'&&i===1&&styled.hair<2){styled.hair=10;if($('s_hair'))$('s_hair').value=10}
@@ -160,8 +160,7 @@ function cities(){
 }
 function resumeWorld(){
  let v=me.lastSpot
- if(!v&&me.story?.at<chapters.length)return enter(0)
- if(!Array.isArray(v)||![6,7,12].includes(v.length)||!v.every(Number.isFinite)||!Number.isInteger(v[0])||!places[v[0]])return enter(14)
+ if(!Array.isArray(v)||![6,7,12].includes(v.length)||!v.every(Number.isFinite)||!Number.isInteger(v[0])||!places[v[0]]||!mapOpen(v[0]))return enter(14,[14,0,20,0,.05,Math.PI])
  return enter(v[0],v)
 }
 function stopTheme(){

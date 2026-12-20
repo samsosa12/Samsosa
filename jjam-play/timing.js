@@ -140,7 +140,7 @@ async function wav(source,button,returnFile=false){
  let len,ctx,name
  try{
  if(source)({layers,tempo,barStart,barEnd,fx,rhythm,jamming}=readTape(source))
- name=source?.title||'SIDE-B-'+tempo
+ name=source?.title||'JJAM-'+tempo
  len=Math.ceil(sr*N()*B());ctx=new OfflineAudioContext(2,len,sr)
  let m=mixer(ctx)
  for(let s=0;s<N()*4;s++)stepAudio(ctx,m.bus,s,s*B()/4)

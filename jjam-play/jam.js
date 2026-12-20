@@ -256,12 +256,12 @@ function storyTalk(a){
 function storySpots(){
  const counter=(x,z,name,action)=>{
  let s=roomSpot(x,z,name,action),dj=name.startsWith('Felix')
- s.a=body({...profileAt(Math.abs(x)%7),shirt:dj?0:18,phones:dj?4:0},false)
+ s.a=body({...profileAt(Math.abs(x)%7),shirt:dj?0:46,phones:dj?4:0},false)
  s.a.o.position.set(dj?0:x-1.15,0,dj?-4:z+.12);s.a.o.rotation.y=dj?0:Math.PI;s.bpm=dj?126:68
  }
  if(place===2){counter(14,11.4,'Mali · SPRAY',()=>currentStep()==='spray'?lessonSpray():canShop());counter(20,11.4,'Ploy · ART',()=>currentStep()==='art'?artBoard(false):ploy73())}
  if(place===1)counter(30,11.4,'Ren · CUSTOM LAB',customLab)
- if(place===10){roomSpot(0,-2,'JAM DJ',openDJ);roomSpot(-16,11,'SOSA CLUB',enterClub)}
+ if(place===10){roomSpot(0,-2,'JAM DJ',openDJ).labelY=1.72;roomSpot(-16,11,'SOSA CLUB',enterClub).labelY=2.05}
 }
 function walkSchedule(a,j,t,r,c){
  const block=Math.floor((Date.now()/1000+j*11)/50)%4

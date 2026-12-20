@@ -115,7 +115,7 @@ function optimize(o,target=scene){
 }
 let hero,pet,model,signs=[],walkers=[],spots=[],players=[],animal=[],fish,fishTime=0,views=[],jan,camTarget=new v3(),yaw=0,pitch=.14,stick=[0,0],keysDown={},previous=0,ambientVoice
 const clampX=x=>area84()?clamp(x,-99,99):place===14?clamp(x,-97,97):clamp(x,-43,43),clampZ=z=>area84()?clamp(z,-91,91):place===14?clamp(z,-89,89):clamp(z,-18,12)
-function build(i){arena88=null;cam.near=i===15?.32:.05;cam.updateProjectionMatrix();invalidate83();continent=null;obstacles=[];wild=[];lightsFX=[];
+function build(i){document.body.classList.toggle('r1Plaza',i===14);arena88=null;cam.near=i===15?.32:.05;cam.updateProjectionMatrix();invalidate83();continent=null;obstacles=[];wild=[];lightsFX=[];
  if(!ren)return
  if(model)studio.remove(model.o)
  if(scene?.background?.isTexture)scene.background.dispose()
@@ -227,7 +227,7 @@ function storefront(city){
  box(base,x,1.34,12.28,8.16,2.68,.29,black)
  box(base,x,2.52,11.95,8.38,.18,.91,trim)
  box(base,x,2.41,11.47,8.35,.042,.045,light)
- sign(x,2.86,11.58,'B-SIDE   /   STORE',5.1,.76,false)
+ sign(x,2.86,11.58,'JJ:AM   /   STORE',5.1,.76,false)
  box(base,x,.025,11.35,2.9,.045,1.55,trim)
  for(let d of [-1,1]){
  box(base,x+d*.507,1.13,12.06,.97,2.22,.08,'#305061')
@@ -384,7 +384,9 @@ function keyboardPack(torso,id,visible){
  }
  return pack
 }
-const footShadow=new T.MeshBasicMaterial({color:0x100d20,transparent:true,opacity:.34,depthWrite:false})
+const footShadow=new T.MeshBasicMaterial({color:0x0b0a18,transparent:true,opacity:.56,depthWrite:false})
+const footRingGeo=new T.RingGeometry(.82,1,36)
+const footRingMat=new T.MeshBasicMaterial({color:0x74f4e4,transparent:true,opacity:.62,depthWrite:false,side:T.DoubleSide})
 function body(p,walk=true,gear=walk,root97=null){
  const design=safeStyle(p.design)
  const base83=design?.base83,customTop=!!design?.fit&&design.fit<40
@@ -550,13 +552,16 @@ function body(p,walk=true,gear=walk,root97=null){
  if(!basic)cyl(elbow,0,-.264,0,fit?.114:.087,.051,fit?.129:.088,fit?col:dark)
  ball(elbow,0,-.323,0,.089,.101,.099,sk);arms.push({arm,elbow})
  }
+ if(!customTop)detail83(top,arms,legs,p,w,col,trim,fit,bottom,pc)
  if(design?.fit===40)labBadge(face,design);else if(design?.fit&&design.fit<40)labBadge(top,design)
  style88(p,torso,top,legs,col,pc,w,bottom);jewelLook(customTop?{...p,shirt:12}:p,face,top,arms);let pack=keyboardPack(torso,p.case,walk&&gear)
  pack.scale.x/=buildX;pack.scale.z/=buildZ
  let shadow=ball(o,0,.065,0,.38,.005,.255,dark)
  shadow.material=footShadow
+ let ring=null
+ if(walk){ring=new T.Mesh(footRingGeo,footRingMat);ring.rotation.x=-Math.PI/2;ring.position.set(0,.04,0);ring.scale.set(.43,.34,1);ring.visible=true;o.add(ring)}
  skipHidden81(o)
- return {o,torso,face,arms,legs,pack,shadow,phase:0}
+ return {o,torso,face,arms,legs,pack,shadow,ring,phase:0}
 }
 function shineGear(pack,t){
  const {skin,stars}=pack.userData
@@ -685,6 +690,39 @@ function animalModel(i){let o=group(scene),cat=[3,4,5,9,11].includes(i),bunny=i=
  else if(cat){link(tail,[0,0,0],[.1,.29,-.21],.038,e);link(tail,[.1,.29,-.21],[.14,.52,-.15],.033,e);ball(tail,.14,.52,-.15,.042,.044,.04,ivory)}
  else{link(tail,[0,0,0],[.09,.18,-.22],.065,c);ball(tail,.09,.18,-.22,.081,.075,.084,ivory)}
  return o}
+
+// JJ:AM Remaster: 2-head chibi puppies & kittens gathered around Gangmul in Chiang Mai.
+function babyAnimalModel(i){
+ const o=group(scene),cat=[3,4,5,9,11].includes(i),bunny=i===6||i===7
+ const c=['#d8954f','#f8f4eb','#784833','#e99847','#2b2838','#d3bca7','#fff3eb','#b2673e','#edb76c','#758698','#34343e','#fff4de'][i]||'#d8954f'
+ const darkc=shade83(c,.72),lightc=i===1?'#ffffff':'#f5e6cf'
+ o.userData.ears=[];o.userData.paws=[]
+ // Round baby body + big head (head is ~half the total height)
+ ball(o,0,.172,0,.152,.138,.176,c)
+ ball(o,0,.186,.085,.112,.1,.1,lightc)
+ // Little paws: petMotion pins their y to .13, so keep that anchor
+ for(let d of [-1,1])for(let a of [-1,1])o.userData.paws.push(cyl(o,d*.086,.13,a*.115,.045,.17,.045,d===a?c:darkc))
+ ball(o,0,.425,.012,.216,.203,.196,c)
+ // Muzzle & big glossy eyes
+ ball(o,0,.375,.178,.092,.068,.07,cat?lightc:lightc)
+ ball(o,0,.398,.236,.025,.02,.018,'#2a1c26')
+ for(let d of [-1,1]){
+  ball(o,d*.086,.45,.183,.037,.045,.027,'#1b1726')
+  ball(o,d*.076,.468,.204,.012,.014,.01,'#ffffff')
+  ball(o,d*.096,.432,.202,.012,.01,.008,'#fff3de')
+  if(cat){const ear=mesh(o,cone,d*.128,.59,.03,.064,.12,.052,c);ear.rotation.z=-d*.2;mesh(o,cone,d*.128,.582,.064,.034,.072,.026,'#f3a4aa').rotation.z=-d*.2;o.userData.ears.push(ear)}
+  else{const ear=ball(o,d*.176,.5,.02,.072,.135,.066,d===1&&i===2?darkc:c);ear.rotation.z=d*.34;o.userData.ears.push(ear)}
+ }
+ if(i===1)for(let k=0;k<3;k++)ball(o,Math.sin(k*2.2)*.115,.49+k*.03,-.13,.055,.05,.05,darkc)
+ if(i===2){ball(o,0,.545,0,.115,.085,.11,c);ball(o,0,.5,.08,.15,.11,.13,c);ball(o,-.12,.48,.03,.075,.075,.075,c);ball(o,.12,.48,.03,.075,.075,.075,c)}
+ if(i===3)for(let k=-1;k<=1;k++)ball(o,k*.07,.59,.02,.024,.07,.022,shade83(c,.72))
+ if(i===4){ball(o,0,.36,.19,.07,.05,.055,'#f4efe6');ball(o,0,.445,.017,.217,.19,.195,'#2b2838')}
+ if(i===5){for(let d of [-1,1])ball(o,d*.11,.42,.12,.11,.13,.1,'#8a7568')}
+ const tail=o.userData.tail=group(o,0,.17,-.15)
+ if(cat){link(tail,[0,0,0],[.07,.2,-.15],.03,darkc);link(tail,[.07,.2,-.15],[.12,.36,-.1],.027,darkc);ball(tail,.12,.36,-.1,.036,.038,.034,lightc)}
+ else{link(tail,[0,0,0],[.08,.12,-.14],.045,darkc);ball(tail,.08,.12,-.14,.06,.055,.06,lightc)}
+ return o
+}
 function petMotion(o,t,speed=0){
  const w=Math.min(1,speed*.35)
  o.userData.tail.rotation.y=.79*Math.sin(t*6)
@@ -694,7 +732,7 @@ function petMotion(o,t,speed=0){
 const routes=[[-36,-12],[-24,9],[-12,-13],[0,-1],[12,9],[24,-2],[36,8]]
 const bandNames=[['Blue','Moses','June','Kilo','Ivy','Dusty','Sol'],['Haru','Ren','Yuki','Rin','Sora','Mio','Sho'],['Nok','Mai','Dao','Pim','Niran','강물이','Lek']]
 let delta=.02,activeBus=null,streetClock=0,streetStep=0,streetGain=null,stageName='',recoveryTime=0,localAmbient
-function profileAt(j){return {shirt:(j*5+place+2)%12,pants:(j+1)%6,shoe:(j+4)%12,case:j%12,skin:(j+place)%5,sex:j%2,hair:(j*7+place)%15,dye:(j*5+place)%12,fit:j%4,face:j%2?j%3:(j+1)%4}}
+function profileAt(j){return {...npcLook83(j,place),case:j%12,skin:(j+place)%5,sex:j%2,hair:(j*7+place)%15,dye:(j*5+place)%12,fit:j%4,face:j%2?j%3:(j+1)%4}}
 let turnLook=0,studio=new T.Scene(),lens=new T.PerspectiveCamera(38,1,.05,20)
 let lamp=new T.DirectionalLight(0xfff1dd,1.12);lamp.position.set(3,5,6)
 studio.add(lamp,new T.HemisphereLight(0xfffaff,0xe6bdad,1.16))
@@ -767,7 +805,7 @@ function makeBoutique(){
  cyl(room,x,2.529,-.63,.143,.025,.143,light)
  }
  let c=document.createElement('canvas');c.width=768;c.height=152
- let ctx=c.getContext('2d');ctx.fillStyle='#211a20';ctx.fillRect(0,0,768,152);ctx.textAlign='center';ctx.fillStyle='#ffda86';ctx.font='900 italic 118px Arial';ctx.shadowColor='#ff7d32';ctx.shadowBlur=19;ctx.fillText('B-SIDE',384,118)
+ let ctx=c.getContext('2d');ctx.fillStyle='#211a20';ctx.fillRect(0,0,768,152);ctx.textAlign='center';ctx.fillStyle='#ffda86';ctx.font='900 italic 118px Arial';ctx.shadowColor='#ff7d32';ctx.shadowBlur=19;ctx.fillText('JJ:AM',384,118)
  let map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
  let badge=new T.Mesh(new T.PlaneGeometry(1.66,.33),new T.MeshBasicMaterial({map}));badge.position.set(0,2.74,-1.13);root.add(badge)
  optimize(room,root)
@@ -788,10 +826,10 @@ function loadCity(){
 function populate(){if(place===14)venues78();else storySpots();if(place===10)clubStreet();
  if(place===5)roomSpot(0,-15,"Echo Cave",()=>enter(9));if(place!==14&&cuts[place])salonSpot();if(place===6)addSpot(doorX,doorZ,'Bondi · '+tr('옷 상점','Store'),'shop');if(place<5){
  const clerk=addSpot(-6,11.58,'SOSA · LP','lp')
- clerk.a=body({...profileAt(3),hat:2,eyes:3,shirt:19,pants:18},false);clerk.a.o.position.set(-7.2,0,11.14);clerk.a.o.rotation.y=Math.PI;clerk.bpm=78
+ clerk.a=body({...profileAt(3),hat:2,eyes:3,shirt:46,pants:40},false);clerk.a.o.position.set(-7.2,0,11.14);clerk.a.o.rotation.y=Math.PI;clerk.bpm=78
  addSpot(doorX,doorZ,tr('악기 · 옷 상점','Store'),'shop')}
  ;(place===14?routes78:routes).forEach(([x,z],j)=>{if(place===10){if(j!==2&&j!==3)return;x=j===2?-12:24;z=j===2?-13:8}if(place===5){if(j===0||j===6)return;if(j===3)z=-5}
- let a=body(place===10?{...profileAt(j),shirt:0,pants:0}:profileAt(j),false),kind=place===5?2+j%2:[0,1,2,3,4,5,6][(j+place*2)%7],name=bandNames[place][j],o=a.o
+ let a=body(place===2&&bandNames[place][j]==='강물이'?gangmulLook83():place===10?{...profileAt(j),shirt:0,pants:0}:profileAt(j),false),kind=place===5?2+j%2:[0,1,2,3,4,5,6][(j+place*2)%7],name=bandNames[place][j],o=a.o
  o.position.set(x,.026,z);if(place===14)o.rotation.y=Math.atan2(-x,-z);else if(z>5)o.rotation.y=Math.PI
  let set=group(o,0,0,.51),timbre=([0,10,29,133,165,157,4])[kind]
  if(place===10){kind=1;cyl(set,.29,1.45,-.19,.04,.35,.04,dark);ball(set,.29,1.65,-.19,.074,.083,.074,ivory)}
@@ -810,7 +848,7 @@ function populate(){if(place===14)venues78();else storySpots();if(place===10)clu
  let cs=addSpot(-26,-18,'cos','fish');cs.a=body(profileAt(11),false);cs.a.o.position.set(-26,0,-18.1);cs.a.o.rotation.y=Math.PI
  link(cs.a.o,[.4,.84,.25],[.4,2.1,2.5],.028,'#633b22');link(cs.a.o,[.4,2.1,2.5],[.4,-.09,2.8],.005,ivory)
  fish=group(scene,-25.8,0,-20.9);ball(fish,0,0,0,.3,.15,.12,'#ffad41');mesh(fish,cone,.29,0,0,.16,.22,.11,'#ffd56d').rotation.z=1.57
- for(let k=0;k<6;k++){let a=animalModel(k);a.position.set(24+Math.cos(k*.57)*1.78,0,-1.2+Math.sin(k*.57)*1.24);a.rotation.y=Math.PI;animal.push(a)}
+ for(let k=0;k<6;k++){let a=babyAnimalModel(k);a.position.set(24+Math.cos(k*.57+ .18)*1.58,0,-1.2+Math.sin(k*.57+.18)*1.14);a.rotation.y=Math.PI+.35*Math.sin(k*1.9);a.scale.setScalar(.92+((k*7)%3)*.045);animal.push(a)}
  }
 }
 function quietBand(){busBars=[];lastBusLabel="";$("busGuide").hidden=true;if(streetGain){streetGain.gain.cancelScheduledValues(ac.currentTime);streetGain.gain.setTargetAtTime(0,ac.currentTime,.009);let old=streetGain;setTimeout(()=>old.disconnect(),45)}streetGain=activeBus=null}
@@ -1031,7 +1069,7 @@ onblur=resetMove
 function navigate(x,z,label){if(playing)instrument();closeBox();path={x,z,label};say(tr('이동 중 · ','Walking to ')+label)}
 function mapView(){if(area84())return travel84();if(place===3)return flightPanel();
  popup(places[place],'<canvas id=map width=860 height=300></canvas><p>'+tr('지도를 좌우로 밀기 · 핀을 눌러 이동 · 직접 조작 시 취소','Swipe map · tap to move · steer to cancel')+'</p><div id=pins class=row></div>')
- if(place===14)return map78();if(onLand(place))return atlas();roadMap();let c=$('map'),g=c.getContext('2d'),X=x=>430+x*9,Y=z=>164+z*8.2
+ if(place===14)return map78();if(onLand(place))return r1CityMap();roadMap();let c=$('map'),g=c.getContext('2d'),X=x=>430+x*9,Y=z=>164+z*8.2
  g.fillStyle='#28433c';g.fillRect(0,0,860,300);g.fillStyle='#4189ad';g.fillRect(0,0,860,11);g.fillStyle='#9a8872';g.fillRect(0,Y(1),860,33)
  for(let s of [...spots,{x:px,z:pz,n:me.name,type:'me'}]){
  let x=X(s.x),y=Y(s.z);g.fillStyle=s.type==='shop'?'#ffac4c':s.type==='me'?'#77fffa':'#ffefcf';g.beginPath();g.arc(x,y,11,0,pi);g.fill();g.font='bold 18px Arial';g.textAlign='center';g.fillText(s.n,x,y<48?y+32:y-18)
@@ -1192,7 +1230,7 @@ function paint(ms){
   if(swim84()&&dive84>.26)cam.position.set(px,terrain84.sea-.16-dive84*.58,pz);cam.updateMatrixWorld();if(spray48){$('sprayBar').hidden=!!inspection;if(!inspection)spray48.update()};tagIndex=0;storeBeacon();drawBusGuide()
  hero.breakOffset=0;hero.o.rotation.z=0;hero.o.position.set(px,lift,pz);hero.o.rotation.set(0,spray48?yaw+Math.PI:heading,0,"YXZ");hero.o.visible=!(place===14&&arena88?.active&&(arena88.close89||armLength<1.2))&&!playing&&(!spray48||!!inspection)&&(!following||armLength>.44);animate(hero,flying||ride||jet84&&jumpY>0?0:speed,t);poseBody(hero,ride&&!playing,gesture,slide?0:jumpY,spinY,t,me.case)
  stride93(hero,speed>5.1&&running88()&&!jumpY,flight93(),!gesture&&place!==3&&!ride&&!jet84&&!swim84()&&!playing&&!seated83&&!spray48)
- wearCan(hero,canState(),t);showHeld83(hero,held83,t);sit83(hero,seated83&&!ride&&!playing);flipPose(hero,spray48?yaw+Math.PI:heading,flipAngle());if(ride)hero.shadow.visible=false;hero.pack.visible=!hero.breaking&&!ride&&unlocked('piano');if(slide)slidePose(hero,slide.kind,slide.side,t)
+ wearCan(hero,canState(),t);showHeld83(hero,held83,t);sit83(hero,seated83&&!ride&&!playing);flipPose(hero,spray48?yaw+Math.PI:heading,flipAngle());if(ride)hero.shadow.visible=false;if(hero.ring)hero.ring.visible=!ride;hero.pack.visible=!hero.breaking&&!ride&&unlocked('piano');if(slide)slidePose(hero,slide.kind,slide.side,t)
  vehicle84(hero,mode84(),t,me.case);snowFrame88()
  if(place===3){
  if(flying&&!ride){hero.o.position.y+=.09*Math.sin(t*1.65);floatPose(hero,t,thrust,bank)}
@@ -1218,7 +1256,7 @@ function paint(ms){
  if(questGiver(a)){
  const pos=a.a?.o.position
  tag(pos?.x??a.x,2.34,pos?.z??a.z,chapters[me.story.at][2]+(a===activeBus&&busBars.length?' · '+guideNow().bpm+' BPM · '+guideNow().n.label:''),'#fff8db','',questActive()?'accepted':'available')
- }else if(place===10&&a.type==='npc'&&a===activeBus)tag(a.x,2.23,a.z,a.n,'#ffa699',verse(a,Math.floor(streetStep/16)%8));else if(a.type!=='shop'&&!(place===14&&isDoor(a)&&a.n!=='JAM DJ'))tag(a.x,2.23,a.z,a===activeBus&&busBars.length?a.n+' · '+guideNow().bpm+' BPM · '+guideNow().n.label:a.n)}
+ }else if(place===10&&a.type==='npc'&&a===activeBus)tag(a.x,2.23,a.z,a.n,'#ffa699',verse(a,Math.floor(streetStep/16)%8));else if(a.type!=='shop'&&!(place===14&&isDoor(a)&&a.n!=='JAM DJ'))tag(a.x,a.labelY??2.23,a.z,a===activeBus&&busBars.length?a.n+' · '+guideNow().bpm+' BPM · '+guideNow().n.label:a.n)}
  for(let j=0;j<walkers.length;j++)stroll(walkers[j],j,j<guestCount,t)
  if(ms-lastPress>24000&&presses.length)endShow()
  renderPeers(t)

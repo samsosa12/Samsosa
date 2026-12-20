@@ -35,6 +35,7 @@ function buildLand(dome,sun){
  }
  scene=world;useChunk(parts.get(current))
  continent={parts,world,dome,sun,hemi};streetMural()
+ if(typeof cityR1==='function'&&(current===10||current===2))cityR1(current)
  if(wallsReady()){
  parkGuests97();rebuildDots();wallState.scan=null;wallState.district=-1;wallTick()
  }else restorePaint()
@@ -110,28 +111,19 @@ function acrossTo(i,x=0,z=3){
  if(Math.abs(off)>2){yaw=off>0?-Math.PI/2:Math.PI/2;pitch=.08}
 }
 function overview(){
- const wrap=document.createElement('div')
- wrap.id='worldStrip'
+ const wrap=document.createElement('div');wrap.id='worldStrip'
  const header=document.createElement('header')
- header.textContent=tr('지상 전체 지도 · 서로 이어진 순환로','WORLD MAP · One continuous loop')
- wrap.append(header)
- const row=document.createElement('div');wrap.append(row)
- const localNames=tr(['뉴욕','도쿄','치앙마이','','서울','무인도','호주','몽골','','','베를린'],places)
- for(let i of routeLine){
- const b=document.createElement('button')
- b.style.setProperty('--zone',skyAt(i)[0]);b.style.setProperty('--horizon',skyAt(i)[1])
- b.className=i===place?'here':''
- b.title=places[i]
- b.innerHTML='<b>'+localNames[i]+'</b><small>'+(i===place?tr('현재 위치','Here'):Math.round(Math.abs(wrappedDX(worldX(i,0)-worldX(place,px))))+' m')+'</small>'
- if(i===place){let marker=document.createElement('i');marker.style.left=clamp((px+43)/86*100,3,97)+'%';b.append(marker)}
- b.onclick=()=>acrossTo(i);row.append(b)
+ header.textContent=tr('지금 열린 3곳 · 바로 이동','3 OPEN AREAS · JUMP IN');wrap.append(header)
+ const row=document.createElement('div');row.className='r1StripRow';wrap.append(row)
+ for(const m of R1.MAPS){
+  const b=document.createElement('button');b.className=(m.i===place?'here':'')+' r1StripCard';b.style.setProperty('--c',m.color)
+  b.innerHTML='<b>'+tr(m.ko,m.en)+'</b><small>'+m.name+(m.i===place?' · '+tr('현재 위치','Here'):' ↗')+'</small>'
+  b.onclick=()=>r1Trip(m.i);row.append(b)
  }
- const hint=document.createElement('small')
- hint.textContent=tr('지역을 누르면 길을 따라 이동해. 베를린과 뉴욕도 이어져 있어.','Tap a district to ride there. Berlin loops back to New York.')
- wrap.append(hint)
+ const locked=document.createElement('small');locked.className='r1StripLocked'
+ locked.textContent=tr('준비 중 · ','Coming soon · ')+R1.LOCKED.map(([ko,en])=>tr(ko,en)).join(' · ')
+ wrap.append(locked)
  $('map').before(wrap)
- row.scrollLeft=row.querySelector('.here').offsetLeft-row.offsetLeft-row.clientWidth/2+31
- if(place===2)hint.textContent=tr('오른쪽 선착장에서 보드로 바다를 건너면 무인도야.','Ride east across the water to Ember Island.')
 }
 
 const hoverLift=t=>.55+.052*Math.sin(3*t)

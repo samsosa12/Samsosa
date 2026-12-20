@@ -408,7 +408,8 @@ function roadMap(){
  let rail=document.createElement('button');rail.textContent=tr('펜스','Fence');rail.onclick=railStart;bar.append(rail)
  let help=document.createElement('button');help.textContent='FLOW ?';help.onclick=flowGuide;bar.append(help)
  }
- let b=document.createElement('button');b.textContent=(place===8||place===9)?'↩ EXIT':tr('✦ 우주','✦ Orbit');b.onclick=()=>(place===8||place===9)?spots.find(s=>s.n==='EXIT').action():orbitMenu();bar.append(b);$('map').before(bar)
+ if(place===8||place===9){let b=document.createElement('button');b.textContent='↩ EXIT';b.onclick=()=>spots.find(s=>s.n==='EXIT').action();bar.append(b)}
+ if(bar.children.length)$('map').before(bar)
 }
 function districtCostume(a,j){
  if(j===3||j===7)a.dog=animalModel(j===3?0:1)

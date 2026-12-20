@@ -81,3 +81,49 @@ body #eat83{left:max(12px,env(safe-area-inset-left));right:auto;bottom:calc(var(
  body:not(.playing):not(.spraying) #interact[data-hot91]::after{inset:50% auto auto -10px!important;transform:translateY(-50%)!important}
  body:not(.playing):not(.spraying) #near74[data-hot91]::after{inset:auto 3px 2px auto!important}
 }
+
+/* ---- JJ:AM Remaster Phase 1 · readability, world map nav, floor guide ---- */
+:root{--r1-cyan:#5de6e0;--r1-purple:#a57cff}
+dialog{background:#0f121efa!important;border:1px solid #ffffff42!important;box-shadow:0 26px 90px #03040bd9!important}
+dialog::backdrop{background:#06081299!important;backdrop-filter:blur(2px)}
+dialog .top{background:#121626!important;border-bottom:1px solid #ffffff1f}
+dialog p,dialog small{color:#e6e0d2}
+button{background:#ffffff22;border-color:#ffffff40}
+button:hover:not(:disabled){border-color:#ffffff77}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #5de6e0;outline-offset:2px}
+button.accent,button.on,.on{text-shadow:none}
+#hud button,#actions button{background:#0b0f1bf2!important;border:1px solid #ffffff38;box-shadow:0 2px 10px #0008}
+#hud button.on,#hud button.accent{border-color:#ffcf87}
+#tags span{background:#0f1223e8;border:1px solid #ffffff2b;font-weight:700;padding:4px 9px}
+#msg,#toast{background:#0b0e1ceb}
+#storePin{background:#0b0f1bf2;border:1px solid #ffcf87aa}
+.r1NavHost{margin:6px 0 4px}
+.r1WorldNav{display:flex;flex-direction:column;gap:6px}
+.r1MapCards{display:grid;grid-template-columns:1fr;gap:6px}
+.r1MapCard{position:relative;display:flex;align-items:center;gap:9px;text-align:left;padding:9px 12px;border-radius:14px;background:linear-gradient(135deg,#1d2236,#141727);border:1px solid #ffffff33;color:#f4efe4;min-width:0}
+.r1MapCard span{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.r1MapCard b{font-size:14px;color:#fff8ea;line-height:1.2}
+.r1MapCard small{font-size:10.5px;color:#c8cddc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;line-height:1.25}
+.r1MapCard em{margin-left:auto;font-style:normal;font-size:11px;color:#ffd79c;white-space:nowrap}
+.r1MapCard .r1Ring{width:11px;height:11px;border-radius:50%;border:3px solid var(--c);box-shadow:0 0 9px var(--c);flex:0 0 auto}
+.r1MapCard.on{border-color:var(--c);background:linear-gradient(135deg,#283353,#171c30);box-shadow:inset 0 0 0 1px var(--c)}
+.r1LockedRow{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.r1LockedLabel{font-size:11px;color:#ffcf8a;font-weight:700}
+.r1LockedChip{font-size:10px;padding:3px 8px;border-radius:20px;background:#ffffff0f;border:1px dashed #ffffff33;color:#9aa0b4}
+.r1FlowBar{margin:4px 0}
+.r1StripRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.r1StripCard{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;padding:9px 11px;background:linear-gradient(135deg,#1d2236,#141727);border:1px solid #ffffff33}
+.r1StripCard b{color:#fff6e4}
+.r1StripCard small{color:#c6cbdb}
+.r1StripCard.here{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.r1StripLocked{display:block;margin-top:5px;color:#9aa0b4}
+@media(max-width:660px){.r1MapCard{padding:8px 10px}.r1StripRow{grid-template-columns:1fr}}
+#guideSkip{position:fixed;z-index:6;left:calc(var(--edge) + 128px);bottom:max(30px,calc(env(safe-area-inset-bottom) + 26px));padding:8px 14px;border-radius:20px;background:#0b1020f2;border:1px solid #5de6e0aa;color:#b9f7f2;font-size:12px;box-shadow:0 4px 16px #0009}
+.intro #guideSkip,.view #guideSkip,body:has(dialog[open]) #guideSkip{display:none}
+@media(max-height:520px){#guideSkip{bottom:24px;left:calc(var(--edge) + 120px)}}
+
+.r1MapCard.on b{color:#241722!important}
+.r1MapCard.on small{color:#3f2a25!important}
+.r1MapCard.on em{color:#3f2a25!important}
+.r1MapCard.on .r1Ring{border-color:#241722;box-shadow:none}
+body:not(.r1Plaza) #guideSkip{display:none}

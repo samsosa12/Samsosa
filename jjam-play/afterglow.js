@@ -7,7 +7,7 @@ const routes78=[[12,29],[-12,29],[35,9],[35,-19],[9,-29],[-35,16],[-35,-12]]
 let plaza78,loading78=false
 async function startMain79(intro){
  if(intro&&!(me.story?.at>=chapters.length)){
- me.themeStart83=true;enter(0,[0,0,5,0,.06,Math.PI]);journal();return
+ me.themeStart83=true;enter(14,[14,0,20,0,.06,Math.PI]);journal();return
  }
  const v=me.lastSpot
  if(v&&onLand(v[0]))me.glowOrigin=v.slice(0,6)
@@ -80,9 +80,11 @@ function build78(dome){
  continent={parts:new Map([[14,{root:base,spots}]]),dome,motion}
  populate();gates84();streetDoors83();winter83(dome)
  if(wallsReady()){parkGuests97();rebuildDots();wallState.scan=null;wallState.district=-1;wallTick()}else restorePaint()
+ if(typeof plazaR1==='function')plazaR1()
  resize3()
 }
 function frame78(t){
+ if(typeof frameR1==='function')frameR1(t)
  winterFrame83(t);doorFrame83(t)
  continent.dome.position.set(px,0,pz)
  const a=plaza78.train,f=t*5.5%120,i=Math.floor(f)
@@ -98,7 +100,7 @@ function venues78(){
  for(const k of [-3,3])box(desk,k,1,0,1,2.1,1,'#272039')
  decks3(desk,0)
  for(const k of [-3,0,3])obstacles.push(Object.assign([-15+k,-17.6,k?1:2,k?3.1:2.35,'solid'],{half:[k?.52:1.8,.56]}))
- roomSpot(-15,-16,'JAM DJ',openDJ)
+ roomSpot(-15,-16,'JAM DJ',openDJ).labelY=2.86
  // x,z are the threshold on the street, angle points out of the facade.
  for(const [name,x,z,r,service] of [
  ['SOSA LP SHOP',21,-7,0,'lp'],['JAM WEAR  /  KEYS',-23,-50,0,'shop'],
@@ -156,25 +158,30 @@ function glide78(dt,u,v){
 }
 function map78(){
  const c=$('map'),g=c.getContext('2d')
- c.width=800;c.height=736;c.style.cssText='width:100%;height:auto;max-height:55vh'
- g.translate(400,368);g.scale(4,4)
- g.fillStyle='#35283f';g.fillRect(-100,-92,200,184)
- g.fillStyle='#644563'
+ c.width=800;c.height=736;c.style.cssText='width:100%;height:auto;max-height:52vh'
+ const host=document.createElement('div');host.className='r1NavHost';host.innerHTML=r1MapCards(14);c.before(host)
+ g.clearRect(0,0,800,736)
+ g.save();g.translate(400,368);g.scale(4,4)
+ g.fillStyle='#33294a';g.fillRect(-100,-92,200,184)
+ g.fillStyle='#5a4a78'
  for(const [x,z,w,d] of plaza78.solidXZWH)g.fillRect(x-w/2,z-d/2,w,d)
  g.fillStyle='#ae725e';g.beginPath();g.arc(21,-15,6.63,0,7);g.fill()
- g.strokeStyle='#a998bd';g.lineWidth=.65
+ g.fillStyle='#2c6f7c';g.beginPath();g.arc(0,-1.6,2.7,0,7);g.fill()
+ g.strokeStyle='#a998bd';g.lineWidth=.55
  for(const [a,b] of plaza78.grinds){g.beginPath();g.moveTo(a[0],a[2]);g.lineTo(b[0],b[2]);g.stroke()}
+ if(typeof R1!=='undefined'&&R1.state.guide){g.strokeStyle='#6ff0e6';g.lineWidth=.7;g.setLineDash([1.1,1.2]);g.beginPath();R1_GUIDE_PATH.forEach(([x,z],k)=>k?g.lineTo(x,z):g.moveTo(x,z));g.stroke();g.setLineDash([])}
+ const shown=spots.filter(s=>s.n!=='RIO'&&s.n!=='PATTAYA')
  function go(s){if(s.n==='JAM DJ')navigate(-15,-16,s.n);else if(isDoor(s))doorRoute(s);else navigate(s.x+1.5*Math.sin(s.a?.o.rotation.y||0),s.z+1.5*Math.cos(s.a?.o.rotation.y||0),s.n)}
- g.font='bold 3.3px sans-serif';g.textAlign='center'
- for(const s of [...spots,{x:px,z:pz,n:'◆',type:'me'}]){
+ g.font='bold 3.1px sans-serif';g.textAlign='center'
+ for(const s of [...shown,{x:px,z:pz,n:'◆',type:'me'}]){
  g.fillStyle=s.type==='me'?'#fff':isDoor(s)?'#ffc585':'#8ceadb'
- g.beginPath();g.arc(s.x,s.z,1.45,0,7);g.fill();g.fillText(s.n,s.x,s.z-2.5)
+ g.beginPath();g.arc(s.x,s.z,1.35,0,7);g.fill();g.fillText(s.n,s.x,s.z-2.4)
  if(s.type==='me')continue
  const b=document.createElement('button');b.textContent=s.n;b.onclick=()=>go(s);$('pins').append(b)
  }
+ g.restore()
  c.onclick=e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*200/r.width-100,z=(e.clientY-r.top)*184/r.height-92
- const s=spots.find(p=>Math.hypot(x-p.x,z-p.z)<7);if(s)go(s)}
- const back=document.createElement('button');back.textContent='↩ '+tr('테마월드','Theme World');back.onclick=toggle78;c.before(back)
+ const s=shown.find(p=>Math.hypot(x-p.x,z-p.z)<7);if(s)go(s)}
 }
 function bank78(x,z){
  return (Math.abs(z-4)<7&&x<=-25&&x>=-30.4&&px<=-24.9&&Math.abs(pz-4)<7||

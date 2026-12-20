@@ -1,15 +1,17 @@
 // Winter street collection. Preserve all pre-existing garment indices.
 const bands83=['#fff0dd','#211f33','#eb5c52','#00bba7','#7197ff','#ffa9d3','#b1e555','#a078fa']
 const faceLabels83=()=>tr(['기본','아몬드형','둥근 눈','수염','주근깨','각진 턱','좁은 눈매','긴 얼굴'],['Classic','Almond','Round eyes','Beard','Freckles','Square jaw','Narrow eyes','Oval'])
+// JJ:AM Remaster art spec · 70 charcoal/navy · 20 cream/silver · 10 neon purple/cyan
+const ART83={ink:'#1b2033',charcoal:'#242736',navy:'#1e2b48',slate:'#343a4a',cream:'#eadfca',silver:'#c4cad6',purple:'#8b66f0',cyan:'#43d9d6',plum:'#4a3566'}
 const premium83=[
- ['#263444','#ceef85','Night Shift Puffer','Night Shift Cargo','Moss Hiker'],
- ['#cdd1da','#373c4f','Polar Crew','Polar Parachute','Ice Slip-on'],
- ['#7a2337','#efbb94','Velvet Varsity','Velvet Track','Carmine High'],
- ['#865b9a','#fbbba7','Iris Rugby','Iris Bootcut','Iris Suede'],
- ['#345744','#ffbd3e','Field Shell','Field Utility','Thicket Boot'],
- ['#ce632e','#392c35','Burnt Fleece','Clay Stacks','Ember Runner'],
- ['#282438','#87fcdc','Phantom Anorak','Phantom Cargo','Phantom Tech'],
- ['#f3dbc1','#b63846','Cream Moto','Canvas Carpenter','Cream Court']
+ ['#232a3a','#4de4de','Night Shift Puffer','Night Shift Cargo','Moss Hiker'],
+ ['#d9d5c8','#27324e','Polar Crew','Polar Parachute','Ice Slip-on'],
+ ['#2b2e3e','#efe3c9','Velvet Varsity','Velvet Track','Carmine High'],
+ ['#6f4bb5','#d7d2c4','Iris Rugby','Iris Bootcut','Iris Suede'],
+ ['#22324d','#e9ddc4','Field Shell','Field Utility','Thicket Boot'],
+ ['#3b2a4a','#a57cff','Burnt Fleece','Clay Stacks','Ember Runner'],
+ ['#1b2033','#5de6e0','Phantom Anorak','Phantom Cargo','Phantom Tech'],
+ ['#e8dfcc','#253355','Cream Moto','Canvas Carpenter','Cream Court']
 ]
 for(const [color,trim,shirt,pants,shoe] of premium83){
  clothing.push(color)
@@ -171,4 +173,64 @@ function sneaker83(p,d,root,sx,boot){
  }
  box(root,0,-.372,-.134,sx*1.24,.048,.048,c)
  box(root,d*sx,-.38,.024,.017,.04,.162,c).rotation.x=i%2?.28:-.33
+}
+
+// ---- JJ:AM Remaster: unified NPC looks, art details & Gangmul's trainer outfit ----
+const look83=[
+ {shirt:0,pants:13,shoe:12,hat:0,phones:0},
+ {shirt:1,pants:2,shoe:41,hat:0,phones:5},
+ {shirt:42,pants:40,shoe:46,hat:0,phones:0},
+ {shirt:43,pants:41,shoe:43,hat:0,phones:0},
+ {shirt:46,pants:13,shoe:12,hat:0,phones:6},
+ {shirt:3,pants:1,shoe:2,hat:0,phones:0},
+ {shirt:44,pants:3,shoe:44,hat:0,phones:0},
+ {shirt:9,pants:2,shoe:5,hat:0,phones:0},
+ {shirt:7,pants:6,shoe:46,hat:0,phones:0},
+ {shirt:2,pants:9,shoe:41,hat:0,phones:0},
+ {shirt:6,pants:3,shoe:6,hat:0,phones:6},
+ {shirt:5,pants:0,shoe:46,hat:0,phones:0}
+]
+function npcLook83(j,place){
+ const L=look83[Math.abs(j*7+(place||0)*3)%look83.length]
+ const fallback={shirt:(j*5+(place||0)+2)%12,pants:(j+1)%6,shoe:(j+4)%12}
+ return {shirt:L?L.shirt:fallback.shirt,pants:L?L.pants:fallback.pants,shoe:L?L.shoe:fallback.shoe,hat:L?L.hat:0,phones:L?L.phones:0}
+}
+function gangmulLook83(){
+ return {shirt:43,pants:40,shoe:41,hat:0,phones:5,skin:2,sex:1,hair:7,dye:8,fit:2,face:2}
+}
+const shadeCache83=new Map()
+function shade83(c,m=.82){const k=c+m;let v=shadeCache83.get(k);if(!v){v='#'+new T.Color(c).multiplyScalar(m).getHexString();shadeCache83.set(k,v)}return v}
+function detail83(top,arms,legs,p,w,col,trim,fit,bottom,pc){
+ const neon=p.shirt===43||p.shirt===45||p.shirt===4||p.shirt===8?ART83.purple:p.shirt>=40?(p.shirt===46||p.shirt===40?ART83.cyan:accent83(p.shirt,trim)):p.shirt===7?ART83.purple:p.shirt===2||p.shirt===6?ART83.cyan:trim
+ // Hood lining & cord tips
+ if(fit===2){
+  ball(top,0,.622,-.173,.262,.14,.104,'#171b29')
+  for(const d of [-1,1])ball(top,d*.056,.392,.25,.021,.035,.018,neon)
+ }
+ // Crew collar band / varsity rib
+ if(fit===0)cyl(top,0,.649,0,.176,.027,.151,trim)
+ if(fit===1&&p.shirt<40)for(const d of [-1,1])box(top,d*.094,.61,.141,.114,.036,.06,neon).rotation.z=-d*.4
+ // Zipper teeth & pull
+ if(fit===1||fit===3||fit===4||fit===6){
+  const z=fit===6?.271:.249
+  for(let j=0;j<9;j++)box(top,0,bottom+.075+j*((.555-bottom)/9),z,.029,.012,.012,dark)
+  box(top,0,.492,z+.007,.05,.021,.016,neon)
+ }
+ if(fit===5)box(top,0,.566,.236,.013,.128,.016,trim)
+ // Neon stitch along hem
+ if(p.shirt<48)cyl(top,0,bottom+.036,0,w+.032,.009,.234,neon)
+ // Sleeve cuff stitch
+ for(let i=0;i<2;i++){const d=i?1:-1;cyl(arms[i].arm,.022*d,-.238,0,.137,.01,.157,neon)}
+ // Cargo pocket + flap stitch on non-premium trousers
+ if(p.pants<40&&![2,6,9,18].includes(p.pants))for(let i=0;i<2;i++){
+  const d=i?1:-1,leg=legs[i].leg
+  box(leg,d*.147,-.216,.025,.046,.13,.148,shade83(pc,.8))
+  box(leg,d*.15,-.154,.026,.053,.032,.153,neon)
+ }
+ // Pet-trainer cross strap & treat pouch for headphone wearers
+ if(p.phones){
+  link(top,[-.196,.585,.19],[.196,.205,.208],.017,neon)
+  box(top,.2,.185,.21,.114,.122,.062,ART83.ink)
+  box(top,.2,.245,.212,.119,.023,.064,neon)
+ }
 }

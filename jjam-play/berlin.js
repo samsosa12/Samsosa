@@ -18,16 +18,24 @@ function berlinBuildings(){decks3(base,-3)
  }
  for(let x=-42;x<43;x+=7)box(base,x,2.5,-18,.45,5,.55,'#545262')
  box(base,0,5,-18,86,.75,2,'#3a3949')
- for(let j=-8;j<9;j++)box(base,j,0,-1,.96,.055,6,j%2?'#543457':'#333349')
+ for(let j=-8;j<9;j++)box(base,j,0,-1,.96,.055,6,j%2?'#e6dcc8':'#3a4066')
+ for(const z of [-4.06,2.06])box(base,0,.075,z,17.2,.02,.07,'!#4be3e0')
+ for(const x of [-8.55,8.55])box(base,x,.075,-1,.07,.02,6.2,'!#a57cff')
+ for(let j=-8;j<9;j+=2)box(base,j,0,-1.06,.34,.06,.05,'!#5de6e0')
  box(base,-16,1.38,11.74,2.48,2.76,.14,'#100b1b')
  for(const d of [-1,1])box(base,-16+d*1.21,1.39,11.64,.075,2.78,.08,'!#ff5075')
  box(base,-16,.022,10.9,2.4,.04,1.7,'#702031')
  sign(-16,3.26,11.7,'SOSA CLUB',6,1,false)
- sign(0,4.3,-6,'WERK  03    •    JAM',7,1)
- for(let x of [-7,7]){box(base,x,2.1,-6,.32,4.2,.37,dark);box(base,x,2.1,-5.8,.085,4,.06,'!#fc6389')}
- box(base,0,4.5,-6,14,.26,.48,dark)
+ sign(0,5.5,-6,'WERK  03    •    JAM',7,1)
+ for(let x of [-7,7]){box(base,x,2.75,-6,.32,5.5,.37,dark);box(base,x,2.75,-5.8,.085,5.3,.06,'!#fc6389')}
+ box(base,0,5.72,-6,14,.26,.48,dark)
+ box(base,0,4.98,-5.78,12.6,.048,.06,'!#5de6e0')
+ box(base,0,.57,-4.42,7.2,.05,.2,'!#a57cff')
  box(base,0,.6,-3,4,1.2,1.3,'#232134')
  for(let d of [-1,1]){cyl(base,d*.87,1.26,-3,.52,.1,.52,'!#92fcff');box(base,d*3,1.2,-3,1,2.4,1,dark)}
+ box(base,0,1.215,-3,3.4,.05,.08,'!#5de6e0')
+ const beerNight=new T.PointLight(0x7fe9ff,16,18);beerNight.position.set(0,4.2,5.4);scene.add(beerNight)
+ const beerPurple=new T.PointLight(0xb18bff,12,16);beerPurple.position.set(-11.5,3.4,8.6);scene.add(beerPurple)
 }
 let booth=null
 function clubFrame(t){nightFrame(t)}

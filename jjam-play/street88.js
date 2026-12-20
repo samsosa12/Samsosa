@@ -37,9 +37,9 @@ function expressionMenu88(refresh){
  $('onBody').before(menu)
 }
 const styles88=[
- ['#203248','Navy Cut','Indigo Mini'],['#cd6077','Hibiscus','Rose Pleats'],['#926db4','Lilac Moto','Lavender Wrap'],['#396956','Court Zip','Tennis Club'],
- ['#dbd1be','Oat Rib','Canvas Mini'],['#673c47','Berry Knit','Berry Flare'],['#547887','Surf Hoodie','Washed Cargo Skirt'],['#232435','Midnight','Club Mini'],
- ['#2b7673','Lagoon Dress','Lagoon Midi'],['#993d55','Velvet Dress','Velvet Pleats'],['#57468c','Iris Dress','Iris Flare'],['#20212a','Noir Dress','Noir Satin']]
+ ['#203248','Navy Cut','Indigo Mini'],['#7a3f9e','Hibiscus','Rose Pleats'],['#8a63d6','Lilac Moto','Lavender Wrap'],['#263a55','Court Zip','Tennis Club'],
+ ['#ddd5c4','Oat Rib','Canvas Mini'],['#3a2b4a','Berry Knit','Berry Flare'],['#2c4054','Surf Hoodie','Washed Cargo Skirt'],['#1b1d2b','Midnight','Club Mini'],
+ ['#1f4a58','Lagoon Dress','Lagoon Midi'],['#55335f','Velvet Dress','Velvet Pleats'],['#4a3b86','Iris Dress','Iris Flare'],['#191b26','Noir Dress','Noir Satin']]
 for(const [c,s,p] of styles88){clothing.push(c);newClothes.shirt.push(s);newClothes.pants.push(p)}
 const flare88=new T.CylinderGeometry(.76,1,1,20)
 function style88(p,torso,top,legs,col,pc,w,bottom){
