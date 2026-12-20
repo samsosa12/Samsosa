@@ -44,7 +44,7 @@ function tracks(){saveScroll84();const y49=$('deskScroll')?.scrollTop||0;if(plac
  const dock=$('keyDock')
  for(const child of [...wrapBox.childNodes])if(child!==dock&&!child.classList?.contains('dawTop'))middle.append(child)
  const viewBar=document.createElement('div');viewBar.id='viewToggle84';viewBar.className='row'
- viewBar.innerHTML='<button type=button data-view=tracks onclick="dawToggle84(\'tracks\')">▤ '+tr('트랙','Tracks')+'</button><button type=button data-view=piano onclick="dawToggle84(\'piano\')">🎹 '+tr('피아노롤','Piano roll')+'</button><button type=button data-view=mixer onclick="dawToggle84(\'mixer\')">🎚 '+tr('믹서','Mixer')+'</button><button type=button id=proTab4 data-view=pro onclick="proPanel4()" title="'+tr('PRO 도구 · 스템/MIDI · 스윙 · 스케일','PRO tools · stems/MIDI · swing · scale')+'">✦ '+tr('PRO','PRO')+'</button><button type=button id=dawHelp4 class=helpBtn4 onclick="help4(\'daw\')" aria-label="'+tr('도움말','Help')+'" title="'+tr('버튼 설명','Button guide')+'">?</button>'
+ viewBar.innerHTML='<button type=button data-view=tracks onclick="dawToggle84(\'tracks\')">▤ '+tr('트랙','Tracks')+'</button><button type=button data-view=piano onclick="dawToggle84(\'piano\')">🎹 '+tr('피아노롤','Piano roll')+'</button><button type=button data-view=mixer onclick="dawToggle84(\'mixer\')">🎚 '+tr('믹서','Mixer')+'</button><button type=button id=dawHelp4 class=helpBtn4 onclick="help4(\'daw\')" aria-label="'+tr('도움말','Help')+'" title="'+tr('버튼 설명','Button guide')+'">?</button>'
  wrapBox.append(viewBar,middle,dock)
  const mixerBox=document.createElement('div');mixerBox.id='mixer84';mixerBox.hidden=true;wrapBox.append(mixerBox)
  dock.insertAdjacentHTML('afterbegin',quickPads84())

@@ -12,7 +12,7 @@ document.addEventListener('fullscreenchange',async()=>{
  toast(tr('전체화면 · 키보드 잠금 요청 완료','Fullscreen · keyboard lock requested'))
  }catch{toast(tr('키보드 잠금 미지원 · Ctrl+W 주의','Keyboard lock unavailable · avoid Ctrl+W'))}
 })
-window.addEventListener('blur',()=>{if(cast84)cast84.hold=false;runTouch88=false})
+window.addEventListener('blur',()=>{if(cast84)cast84.hold=false})
 function running88(){return !ride&&!jet84&&!cast84&&!playing&&!spray48&&!swim84()&&!seated83&&!path&&(runTouch88||keysDown.shiftleft||keysDown.shiftright)}
 const jaw88=round.clone()
 {

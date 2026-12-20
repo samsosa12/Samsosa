@@ -129,15 +129,15 @@ window.addEventListener('keydown', e => { if (e.code === 'Escape' && $('help4'))
 // ─────────────────────────────────────────────────────────────────────────────
 function toggleMasterFx4(btn) {
   const p = $('mxPresets'); if (!p) return;
-  const open = p.hidden;
-  p.hidden = !open;
-  if (btn) { btn.classList.toggle('on', open); btn.setAttribute('aria-expanded', String(open)); btn.textContent = (open ? '−' : '＋') + ' Master FX'; }
+  const open = p.hidden || !p.classList.contains('open');
+  p.hidden = !open; p.classList.toggle('open', open);
+  if (btn) { btn.classList.toggle('on', open); btn.setAttribute('aria-expanded', String(open)); btn.textContent = (open ? '−' : '＋') + ' FX'; }
 }
 function setMasterVol4(v) {
   fx.vol = clamp4(+v || 0, 0, 1.2); rack?.sync(); persistSong();
   const a = $('mxMiniVal4'); if (a) a.textContent = Math.round(fx.vol * 100) + '%';
   const b = $('mxMasterVal'); if (b) b.textContent = Math.round(fx.vol * 100) + '%';
-  document.querySelectorAll('.mxMiniSl4 input,.mxMasterVol4 input').forEach(inp => { if (Math.abs(+inp.value - fx.vol) > .001) inp.value = fx.vol; });
+  document.querySelectorAll('.mxMiniSl4 input,.mxMasterVol4 input,#mxMasterFader').forEach(inp => { if (Math.abs(+inp.value - fx.vol) > .001) inp.value = fx.vol; });
 }
 function toggleMasterMini4() { $('masterMini4')?.classList.toggle('open'); }
 function syncMasterMini4() {
@@ -150,7 +150,7 @@ function syncMasterMini4() {
     const bar = $('viewToggle84');
     if (bar && bar.parentElement) bar.after(row); else body.prepend(row);
   }
-  row.hidden = (v === 'mixer') || !['tracks', 'piano'].includes(v);
+  row.hidden = true; // r9 · MASTER lives in the mixer's sticky master strip (no extra row above tracks/piano)
   const val = $('mxMiniVal4'); if (val) val.textContent = Math.round((fx.vol ?? .72) * 100) + '%';
   const rng = row.querySelector('input'); if (rng && Math.abs(+rng.value - (fx.vol ?? .72)) > .001) rng.value = fx.vol;
 }
@@ -489,7 +489,6 @@ function proPanel4() {
       <div class=row><button type=button class=accent onclick="midiEnable4()">${PRO4.midi ? '↻ MIDI 새로고침' : '🎹 MIDI 입력 켜기'}</button><span id=midiLast4>${PRO4.lastNote ? '🎹 ' + esc(PRO4.lastNote) : ''}</span></div>
       <small id=midiStatus4>${PRO4.midi ? (PRO4.inputs.length ? esc(PRO4.inputs.map(i => i.name || 'MIDI').join(', ')) : tr4('연결된 MIDI 입력 없음', 'No MIDI input yet')) : tr4('PC에 USB 건반을 꽂고 켜면 바로 연주·녹음돼요.', 'Plug a USB keyboard on PC to play & record.')}</small>
     </section>
-    <div class=proDlc4><b>PRO CREATOR</b> ${tr4('패스 (예정)', 'pass (soon)')} · WAV · 스템 · MIDI · ${tr4('상업 사용권', 'commercial use')}<br><b>🪐 ${tr4('행성 DLC', 'Planet DLC')} (${tr4('준비 중', 'soon')})</b> · ${tr4('앰버 · 라일락 · 민트 · 로즈 전용 월드', 'Amber · Lilac · Mint · Rose worlds')}</div>
   </div>`;
   if ($('modal')?.open && typeof deskPopup === 'function' && deskPopup('✦ PRO · ' + tr4('프로 내실', 'Pro tools'), html)) return;
   popup('✦ PRO · ' + tr4('프로 내실', 'Pro tools'), html);
@@ -738,7 +737,7 @@ function buildHud4() {
   // TEST PHASE badge (small, neat)
   if (!$('testPhase4')) {
     const tp = document.createElement('button'); tp.id = 'testPhase4'; tp.type = 'button';
-    tp.textContent = 'TEST PHASE'; tp.title = tr4('테스트 빌드 · PRO/DLC 안내', 'Test build · PRO/DLC info');
+    tp.textContent = 'TEST PHASE'; tp.title = tr4('테스트 빌드 안내', 'Test build info');
     tp.onclick = () => proInfo4();
     const money = $('money'); if (money) money.after(tp); else hud.prepend(tp);
   }
@@ -751,6 +750,16 @@ function buildHud4() {
     r.innerHTML = '<canvas id=radar4c width=112 height=112></canvas>';
     r.onclick = () => { if (typeof mapView === 'function') mapView(); };
     const mb = $('mapbtn'); if (mb) mb.before(r); else hud.append(r);
+  }
+  // r9 · radar corner '+' → clearly opens the full map / map info (does not cover the radar body)
+  if (!$('radarPlus4')) {
+    const p = document.createElement('button'); p.id = 'radarPlus4'; p.type = 'button';
+    p.textContent = '+';
+    p.setAttribute('aria-label', tr4('전체 지도 열기', 'Open full map'));
+    p.title = tr4('전체 지도 · 맵 정보 보기', 'Full map · map info');
+    p.dataset.tip4 = tr4('지도 펼치기', 'Open map');
+    p.onclick = (e) => { e.stopPropagation(); if (typeof mapView === 'function') mapView(); };
+    hud.append(p);
   }
   // Help button
   if (!$('helpHub4')) {
@@ -775,6 +784,58 @@ function buildHud4() {
     const b = document.createElement('div'); b.id = 'rideAct4';
     document.body.append(b);
   }
+  // r9 · bottom popout: slim chat bar + ✦ tools button → compact card (마이크 · 포즈 · 피아노 · 트랙 · 스프레이)
+  if (!$('padFab4')) {
+    const fab = document.createElement('button'); fab.id = 'padFab4'; fab.type = 'button';
+    fab.setAttribute('aria-label', tr4('기능 메뉴', 'Tools'));
+    fab.title = tr4('기능 · 마이크·포즈·피아노·트랙·스프레이', 'Tools · mic·pose·piano·tracks·spray');
+    fab.setAttribute('aria-expanded', 'false');
+    fab.innerHTML = '<span>✦</span>';
+    fab.onclick = (e) => { e.stopPropagation(); togglePad4(); };
+    document.body.append(fab);
+    const pop = document.createElement('div'); pop.id = 'padPop4'; pop.hidden = true;
+    pop.innerHTML =
+      `<button type=button class=padItem4 data-pad=mic><span>🎤</span><small>${tr4('마이크', 'Mic')}</small></button>` +
+      `<button type=button class=padItem4 data-pad=pose><span>✌</span><small>${tr4('포즈', 'Pose')}</small></button>` +
+      `<button type=button class=padItem4 data-pad=piano><span>🎹</span><small>${tr4('피아노', 'Piano')}</small></button>` +
+      `<button type=button class=padItem4 data-pad=track><span>🎛</span><small>${tr4('트랙', 'Tracks')}</small></button>` +
+      `<button type=button class=padItem4 data-pad=spray><span>✎</span><small>${tr4('스프레이', 'Spray')}</small></button>`;
+    document.body.append(pop);
+    pop.querySelectorAll('.padItem4').forEach(b => b.addEventListener('click', ev => {
+      ev.stopPropagation(); const k = b.dataset.pad; closePad4();
+      if (k === 'mic') micPanel(); else if (k === 'pose') poseMenu(); else if (k === 'piano') instrument(); else if (k === 'track') tracks(); else if (k === 'spray') aimSpray(ev);
+    }));
+  }
+  // r9 · board tools popout beside the Board button: 제트팩 · 프리즈 · 걷기 복귀
+  if (!$('boardMore4')) {
+    const more = document.createElement('button'); more.id = 'boardMore4'; more.type = 'button'; more.textContent = '⌃';
+    more.setAttribute('aria-label', tr4('보드 기능 · 제트팩·프리즈·걷기', 'Board tools · jetpack·freeze·walk'));
+    more.title = more.getAttribute('aria-label'); more.setAttribute('aria-expanded', 'false');
+    more.onclick = (e) => { e.stopPropagation(); toggleBoardFan4(); };
+    document.body.append(more);
+    const fan = document.createElement('div'); fan.id = 'boardFan4'; fan.hidden = true;
+    const walk = document.createElement('button'); walk.type = 'button'; walk.id = 'fanWalk4'; walk.className = 'fanItem4';
+    walk.dataset.lbl4 = tr4('걷기 복귀', 'Walk');
+    walk.innerHTML = '<b>🚶</b>';
+    walk.title = tr4('제트팩 끄고 걷기로 복귀', 'Jetpack off · back to walking');
+    walk.onclick = (e) => { e.stopPropagation(); walkBack4(); };
+    const grab0 = $('grab85'), jet0 = $('jet84');
+    const grabWrap = document.createElement('button'); grabWrap.type = 'button'; grabWrap.id = 'fanGrab4'; grabWrap.className = 'fanItem4';
+    grabWrap.dataset.lbl4 = tr4('프리즈', 'Freeze'); grabWrap.title = tr4('공중에서 꾹 누르면 프리즈', 'Hold in air to freeze');
+    grabWrap.innerHTML = '<b>⏸</b>';
+    grabWrap.onpointerdown = (e) => { e.preventDefault(); grabWrap.setPointerCapture(e.pointerId); grabPointer85 = e.pointerId; grabWrap.classList.add('on'); };
+    const grabEnd = () => { grabPointer85 = null; grabWrap.classList.remove('on'); };
+    grabWrap.onpointerup = grabWrap.onpointercancel = grabWrap.onlostpointercapture = grabEnd;
+    if (jet0) { jet0.classList.add('fanItem4'); jet0.dataset.lbl4 = tr4('제트팩', 'Jet'); }
+    fan.append(walk, grabWrap, jet0 || document.createComment('jet'));
+    document.body.append(fan);
+    document.addEventListener('pointerdown', (ev) => {
+      const t = ev.target;
+      if (t && t.closest && (t.closest('#padPop4') || t.closest('#padFab4'))) { } else if ($('padPop4') && !$('padPop4').hidden) closePad4();
+      if (t && t.closest && (t.closest('#boardFan4') || t.closest('#boardMore4'))) { } else if ($('boardFan4') && !$('boardFan4').hidden) closeBoardFan4();
+    }, true);
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closePad4(); closeBoardFan4(); } });
+  }
   const grabBtn = $('grab85'), jetBtn = $('jet84');
   if (grabBtn) grabBtn.dataset.lbl4 = tr4('프리즈', 'Freeze');
   if (jetBtn) jetBtn.dataset.lbl4 = tr4('제트팩', 'Jet');
@@ -796,15 +857,65 @@ function buildHud4() {
     cap.append(b);
   }
 }
+function togglePad4(force) {
+  const pop = $('padPop4'), fab = $('padFab4'); if (!pop || !fab) return;
+  const open = force === undefined ? pop.hidden : !!force;
+  if (open) {
+    closeBoardFan4();
+    const spray = pop.querySelector('[data-pad=spray]'), can = $('can48');
+    if (spray) spray.hidden = !can || can.hidden;
+    const mic = pop.querySelector('[data-pad=mic]'), mb = $('micbtn');
+    if (mic && mb) mic.classList.toggle('hot', mb.classList.contains('hot'));
+  }
+  pop.hidden = !open; fab.classList.toggle('open', open); fab.setAttribute('aria-expanded', String(open));
+}
+function closePad4() { togglePad4(false); }
+function toggleBoardFan4(force) {
+  const fan = $('boardFan4'), more = $('boardMore4'); if (!fan || !more) return;
+  const open = force === undefined ? fan.hidden : !!force;
+  if (open) closePad4();
+  fan.hidden = !open; more.classList.toggle('open', open); more.setAttribute('aria-expanded', String(open));
+}
+function closeBoardFan4() { toggleBoardFan4(false); }
+function walkBack4() {
+  closeBoardFan4();
+  if (typeof jet84 !== 'undefined' && jet84 && typeof jetToggle84 === 'function') jetToggle84();
+  if (typeof ride !== 'undefined' && ride && typeof rideToggle === 'function') rideToggle(true);
+}
+// r9 · mobile DAW: fold the clip-edit tools under a ✎ 편집 toggle in the piano-roll controls row
+function syncDaw4() {
+  const ctl = document.querySelector('.rollCtl4'); if (!ctl || $('toolsToggle4')) return;
+  const b = document.createElement('button'); b.id = 'toolsToggle4'; b.type = 'button';
+  b.textContent = '✎ ' + tr4('편집', 'Edit');
+  b.title = tr4('클립 편집 도구 보기', 'Show clip edit tools');
+  b.onclick = () => {
+    const db = $('deskBody'); if (!db) return;
+    const on = db.classList.toggle('toolsOpen4');
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-expanded', String(on));
+  };
+  ctl.append(b);
+}
+function optMenu4(kind) {
+  hudHubToggle(false);
+  if (kind === 'sound') return sound74();
+  if (kind === 'control') return popup(tr4('조작', 'Controls'),
+    '<div class="row"><button onclick="layout74()">✥ ' + tr4('조작 버튼 위치', 'Controls layout') + '</button><button onclick="boardSoundPanel13()">🔊 ' + tr4('보드 사운드', 'Board sound') + '</button><button onclick="togglePetChorus()">🐾 ' + tr4('펫 화음', 'Pet chorus') + ' ' + ((prefs.petChorus) ? 'ON' : 'OFF') + '</button></div>' +
+    slider74('mouse79', tr4('마우스 감도', 'Mouse sensitivity'), .1, 3) + slider74('sens', tr4('터치 감도', 'Touch sensitivity'), .25, 2));
+  if (kind === 'gfx') return popup(tr4('그래픽', 'Display'), display81() + slider74('quality', tr4('해상도', 'Resolution'), .65, 1.6) + '<div class="row"><button onclick="full88()">' + tr4('전체화면 전환', 'Toggle fullscreen') + '</button></div>');
+  if (kind === 'account') return popup(tr4('계정 · 프로젝트 백업', 'Account · Project backup'), installButton() + backupButton() + '<div class="row"><button onclick="en=!en;localStorage.language=en?\'en\':\'ko\';localize();optMenu4(\'account\')">한국어 / English</button><button onclick="clips83()">' + tr4('녹화 보관함', 'Recordings') + '</button></div>');
+  if (kind === 'help') return guide();
+  if (kind === 'replay') return popup(tr4('리플레이', 'Replay'),
+    '<div class="row"><button class="accent" onclick="closeBox();saveReplay4()">🎬 ' + tr4('최근 15초 리플레이', 'Last 15 seconds') + '</button><button onclick="closeBox();photo83()">📷 ' + tr4('스크린샷', 'Screenshot') + '</button><button onclick="closeBox();video83()">🎥 ' + tr4('영상 녹화', 'Record video') + '</button></div>' +
+    '<p><small>' + tr4('리플레이와 녹화는 이 브라우저 보관함에 저장돼.', 'Replays and clips are saved in this browser.') + '</small></p>');
+}
 function proInfo4() {
-  popup('JJ:AM · ' + tr4('테스트 & PRO 안내', 'Test & PRO info'), `<div class=proInfo4>
-    <div class=proFree4><b>TEST PHASE</b> · build jjam95-r8 · <b>FREE_MODE</b> (${tr4('모든 기능 무료 체험 중', 'everything free in test')})</div>
-    <h3>✦ PRO CREATOR ${tr4('패스 (예정)', 'pass (soon)')}</h3>
-    <p>${tr4('유료 경계는 유지하되 테스트 동안에는 아래 기능을 모두 열어 둬요:', 'Paid boundary kept, but all tools open during the test:')}</p>
-    <ul><li>${tr4('트랙별 스템 WAV · MIDI 내보내기', 'Per-track stem WAV · MIDI export')}</li><li>${tr4('고음질 WAV · 쇼츠/음원 상업 사용권', 'Hi-fi WAV · commercial shorts/music license')}</li><li>${tr4('스윙 · 고스트 노트 · 스케일 락 · Web MIDI', 'Swing · ghost notes · scale lock · Web MIDI')}</li></ul>
-    <h3>🪐 ${tr4('행성 DLC (준비 중)', 'Planet DLC (planned)')}</h3>
-    <p>${tr4('앰버 · 라일락 · 민트 · 로즈 행성 전용 월드 확장팩이 들어갈 자리예요. 지금은 지구의 11개 도시를 모두 무료로 즐길 수 있어요.', 'Space for Amber · Lilac · Mint · Rose world expansions. All 11 Earth districts are free now.')}</p>
-    <div class=row><button class=accent onclick="proPanel4()">✦ ${tr4('PRO 도구 열기', 'Open PRO tools')}</button><button onclick="settings()">⚙ ${tr4('설정', 'Settings')}</button></div>
+  popup('JJ:AM · ' + tr4('테스트 빌드 안내', 'Test build info'), `<div class=proInfo4>
+    <div class=proFree4><b>TEST PHASE</b> · build jjam95-r9 · <b>FREE_MODE</b> (${tr4('모든 기능 무료 체험 중', 'everything free in test')})</div>
+    <h3>✦ ${tr4('테스트 기간 열려 있는 기능', 'Open during the test')}</h3>
+    <ul><li>${tr4('트랙별 스템 WAV · MIDI 내보내기', 'Per-track stem WAV · MIDI export')}</li><li>${tr4('고음질 WAV · 쇼츠/음원 사용', 'Hi-fi WAV · shorts/music use')}</li><li>${tr4('스윙 · 고스트 노트 · 스케일 락 · Web MIDI', 'Swing · ghost notes · scale lock · Web MIDI')}</li></ul>
+    <p>${tr4('지구의 11개 도시를 모두 무료로 즐길 수 있어요.', 'All 11 Earth districts are free to play.')}</p>
+    <div class=row><button class=accent onclick="proPanel4()">✦ ${tr4('도구 열기', 'Open tools')}</button><button onclick="settings()">⚙ ${tr4('설정', 'Settings')}</button></div>
   </div>`);
 }
 function decorateMission4() {
@@ -908,20 +1019,38 @@ function syncHud4(t) {
     const trk = document.querySelector('#quickBar4 [data-qb=track]');
     if (trk) trk.classList.toggle('nextGoal', !!$('directTracks')?.classList.contains('nextGoal'));
   }
-  // ride action dock (freeze/jetpack near thumb)
-  const box = $('rideAct4'), tools = $('tools84');
+  // r9 · ride/board tools (freeze / jetpack / walk back) are popouts beside the board button on mobile.
+  // Desktop keeps the r8 ride dock. Jetpack ON stays reachable as a one-tap "걷기" exit.
+  const tools = $('tools84'), box = $('rideAct4'), fan = $('boardFan4'), more = $('boardMore4');
   const riding = live && typeof ride !== 'undefined' && ride && !ski84 && !jet84 && !playing && !modalOpen && !spraying && !view;
-  if (box && tools) {
-    const grab = $('grab85'), jet = $('jet84');
-    if (riding) {
+  const jetOn = typeof jet84 !== 'undefined' && !!jet84;
+  const mobile4 = typeof matchMedia === 'function' && matchMedia('(max-width:740px), (orientation:landscape) and (max-height:520px)').matches;
+  const grab = $('grab85'), jet = $('jet84'), walkBtn = $('fanWalk4');
+  if (jet) {
+    const lbl = jetOn ? tr4('걷기', 'Walk') : tr4('제트팩', 'Jet');
+    if (jet.dataset.lbl4 !== lbl) {
+      jet.dataset.lbl4 = lbl; jet.dataset.hm = jetOn ? tr4('걷기 복귀', 'Walk') : tr4('제트팩', 'Jetpack');
+      jet.title = jetOn ? tr4('제트팩 끄고 걷기 복귀', 'Jetpack off · back to walking') : tr4('제트팩 켜기', 'Jetpack on');
+      jet.setAttribute('aria-label', jet.title);
+    }
+  }
+  if (grab && grab.dataset.lbl4 !== tr4('프리즈', 'Freeze')) { grab.dataset.lbl4 = tr4('프리즈', 'Freeze'); grab.title = tr4('공중에서 꾹 누르면 프리즈', 'Hold in air to freeze'); }
+  if (walkBtn && walkBtn.dataset.lbl4 !== tr4('걷기 복귀', 'Walk')) walkBtn.dataset.lbl4 = tr4('걷기 복귀', 'Walk');
+  if (more) { more.classList.toggle('hot', jetOn); more.setAttribute('aria-label', jetOn ? tr4('보드 기능 · 제트팩 켜짐 (걷기 복귀)', 'Board tools · jetpack ON (walk back)') : tr4('보드 기능 · 제트팩·프리즈·걷기', 'Board tools · jetpack·freeze·walk')); }
+  if (tools && box && fan) {
+    if (mobile4) {
+      // mobile: the real jetpack button lives in the board popout; freeze uses its own popout button (#fanGrab4)
+      if (jet && jet.parentElement !== fan) fan.append(jet);
+      if (grab && grab.parentElement === box) tools.append(grab);
+    } else if (riding) {
       if (grab && !grab.hidden && grab.parentElement !== box) box.append(grab);
       if (jet && !jet.hidden && jet.parentElement !== box) box.append(jet);
-      const any = box.querySelector('button:not([hidden])');
-      if (!any) { box.querySelectorAll('button').forEach(b => { if (b.parentElement === box) tools.append(b); }); }
     } else {
       box.querySelectorAll('button').forEach(b => { if (b.parentElement === box) tools.append(b); });
+      if (grab && grab.parentElement === fan) tools.append(grab);
+      if (jet && jet.parentElement === fan) tools.append(jet);
     }
-    document.body.classList.toggle('s4ride', !!(riding && box.querySelector('button:not([hidden])')));
+    document.body.classList.toggle('s4ride', !!riding);
   }
   // radar redraw (~8 fps is enough & light)
   if (live && !intro && !view && t - S4.lastRadar > .12) { S4.lastRadar = t; drawRadar4(t); }
@@ -981,6 +1110,7 @@ function stage4Frame(t, speed) {
     if (PET19.boardAcc >= 9) { PET19.boardAcc = 0; petAddXp19(1, 'board'); }
   }
   syncHud4(t);
+  syncDaw4();
   boardTilt4(t, dt);
   updateSpeed4(t, speed);
   // auto-start rolling replay once audio is unlocked on a healthy device
@@ -996,22 +1126,25 @@ function stage4Frame(t, speed) {
 // ─────────────────────────────────────────────────────────────────────────────
 function boardTilt4(t, dt) {
   const o = (typeof hero !== 'undefined' && hero?.o) || null;
+  const k = 1 - Math.exp(-dt * 9);
   if (!o || place === 3 || playing || !ride || slide) {
     TILT4.p += (0 - TILT4.p) * Math.min(1, dt * 8);
     TILT4.r += (0 - TILT4.r) * Math.min(1, dt * 8);
     return;
   }
   const air = jumpY > .12 || upV > .5;
-  let tp = 0, tr = 0;
-  if (!air) {
-    const gh = (ramp(px + .35, pz) - ramp(px - .35, pz)) / .7;
-    const gz = (ramp(px, pz + .35) - ramp(px, pz - .35)) / .7;
-    const fx = Math.sin(heading), fz = Math.cos(heading), rx = Math.cos(heading), rz = -Math.sin(heading);
-    const slopeF = gh * fx + gz * fz, slopeR = gh * rx + gz * rz;
-    tp = clamp4(-Math.atan(slopeF) * .92, -.58, .58); // uphill => lean back (nose up), downhill => lean forward
-    tr = clamp4(Math.atan(slopeR) * .82, -.5, .5);   // bank into side slope
+  // 공중 트릭(백덤블링·프리즈·킥플립) 중에는 flipPose가 몸 회전을 소유하므로 o.rotation을 덮어쓰지 않는다.
+  if (air || (typeof runLine !== 'undefined' && runLine.air?.flip)) {
+    TILT4.p += (0 - TILT4.p) * k; TILT4.r += (0 - TILT4.r) * k;
+    return;
   }
-  const k = 1 - Math.exp(-dt * 9);
+  let tp = 0, tr = 0;
+  const gh = (ramp(px + .35, pz) - ramp(px - .35, pz)) / .7;
+  const gz = (ramp(px, pz + .35) - ramp(px, pz - .35)) / .7;
+  const fx = Math.sin(heading), fz = Math.cos(heading), rx = Math.cos(heading), rz = -Math.sin(heading);
+  const slopeF = gh * fx + gz * fz, slopeR = gh * rx + gz * rz;
+  tp = clamp4(-Math.atan(slopeF) * .92, -.58, .58); // uphill => lean back (nose up), downhill => lean forward
+  tr = clamp4(Math.atan(slopeR) * .82, -.5, .5);   // bank into side slope
   TILT4.p += (tp - TILT4.p) * k; TILT4.r += (tr - TILT4.r) * k;
   o.rotation.x = TILT4.p; o.rotation.z = TILT4.r;
 }

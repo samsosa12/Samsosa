@@ -208,8 +208,8 @@ function houseFrame80(t,phase){
  for(const driver of drivers80)driver.position.z=-9.53+energy80**2*.27
  halo80.forEach((m,i)=>{m.rotation.set(1.57+.15*Math.cos(t*.7+i),.17*Math.sin(t*.5+i),0);m.position.y=6.65+i*.65+.19*Math.sin(i+phase*.25)})
  bars80.forEach((m,i)=>{m.scale.y=.5+(1.5+energy80*2.5)*(.5+.5*Math.sin(i*1.2+phase*.5));m.position.y=m.scale.y/2})
- wash80.position.set(Math.sin(.64*t)*7,4.8,Math.cos(t*.6)*6-2);wash80.intensity=62+26*energy80
- clubLamp.position.set(-wash80.position.x,3.8,-5-wash80.position.z)
+ if(wash80){wash80.position.set(Math.sin(.64*t)*7,4.8,Math.cos(t*.6)*6-2);wash80.intensity=62+26*energy80}
+ if(clubLamp&&wash80)clubLamp.position.set(-wash80.position.x,3.8,-5-wash80.position.z)
 }
 const houseNames80=['Tangerine','Velvet Steps','Daybreak FM','Wax & Honey','Low Tide','Peach Glass','Second Sun','Sidewalk Soul','Heat Index','Citrus Dub','In Bloom','Silk Route']
 function houseTape80(n){

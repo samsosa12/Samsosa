@@ -260,3 +260,278 @@ body.view #stage{cursor:pointer}
   body.s4ride #rideAct4{bottom:calc(max(28px,env(safe-area-inset-bottom)) + 204px)!important}
   #speed4{bottom:calc(max(28px,env(safe-area-inset-bottom)) + 144px)}
 }
+
+/* ── r9 · Mobile HUD: bigger radar + '+' map button, compact top row, slim chat, clear joystick, ride thumb arc ── */
+body{--r9foot:calc(max(26px,env(safe-area-inset-bottom)) + 4px)}
+body:not(.intro):not(.view) #hud{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:5px!important}
+body:not(.intro):not(.view) #hud > .space{order:4!important;flex:1 1 auto!important;min-width:0!important;display:block!important}
+body:not(.intro):not(.view) #hud #profile{order:1!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+body:not(.intro):not(.view) #hud #money{order:2!important}
+body:not(.intro):not(.view) #hud #testPhase4{order:3!important}
+body:not(.intro):not(.view) #hud #helpHub4{order:5!important}
+body:not(.intro):not(.view) #hud #hudHub{order:6!important}
+body:not(.intro):not(.view) #hud #radar4{
+  order:7!important;width:90px!important;min-width:90px!important;height:90px!important;min-height:90px!important;flex:0 0 90px!important;
+  padding:3px!important;border-radius:50%!important;display:grid!important;place-items:center;overflow:hidden;
+  background:#0b1120ee!important;border:2px solid #ffd24a99!important;box-shadow:0 0 0 3px #ffd24a1a,0 3px 12px #000b!important
+}
+body:not(.intro):not(.view) #hud #radar4 canvas{width:100%!important;height:100%!important;display:block;border-radius:50%}
+body:not(.intro):not(.view) #hud #radarPlus4{
+  position:absolute!important;z-index:4!important;right:66px!important;bottom:-8px!important;
+  width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;padding:0!important;
+  display:grid!important;place-items:center;border-radius:50%!important;
+  background:linear-gradient(160deg,#ffe09a,#ff9f3f)!important;border:2px solid #141a2e!important;color:#2a1803!important;
+  font:900 20px/1 system-ui!important;box-shadow:0 3px 10px #000c!important;pointer-events:auto!important;text-shadow:none!important
+}
+body:not(.intro):not(.playing):not(.view):not(.spraying):not(.orbit):not(:has(dialog[open])) #mission{top:calc(var(--safeTop) + 114px)!important}
+@media (max-width:740px), (orientation:landscape) and (max-height:520px){
+  body:not(.intro):not(.view) #hud{left:6px!important;right:6px!important;gap:4px!important;top:var(--safeTop)!important}
+  body:not(.intro):not(.view) #hud #profile{height:34px!important;min-height:34px!important;padding:0 9px!important;font-size:11.5px!important;border-radius:11px!important;max-width:100%!important}
+  body:not(.intro):not(.view) #hud #money{height:34px!important;min-height:34px!important;padding:0 8px!important;font-size:11.5px!important;border-radius:11px!important}
+  body:not(.intro):not(.view) #hud #testPhase4{height:22px!important;min-height:22px!important;font-size:8px!important;padding:0 5px!important;border-radius:7px!important}
+  body:not(.intro):not(.view) #hud #helpHub4{width:34px!important;min-width:34px!important;flex:0 0 34px!important;height:34px!important;min-height:34px!important;font-size:15px!important;border-radius:50%!important}
+  body:not(.intro):not(.view) #hud #hudHub{width:34px!important;min-width:34px!important;flex:0 0 34px!important;height:34px!important;min-height:34px!important;font-size:18px!important;border-radius:50%!important}
+  body:not(.intro):not(.view) #hud #hudHub span{font-size:18px!important}
+  body:not(.intro):not(.view) #hud #radar4{width:70px!important;min-width:70px!important;height:70px!important;min-height:70px!important;flex:0 0 70px!important}
+  body:not(.intro):not(.view) #hud #radarPlus4{width:25px!important;min-width:25px!important;height:25px!important;min-height:25px!important;font-size:17px!important;right:48px!important;bottom:-6px!important}
+  body:not(.intro):not(.playing):not(.view):not(.spraying):not(.orbit):not(:has(dialog[open])) #mission{top:calc(var(--safeTop) + 94px)!important}
+  #guideSkip{top:calc(var(--safeTop,14px) + 80px)!important}
+
+  /* slim 1-line chat bar (+ small ✦ tools toggle) in the center bottom — joystick area stays 100% clear */
+  body:not(.intro):not(.playing):not(.view):not(.spraying):not(.orbit):not(:has(dialog[open])) #chat74:not(.expanded76){
+    left:120px!important;right:134px!important;width:auto!important;min-width:0!important;transform:none!important;
+    bottom:var(--r9foot)!important;height:42px!important;padding:2px 3px!important;border-radius:14px!important;overflow:hidden!important
+  }
+  body:not(.intro):not(.playing):not(.view):not(.spraying):not(.orbit):not(:has(dialog[open])) #chat74:not(.expanded76) #recentChat{display:none!important}
+  body:not(.intro):not(.playing):not(.view):not(.spraying):not(.orbit):not(:has(dialog[open])) #chat74:not(.expanded76) header{display:flex!important;align-items:center!important;width:100%!important;height:38px!important;flex:none!important;gap:1px}
+  body:not(.intro):not(.playing):not(.view):not(.spraying):not(.orbit):not(:has(dialog[open])) #chat74:not(.expanded76) #near74{flex:1 1 auto!important;min-width:0!important;height:36px!important;min-height:36px!important;padding:0 6px!important;font-size:10.8px!important;text-align:left!important;background:#ffffff0d!important;border-radius:10px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body:not(.intro):not(.playing):not(.view):not(.spraying):not(.orbit):not(:has(dialog[open])) #chat74:not(.expanded76) #fold74{flex:0 0 26px!important;width:26px!important;height:36px!important;min-height:36px!important;padding:0!important;font-size:15px!important}
+  /* ✦ tools fab next to the chat bar → opens compact popout card (마이크·포즈·피아노·트랙·스프레이) */
+  #padFab4{position:fixed!important;z-index:7!important;right:86px!important;bottom:var(--r9foot)!important;width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center;background:linear-gradient(160deg,#26325c,#161d34)!important;border:1px solid #ffd24a99!important;color:#ffe6ad!important;font:800 18px/1 system-ui!important;box-shadow:0 4px 12px #000b!important}
+  #padFab4.open{background:#ffd24a!important;color:#22160a!important;border-color:#fff2c2!important}
+  #padFab4 span{font-size:18px!important;line-height:1!important}
+  #padPop4{position:fixed!important;z-index:9!important;left:120px!important;right:86px!important;bottom:calc(var(--r9foot) + 48px)!important;
+    display:flex!important;align-items:stretch;gap:3px!important;padding:4px!important;border-radius:14px!important;
+    background:#101524f2!important;border:1px solid #ffffff2e!important;box-shadow:0 8px 24px #000c!important;
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:padIn4 .16s ease-out}
+  #padPop4[hidden]{display:none!important}
+  @keyframes padIn4{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
+  #padPop4 .padItem4{flex:1 1 0!important;min-width:0!important;height:44px!important;min-height:44px!important;padding:1px 1px!important;border-radius:10px!important;
+    display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:1px!important;
+    background:#1a2138f2!important;border:1px solid #ffffff26!important;color:#f4f0e6!important}
+  #padPop4 .padItem4[hidden]{display:none!important}
+  #padPop4 .padItem4.hot{background:#7e2c44!important;border-color:#ff9bb0!important}
+  #padPop4 .padItem4 span{font-size:15px!important;line-height:1!important}
+  #padPop4 .padItem4 small{font:700 7.5px/1.1 system-ui!important;color:#e3eaf8!important;white-space:nowrap!important;letter-spacing:-.02em}
+  /* old always-visible quick bar hidden on mobile */
+  #quickBar4{display:none!important}
+  /* board side badge ⌃ + compact popout: 제트팩 · 프리즈 · 걷기 복귀 */
+  #boardMore4{position:fixed!important;z-index:8!important;right:58px!important;bottom:calc(var(--r9foot) + 44px)!important;width:24px!important;min-width:24px!important;height:24px!important;min-height:24px!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center;background:#141a2df2!important;border:1px solid #ffd24a99!important;color:#ffe6ad!important;font:800 13px/1 system-ui!important;box-shadow:0 2px 8px #000b!important}
+  #boardMore4.open{background:#ffd24a!important;color:#22160a!important}
+  #boardMore4.hot{border-color:#7dfff2!important;color:#b9fff4!important;box-shadow:0 0 0 1px #7dfff266,0 0 10px #7dfff288!important}
+  #boardFan4{position:fixed!important;z-index:9!important;right:calc(max(14px,env(safe-area-inset-right)) + 70px)!important;bottom:calc(var(--r9foot) + 54px)!important;
+    display:flex!important;flex-direction:column-reverse!important;gap:6px!important;align-items:flex-end!important;animation:padIn4 .16s ease-out}
+  #boardFan4[hidden]{display:none!important}
+  #boardFan4 .fanItem4{position:relative!important;width:52px!important;min-width:52px!important;height:48px!important;min-height:48px!important;padding:2px 2px!important;border-radius:14px!important;
+    display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:1px!important;
+    background:#141a2df2!important;border:1px solid #ffffff30!important;color:#f4f0e6!important;box-shadow:0 4px 12px #000b!important;pointer-events:auto!important;font-size:0!important}
+  #boardFan4 .fanItem4[hidden]{display:none!important}
+  #boardFan4 .fanItem4 b{font-size:17px!important;line-height:1!important}
+  #boardFan4 .fanItem4 svg{width:18px!important;height:18px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important}
+  #boardFan4 .fanItem4:after{content:attr(data-lbl4)!important;display:block!important;position:static!important;transform:none!important;inset:auto!important;font:800 8px/1 system-ui!important;color:#e8f0ff!important;text-shadow:none!important;white-space:nowrap!important}
+  #boardFan4 #jet84.on{background:#3d7f8a!important;color:#fff!important;border-color:#bdf6ff!important}
+  #boardFan4 #fanGrab4.on{background:#ffd24a!important;color:#231a06!important;border-color:#fff2c2!important}
+  /* expanded chat grows upward in the center column (never over the joystick or thumb buttons) */
+  body:has(#chat74.expanded76) #quickBar4{display:none!important}
+  body:not(.intro):not(.playing):not(.view):not(.spraying):not(.orbit):not(:has(dialog[open])) #chat74.expanded76{
+    left:120px!important;right:78px!important;width:auto!important;min-width:0!important;transform:none!important;
+    bottom:calc(var(--r9foot) + 52px)!important;height:auto!important;max-height:40dvh!important;padding:6px 8px!important;border-radius:16px!important;overflow:hidden!important;z-index:8!important
+  }
+  body:not(.intro):not(.playing):not(.view):not(.spraying):not(.orbit):not(:has(dialog[open])) #chat74.expanded76 #recentChat{display:block!important;height:auto!important;max-height:clamp(88px,30dvh,210px)!important;overflow-y:auto!important;flex:1 1 auto!important}
+  body:has(#quickform:not([hidden])) #chat74.expanded76{bottom:calc(76px + env(safe-area-inset-bottom))!important;max-height:34dvh!important}
+  /* right thumb: only 달리기(tap toggle) · 점프 · 보드 — bigger and simple */
+  body:not(.intro):not(.playing):not(.view):not(.spraying):not(.orbit):not(:has(dialog[open])) #deckBtns{
+    right:max(14px,env(safe-area-inset-right))!important;bottom:var(--r9foot)!important;gap:8px!important;width:58px!important
+  }
+  body:not(.intro):not(.playing):not(.view):not(.spraying):not(.orbit):not(:has(dialog[open])) #deckBtns :is(#rideBtn,#leapBtn){
+    width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important;border-radius:18px!important
+  }
+  #sprint88{left:auto!important;right:max(18px,env(safe-area-inset-right))!important;bottom:calc(var(--r9foot) + 132px)!important;width:46px!important;height:46px!important;min-width:46px!important;border-radius:16px!important}
+  #sprint88.on{background:#ffd24a!important;color:#22160a!important;border-color:#fff2c2!important;box-shadow:0 0 0 2px #ffd24a66,0 0 14px #ffd24a99!important}
+  #sprint88.on:after{content:'RUN';position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);font:800 8px/1 system-ui;color:#ffe6a8;text-shadow:0 1px 3px #000}
+  /* ride speed chip: small, readable, above the right thumb column */
+  body.s4ride #speed4{flex-direction:row!important;align-items:baseline!important;gap:3px!important;min-width:0!important;height:24px!important;padding:2px 8px!important;border-radius:10px!important;right:max(14px,env(safe-area-inset-right))!important;bottom:calc(var(--r9foot) + 190px)!important}
+  body.s4ride #speed4 b{font-size:13px!important}
+  body.s4ride #speed4 small{font-size:8px!important}
+}
+@media (min-width:741px) and (min-height:521px){
+  #padFab4,#padPop4,#boardMore4,#boardFan4{display:none!important}
+}
+
+/* ── r9 · ≡ options menu (sound · controls · display · account/backup · help · replay) ── */
+#hmHidden4{display:none!important}
+#hudMenu .optGrid4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#hudMenu .optTile4{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:62px!important;padding:6px 3px!important;border-radius:13px!important;background:#1d243cf5!important;border:1px solid #ffffff22!important;color:#eef3ff!important;font-size:0!important}
+#hudMenu .optTile4 span{font-size:21px;line-height:1}
+#hudMenu .optTile4 small{font:700 11px/1.15 system-ui;color:#e8eefc;white-space:nowrap}
+#hudMenu .optTile4:active{background:#ffcf87!important;color:#22160a!important}
+#hudMenu .optTile4:active small{color:#22160a}
+#hudMenu .optMore4{margin-top:9px;border-top:1px solid #ffffff1c;padding-top:7px}
+#hudMenu .optMore4>summary{font:800 11px/1.3 system-ui;color:#ffd9a0;cursor:pointer;padding:4px 2px;list-style:none}
+#hudMenu .optMore4>summary::-webkit-details-marker{display:none}
+#hudMenu .optMore4>summary:before{content:'▸ ';color:#ffd24a}
+#hudMenu .optMore4[open]>summary:before{content:'▾ '}
+#hudMenu .optMore4 .hmTiles{margin-top:6px}
+@media (max-width:740px), (orientation:landscape) and (max-height:520px){
+  #hudMenu #grab85,#hudMenu #jet84{display:none!important}
+  #hudMenu{max-height:calc(100dvh - var(--safeTop) - 20px);overflow-y:auto}
+}
+
+/* ── r9 · mobile landscape (e.g. 844×390): compact top row, centered chat + ✦ popout, horizontal board popout ── */
+@media (orientation:landscape) and (max-height:520px){
+  body:not(.intro):not(.view) #hud{left:8px!important;right:8px!important;gap:5px!important}
+  body:not(.intro):not(.view) #hud #profile{height:32px!important;min-height:32px!important;padding:0 9px!important;font-size:11.5px!important}
+  body:not(.intro):not(.view) #hud #money{height:32px!important;min-height:32px!important;padding:0 8px!important;font-size:11.5px!important}
+  body:not(.intro):not(.view) #hud #helpHub4{width:32px!important;min-width:32px!important;flex:0 0 32px!important;height:32px!important;min-height:32px!important;font-size:14px!important}
+  body:not(.intro):not(.view) #hud #hudHub{width:32px!important;min-width:32px!important;flex:0 0 32px!important;height:32px!important;min-height:32px!important;font-size:17px!important}
+  body:not(.intro):not(.view) #hud #radar4{width:68px!important;min-width:68px!important;height:68px!important;min-height:68px!important;flex:0 0 68px!important}
+  body:not(.intro):not(.view) #hud #radarPlus4{width:24px!important;min-width:24px!important;height:24px!important;min-height:24px!important;font-size:16px!important;right:46px!important;bottom:-6px!important}
+  #guideSkip{top:calc(var(--safeTop,14px) + 78px)!important}
+  body:not(.intro):not(.playing):not(.view):not(.spraying):not(.orbit):not(:has(dialog[open])) #chat74:not(.expanded76){
+    left:calc(50% - 96px)!important;right:auto!important;width:180px!important;transform:none!important;bottom:var(--r9foot)!important;height:40px!important
+  }
+  #padFab4{left:calc(50% + 96px)!important;right:auto!important;bottom:var(--r9foot)!important;width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important}
+  #padPop4{left:calc(50% - 126px)!important;right:auto!important;width:252px!important;bottom:calc(var(--r9foot) + 46px)!important}
+  body:not(.intro):not(.playing):not(.view):not(.spraying):not(.orbit):not(:has(dialog[open])) #chat74.expanded76{
+    left:50%!important;right:auto!important;width:min(440px,calc(100vw - 200px))!important;transform:translateX(-50%)!important;bottom:calc(var(--r9foot) + 46px)!important;max-height:58dvh!important
+  }
+  body:has(#quickform:not([hidden])) #chat74.expanded76{bottom:calc(70px + env(safe-area-inset-bottom))!important;max-height:44dvh!important}
+  #boardFan4{flex-direction:row!important;align-items:center!important;right:calc(max(14px,env(safe-area-inset-right)) + 70px)!important;bottom:calc(var(--r9foot) + 2px)!important}
+  #boardMore4{right:58px!important;bottom:calc(var(--r9foot) + 44px)!important}
+  #sprint88{left:auto!important;right:18px!important;bottom:calc(var(--r9foot) + 132px)!important}
+  body.s4ride #speed4{bottom:calc(var(--r9foot) + 190px)!important}
+  #hudMenu{max-height:calc(100dvh - var(--safeTop) - 24px)!important;overflow-y:auto}
+}
+
+/* ── r9 · track / piano-roll / mixer mobile compaction (portrait + landscape) ── */
+@media (max-width:740px), (orientation:landscape) and (max-height:520px){
+  #modal:has(#deskBody) #lessonStep{min-height:30px!important;padding:2px 6px!important;gap:5px!important}
+  #modal:has(#deskBody) #lessonStep small{font-size:9.5px!important}
+  #modal:has(#deskBody) #lessonStep button{min-height:26px!important;padding:2px 8px!important;font-size:10.5px!important}
+  #modal.wide:has(#deskBody){padding:6px!important}
+  #modal.wide:has(#deskBody)>.top{min-height:0!important;height:28px!important;margin-bottom:2px!important;padding:0!important}
+  #modal.wide:has(#deskBody)>.top h2{font-size:15px!important;margin:0!important;line-height:26px!important}
+  #modal.wide:has(#deskBody)>.top button{min-height:28px!important;height:28px!important;min-width:30px!important;padding:1px 8px!important}
+  /* toolbar: one swipeable row, no broken 2-line labels */
+  #modal.wide #deskBody>.dawTop,#modal.wide #deskBody>.dawTop:has(#aud){display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;gap:4px!important;padding:0 0 2px!important;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+  #modal.wide #deskBody>.dawTop::-webkit-scrollbar{display:none}
+  #modal.wide #deskBody>.dawTop :is(button,select,.t15),#modal.wide #deskBody>.dawTop:has(#aud) :is(button,select,.t15){flex:0 0 auto!important;min-width:auto!important;width:auto!important;min-height:36px!important;height:36px!important;padding:3px 9px!important;font-size:11.5px!important;white-space:nowrap!important;line-height:1.1!important;letter-spacing:-.01em}
+  /* master strip lives in the mixer on small screens */
+  #deskBody #masterMini4{display:none!important}
+  #deskBody #viewToggle84{flex-wrap:nowrap!important;gap:4px!important}
+  #deskBody #viewToggle84 button{min-height:36px!important;height:36px!important;padding:2px 4px!important;font-size:11.5px!important;white-space:nowrap!important}
+  #deskBody #rollHead15{flex-wrap:nowrap!important;gap:4px!important;min-height:42px!important}
+  #deskBody #rollHead15 select{min-height:38px!important;height:38px!important;font-size:12px!important;padding:2px 4px!important;white-space:nowrap!important;text-overflow:ellipsis}
+  #deskBody #rollHead15 .rhStep15,#deskBody #rollHead15 .rhAdd15{min-height:38px!important;height:38px!important}
+  #deskBody .rollCtl4{gap:4px!important}
+  #deskBody .rollCtl4 button{flex:1 1 0!important;min-width:0!important;min-height:32px!important;height:32px!important;padding:2px 2px!important;font-size:11.5px!important;white-space:nowrap!important}
+  #deskBody #chordRow4{flex-wrap:nowrap!important;gap:4px!important}
+  #deskBody #chordRow4 button,#deskBody #chordRow4 b{min-height:32px!important;height:32px!important;font-size:11.5px!important;padding:2px 5px!important}
+  #deskBody #chordRow4 #chordGrp4{flex:0 0 auto!important}
+  #deskBody #chordRow4 .chBtn4{flex:0 0 34px!important}
+  #deskBody #chordRow4 #chordName4{flex:1 1 auto!important}
+  #deskBody #chordRow4 .addChord4{flex:0 0 auto!important}
+  /* clip-edit tools fold under ✎ 편집 */
+  #deskBody .tools73{display:none!important}
+  #deskBody.toolsOpen4 .tools73{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:4px!important;scrollbar-width:none}
+  #deskBody.toolsOpen4 .tools73::-webkit-scrollbar{display:none}
+  #deskBody.toolsOpen4 .tools73 button{flex:0 0 auto!important;min-height:34px!important;height:34px!important;padding:3px 8px!important;font-size:11px!important;white-space:nowrap!important}
+  #deskBody .rollCtl4 #toolsToggle4{flex:0 0 68px!important;min-width:68px!important;font-size:10.5px!important;letter-spacing:-.04em!important}
+  #deskBody .rollCtl4 #toolsToggle4.on{background:#ffcf87!important;color:#22160a!important;border-color:#fff2c2!important}
+  /* keyboard dock: slimmer keys so the roll gets the space */
+  #deskBody #keyDock #insertKeys>div{height:38px!important}
+  #deskBody #keyDock #insertKeys>div button{font-size:10.5px!important}
+  #deskBody #keyDock #insertKeys>div button small{display:none!important}
+  #deskBody #quick84{min-height:0!important}
+  #deskBody #quick84 .qkSlot{min-height:44px!important}
+  #deskBody #quick84 .qkPad{min-height:44px!important;height:44px!important}
+  /* mixer: compact strips */
+  #deskBody #mixer84{gap:5px!important;padding:4px!important}
+}
+@media (min-width:741px) and (min-height:521px){
+  #deskBody #toolsToggle4{display:none!important}
+}
+@media (orientation:landscape) and (max-height:520px){
+  #modal:has(#deskBody) #lessonStep{display:none!important}
+  #deskBody #quick84{display:none!important}
+  #modal.wide:has(#deskBody)>.top{height:24px!important;margin-bottom:1px!important}
+  #modal.wide:has(#deskBody)>.top h2{font-size:13px!important;line-height:22px!important}
+  #modal.wide:has(#deskBody)>.top button{min-height:24px!important;height:24px!important;min-width:28px!important;padding:0 8px!important}
+  #deskBody #keyDock #insertKeys>div{height:28px!important}
+  #deskBody #keyDock #insertKeys>div button{font-size:9.5px!important}
+  #deskBody #rollHead15{min-height:34px!important}
+  #deskBody #rollHead15 select{min-height:30px!important;height:30px!important}
+  #deskBody #rollHead15 .rhStep15,#deskBody #rollHead15 .rhAdd15{min-height:30px!important;height:30px!important}
+  #deskBody .rollCtl4 button{min-height:26px!important;height:26px!important}
+  #deskBody #chordRow4 button,#deskBody #chordRow4 b{min-height:26px!important;height:26px!important}
+  #deskBody #viewToggle84 button{min-height:32px!important;height:32px!important}
+  #modal.wide #deskBody>.dawTop :is(button,select,.t15),#modal.wide #deskBody>.dawTop:has(#aud) :is(button,select,.t15){min-height:32px!important;height:32px!important}
+}
+
+/* ── r9 · options PRO entry + mixer sticky slim MASTER strip ── */
+#hudMenu .optProRow4{margin:6px 0 2px}
+#hudMenu .optPro4{width:100%;min-height:40px!important;padding:6px 9px!important;border-radius:11px!important;background:#241d38!important;border:1px solid #b48cff66!important;color:#e8d8ff!important;font:800 11px/1.2 system-ui!important;text-align:left}
+.mxMasterStrip{position:sticky!important;right:0!important;margin-left:auto!important;z-index:4!important;flex:0 0 72px!important;background:#141d30!important;border-color:#ffd24a88!important;box-shadow:-10px 0 14px #060912cc,inset 0 0 0 1px #ffd24a22}
+.mxMasterStrip .mxMasterTitle{display:block;text-align:center;font:800 10px/1 system-ui;letter-spacing:.08em;color:#ffd38c;padding:2px 0}
+.mxMasterStrip .mxFader{accent-color:#ffba6e!important}
+.mxMasterStrip .mxBody>output{color:#ffd08a!important}
+.mxMasterStrip #mxMeter{flex-direction:column!important;align-items:stretch!important;gap:2px!important;min-width:0!important;flex:0 0 auto!important;width:100%}
+.mxMasterStrip #mxMeter .mxPeak{width:100%!important;height:7px!important;min-width:0!important;flex:none!important}
+.mxMasterStrip #mxMeter b{min-width:0!important;text-align:center!important;font-size:8.5px!important;white-space:nowrap}
+.mxMasterStrip .mxToggle4{width:100%;margin-top:auto}
+#mxPresets.open{display:flex!important}
+@media (max-width:740px), (orientation:landscape) and (max-height:520px){
+  #mixer84{padding:2px 0 0!important;gap:4px!important}
+  #mixer84 .mxStrips{gap:5px!important;padding:2px 0 4px!important}
+  .mxStrip{flex:0 0 78px!important;padding:5px 4px!important;gap:3px!important}
+  .mxStrip .mxFader{height:104px!important;min-height:88px!important;width:30px!important}
+  .mxStrip .mxName{min-height:30px!important;font-size:10px!important;padding:2px 3px!important}
+  .mxStrip .mxBtns button{min-height:30px!important;font-size:11px!important}
+  .mxMasterStrip{flex:0 0 64px!important}
+  #mxPresets button{min-height:34px!important;flex:1 1 auto!important;padding:3px 6px!important;font-size:10.5px!important}
+}
+@media (max-width:740px), (orientation:landscape) and (max-height:520px){
+  #deskBody #keyDock{flex:none!important}
+  #deskBody #keyDock #quick84{flex:none!important}
+}
+@media (max-width:740px), (orientation:landscape) and (max-height:520px){
+  /* tracks tab: clean lane list only (roll/chord/keys belong to the piano-roll tab) */
+  #modal.wide #deskBody[data-view=tracks] #deskScroll>#rollHead15,
+  #modal.wide #deskBody[data-view=tracks] #deskScroll>#scroll,
+  #modal.wide #deskBody[data-view=tracks] #deskScroll>.rollCtl4,
+  #modal.wide #deskBody[data-view=tracks] #deskScroll>#chordRow4,
+  #modal.wide #deskBody[data-view=tracks] #deskScroll>.tools73{display:none!important}
+  #modal.wide #deskBody[data-view=tracks] #deskScroll>.lanes{flex:1 1 auto;min-height:120px;overflow-y:auto}
+  #modal.wide #deskBody[data-view=tracks] #deskScroll>.addStrip{flex:none}
+  /* mixer strips: compact so every control (M/S/FX) is on screen */
+  .mxStrip .mxFader{height:88px!important;min-height:70px!important}
+  .mxStrip .mxBtns button{min-height:28px!important}
+  .mxStrip .mxPan input{height:18px!important}
+  .mxMasterStrip #mxMeter .mxPeak{height:6px!important}
+}
+@media (orientation:landscape) and (max-height:520px){
+  .mxStrip{padding:4px 4px!important;gap:2px!important}
+  .mxStrip .mxName{min-height:24px!important;font-size:9.5px!important;padding:1px 3px!important}
+  .mxStrip .mxFader{height:58px!important;min-height:48px!important;width:26px!important}
+  .mxStrip .mxBody>output{font-size:10px!important}
+  .mxStrip .mxPan output{font-size:10px!important;padding:0 4px!important;min-width:30px!important}
+  .mxStrip .mxPan input{height:14px!important}
+  .mxStrip .mxBtns button{min-height:24px!important;font-size:10px!important}
+  .mxMasterStrip{flex:0 0 58px!important}
+  .mxMasterStrip .mxMasterTitle{font-size:9px!important;padding:1px 0!important}
+  #mxPresets button{min-height:28px!important;font-size:10px!important}
+}
+@media (max-width:740px), (orientation:landscape) and (max-height:520px){
+  #modal.wide #deskBody[data-view=piano] #deskScroll>#scroll+.row #toolsToggle4,
+  #deskBody .rollCtl4 #toolsToggle4{flex:0 0 68px!important;min-width:68px!important;width:68px!important;padding:2px 3px!important;font-size:10.5px!important;letter-spacing:-.03em!important}
+}

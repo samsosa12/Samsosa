@@ -67,10 +67,11 @@ function fx3Update(dt, sceneNow) {
 // ─────────────────────────────────────────────────────────────────────────────
 const HUD_MENU_MOVES = [
   ['inbox', '우편', 'Mail'], ['travel', '이벤트', 'Events'], ['bag74', '가방', 'Bag'], ['opts74', '설정', 'Settings'],
-  ['after78', '월드', 'Worlds'], ['orbitTab', '우주', 'Orbit'], ['pose74', '포즈', 'Pose'], ['can48', '스프레이', 'Spray'],
-  ['micbtn', '마이크', 'Mic'], ['toggle88', '눈싸움', 'Snow'], ['man88', '눈사람', 'Snowman']
+  ['after78', '월드', 'Worlds'], ['orbitTab', '우주', 'Orbit'], ['toggle88', '눈싸움', 'Snow'], ['man88', '눈사람', 'Snowman']
 ];
 const HUD_MENU_ROWS = ['streetSwitch', 'population', 'nowFelix'];
+// r9 · action buttons moved out of ≡ into popouts (pose/spray/mic) are parked hidden so existing references keep working
+const HUD_MENU_HIDE4 = ['pose74', 'can48', 'micbtn'];
 
 function hudDiet() {
   const hud = $('hud');
@@ -91,17 +92,34 @@ function hudDiet() {
   if (!$('hudMenu')) {
     const menu = document.createElement('div');
     menu.id = 'hudMenu'; menu.setAttribute('aria-hidden', 'true');
-    menu.innerHTML = `<div class="hmHead"><b>${tr('메뉴', 'MENU')}</b><button type="button" class="hmX" aria-label="${tr('닫기', 'Close')}" onclick="hudHubToggle(false)">✕</button></div>
-      <div class="hmTiles" id="hmTiles"></div>
-      <div class="hmRows" id="hmRows"></div>
-      <div class="hmGroup" id="hmGroupCap"><small>${tr('화면', 'CAPTURE')}</small></div>
-      <div class="hmGroup" id="hmGroupTools"><small>${tr('도구', 'TOOLS')}</small></div>`;
+    // r9 · ≡ is a standard game options panel: sound · controls · display · account/backup · help · replay (everything else folded under "More")
+    menu.innerHTML = `<div class="hmHead"><b>${tr('옵션', 'OPTIONS')}</b><button type="button" class="hmX" aria-label="${tr('닫기', 'Close')}" onclick="hudHubToggle(false)">✕</button></div>
+      <div class="optGrid4" id="optGrid4">
+        <button type="button" class="optTile4" onclick="optMenu4('sound')"><span>🔊</span><small>${tr('사운드', 'Sound')}</small></button>
+        <button type="button" class="optTile4" onclick="optMenu4('control')"><span>🎮</span><small>${tr('조작', 'Controls')}</small></button>
+        <button type="button" class="optTile4" onclick="optMenu4('gfx')"><span>🖼</span><small>${tr('그래픽', 'Display')}</small></button>
+        <button type="button" class="optTile4" onclick="optMenu4('account')"><span>☁</span><small>${tr('계정 · 백업', 'Account · Backup')}</small></button>
+        <button type="button" class="optTile4" onclick="optMenu4('help')"><span>❓</span><small>${tr('도움말', 'Help')}</small></button>
+        <button type="button" class="optTile4" onclick="optMenu4('replay')"><span>🎬</span><small>${tr('리플레이', 'Replay')}</small></button>
+      </div>
+      <details class="optMore4"><summary>${tr('더 보기 · 월드 · 화면 · 도구', 'More · world · capture · tools')}</summary>
+        <div class="optProRow4"><button type="button" class="optPro4" onclick="hudHubToggle(false);proPanel4()">✦ PRO · ${tr('스템 · MIDI · 스윙 · 스케일', 'Stems · MIDI · Swing · Scale')}</button></div>
+        <div class="hmTiles" id="hmTiles"></div>
+        <div class="hmRows" id="hmRows"></div>
+        <div class="hmGroup" id="hmGroupCap"><small>${tr('화면', 'CAPTURE')}</small></div>
+        <div class="hmGroup" id="hmGroupTools"><small>${tr('도구', 'TOOLS')}</small></div>
+      </details>
+      <div id="hmHidden4" hidden></div>`;
     document.body.append(menu);
-    const tiles = $('hmTiles'), rows = $('hmRows');
+    const tiles = $('hmTiles'), rows = $('hmRows'), hide4 = $('hmHidden4');
     for (const [id, ko, en] of HUD_MENU_MOVES) {
       const el = $(id); if (!el) continue;
       el.dataset.hm = tr(ko, en);
       if (el.tagName === 'BUTTON') { el.classList.add('hmTile'); tiles.append(el); }
+    }
+    for (const id of HUD_MENU_HIDE4) {
+      const el = $(id); if (!el) continue;
+      hide4.append(el);
     }
     for (const id of HUD_MENU_ROWS) {
       const el = $(id); if (!el) continue;
@@ -115,7 +133,7 @@ function hudDiet() {
       if (v) v.dataset.hm = tr('녹화', 'Video');
       $('hmGroupCap').append(cap);
     }
-    // Extra tools (fishing / jet ski / jetpack / freeze)
+    // Extra tools (fishing / jet ski; jetpack & freeze live in the board popout on mobile / ride dock on desktop)
     const tools = $('tools84');
     if (tools) {
       const labels = { rod84: [ '낚시', 'Fish' ], ski84: [ '제트스키', 'Jet ski' ], jet84: [ '제트팩', 'Jetpack' ], grab85: [ '프리즈', 'Freeze' ] };

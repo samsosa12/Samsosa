@@ -270,8 +270,10 @@ function setup88(){
  $('man88').onclick=()=>{if(winter88()&&!arena88.build&&!arena88.wait)arena88.build=performance.now()}
  $('man88').title=tr('앞에 눈사람 만들기','Build a snowman')
  $('throw88').onpointerdown=scoop88
- $('sprint88').onpointerdown=e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);runTouch88=true}
- $('sprint88').onlostpointercapture=$('sprint88').onpointerup=$('sprint88').onpointercancel=()=>runTouch88=false
+ // r9 · mobile run: tap toggles ON/OFF (stays on while you use the same thumb to jump)
+ const syncRun88=()=>{const b=$('sprint88');if(!b)return;b.classList.toggle('on',runTouch88);b.setAttribute('aria-pressed',String(runTouch88));b.title=runTouch88?tr('달리기 ON · 탭하면 끄기','Run ON · tap to stop'):tr('달리기 · 탭하면 유지','Run · tap to toggle');b.setAttribute('aria-label',b.title)}
+ $('sprint88').onpointerdown=e=>{e.preventDefault();runTouch88=!runTouch88;syncRun88()}
+ $('sprint88').title=tr('달리기 · 탭하면 유지','Run · tap to toggle');$('sprint88').setAttribute('aria-label',$('sprint88').title)
  stage.addEventListener('pointerdown',scoop88,true)
  stage.addEventListener('click',e=>{if(winter88()&&arena88?.active)e.stopImmediatePropagation()},true)
  window.addEventListener('pointermove',e=>{

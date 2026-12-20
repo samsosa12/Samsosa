@@ -23,7 +23,7 @@ function jetToggle84(){
  if(ride)rideToggle(true)
  if(ride)return
  wake();jet84=!jet84;thrust84=false;runLine.air=null
- if(!jet84)jetSound84(false)
+ if(!jet84){jetSound84(false);toast(tr('제트팩 OFF · 걷기','Jetpack OFF · walk'))}
  else toast(tr('점프 꾹 · 상승　떼기 · 하강','Hold jump to ascend · release to descend'))
 }
 function skiToggle84(){

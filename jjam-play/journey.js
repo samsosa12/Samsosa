@@ -191,9 +191,9 @@ function jumpRelease(e){thrust84=false;
  if(repeat83===(e?.pointerId??'space'))repeat83=null
  if(holdJump!==(e?.pointerId??'space'))return
  const holdMs=performance.now()-holdStart
- // Steering: knee-bend charging — tap = low quick ollie (~0.45×), hold ~0.5s = full-height maximum jump (1.0×)
- const ratio=clamp(.45+.55*Math.min(1,holdMs/500),.45,1)
- const kick=holdMs>=500&&!jumpY&&!upV&&!slide
+ // Steering: knee-bend charging — tap = low quick ollie (~0.45×), hold ~0.25s = full-height maximum jump (1.0×)
+ const ratio=clamp(.45+.55*Math.min(1,holdMs/250),.45,1)
+ const kick=holdMs>=250&&!jumpY&&!upV&&!slide
  holdJump=null;if(ride&&!playing&&!$('modal').open){jumpCharge4=ratio;leap();if(kick&&runLine.air){runLine.air.kick=0;upV+=.75}}
 }
 window.addEventListener('blur',()=>holdJump=null)
@@ -201,15 +201,21 @@ function flightLeft91(){
  const v=upV-8.5*delta
  return (v+Math.sqrt(v*v+34*jumpY))/17
 }
+const BACKFLIP9={minPeak:1.65,minRemain:.3} // 조건부 공중 백덤블링: 풀 차징 점프·높은 램프 이탈처럼 충분히 높이 떴을 때만
 function leap(){
  if(ride&&runLine.air&&!playing&&!slide&&(jumpY||upV)){
  let air=runLine.air,remain=(upV+Math.sqrt(upV*upV+34*jumpY))/17
- // Steering: rotation scales with air height/time — low flat jump = light half flip, high ramp air = 1~2 turns (no chained 720°)
- if(!air.flip&&remain>.23){
+ // 높이 게이트: 발동 보정 전 이 점프의 최고 높이(현재 높이 + 남은 상승분)와 남은 체공 시간을 함께 본다.
+ // 평지 톡 탭 올리(peak ~0.3~0.5m)는 절대 안 걸리고, 무릎 굽힘 풀 차징(peak ~1.85~2.3m)·높은 램프(3.5m+)만 통과.
+ const airPeak=Math.max(air.peak9||0,jumpY+(upV>0?upV*upV/34:0))
+ if(!air.flip&&airPeak>=BACKFLIP9.minPeak&&remain>=BACKFLIP9.minRemain){
  if(upV>0){upV+=1.35;remain=(upV+Math.sqrt(upV*upV+34*jumpY))/17}
  const peak=jumpY+upV*upV/34
- const turns=peak<2.7?.5:peak<3.5?1:peak<4.8?1.5:2
- air.grip85=0;air.rotations85=(air.rotations85||0)+1;air.flip={elapsed:0,turns,duration:clamp(remain*.88,.24,1.35)};clickBeat(ac.currentTime,true)}
+ // 높은 공중일수록 360°→720°: 풀 차징 평지 점프는 한 바퀴, 높은 램프 에어는 두 바퀴 (연속 체인 없음)
+ const turns=peak<4.6?1:2
+ // 착지 직전(약 0.08초 전)에 회전을 끝내 깔끔하게 서서 착지한다
+ const duration=clamp(Math.min(remain-.08,.82*turns),.26,1.65)
+ air.grip85=0;air.turn=0;spinY=0;air.rotations85=(air.rotations85||0)+1;air.flip={elapsed:0,turns,duration};clickBeat(ac.currentTime,true)}
  return
  }
  if(slide){unhook(true);return}if(!jumpY&&!upV&&place!==3&&((area84()||place===14||onLand(place))||place===11)&&!playing){if(place!==11)flowAir();const cr=clamp(jumpCharge4||1,.45,1);jumpCharge4=1;upV=ride?(7.35+boardSpeed*.13)*cr:5.2*Math.max(.72,cr);takeoff93();gesture='';if(ride)goal('jump');clickBeat(ac.currentTime,false)}}
@@ -248,11 +254,11 @@ function poseBody(a,r,g,h,rot,t,id){
  if(a===hero&&braking48>0&&!h){a.torso.rotation.z=-.36;a.torso.rotation.x=-.14;arm.rotation.z=s*1.22}
  if(crouch){
   // proportional knee bend: light crouch on a tap, full crouch when charged
-  const ck=a===hero&&!jumpY?clamp(.35+.65*(charge48/100),.35,1):1
+  const ck=a===hero&&!jumpY?clamp(.3+.7*(charge48/100),.3,1):1
   leg.rotation.x=-.24-.62*ck;shin.rotation.x=.64+.98*ck;leg.rotation.z=s*(.32+.11*ck);a.torso.position.y=.7-.27*ck;a.torso.rotation.x=.22+.46*ck;arm.rotation.z=s*(.98-.64*ck);arm.rotation.x=-.62*ck
  }
  const bent=h>.16&&!(a===hero&&runLine.air?.drop84)||crouch
- leg.position.y=crouch?(.749-.199*(a===hero&&!jumpY?clamp(.35+.65*(charge48/100),.35,1):1)):bent?.62:.749
+ leg.position.y=crouch?(.749-.199*(a===hero&&!jumpY?clamp(.3+.7*(charge48/100),.3,1):1)):bent?.62:.749
  leg.position.z=-s*.042-(bent?.03:0)
  const kick=a===hero?runLine.air?.kick:a.remoteKick
  if(kick!=null&&kick<.32){
@@ -322,7 +328,7 @@ function break79(a,g,t){
  a.breakOffset=-floor;o.position.y-=floor
 }
 function advanceWorld(t){
- let charge=holdJump===null?0:Math.min(100,Math.floor((performance.now()-holdStart)/5))
+ let charge=holdJump===null?0:Math.min(100,Math.floor((performance.now()-holdStart)/2.5))
  if(charge48!==charge){
  charge48=charge
  const jump=$('leapBtn')
@@ -334,24 +340,22 @@ function advanceWorld(t){
  noHook=Math.max(0,noHook-delta);if(!slide&&(jumpY||upV)){const priorY=jumpY;upV-=17*delta;jumpY=Math.max(0,jumpY+upV*delta)
  let a=runLine.air
  if(a){
+ if(a.peak9==null)a.peak9=jumpY+(upV>0?upV*upV/34:0)
  if(a.flip){
  const f=a.flip,left=flightLeft91()
- // single 360° flip: steady heavier spin, finishes by landing if needed, never chains a second flip
- if(left<=.004)f.elapsed=f.duration
- else if(f.elapsed<f.duration){
-  const remainFrames=Math.max(delta,left)
-  f.elapsed=Math.min(f.duration,f.elapsed+delta*Math.min(1.35,Math.max(.55,f.duration/(f.duration+remainFrames*.25))))
- }
+ // steady rotation that finishes just before touchdown (never chains a second flip)
+ if(left<=.06)f.elapsed=f.duration
+ else if(f.elapsed<f.duration)f.elapsed=Math.min(f.duration,f.elapsed+delta)
  }
  if(a.kick!=null)a.kick+=delta
  a.peak=Math.max(a.peak,jumpY+ramp(px,pz))
  let steer=stick[0]+(keysDown.d||keysDown.arrowright?1:0)-(keysDown.a||keysDown.arrowleft?1:0)
- if(!grabAir85(a,steer)&&!a.turn&&Math.abs(steer)>.62&&(upV>1||a.jetDrop88))a.turn=Math.sign(steer)
+ if(!grabAir85(a,steer)&&!a.flip&&!a.turn&&Math.abs(steer)>.62&&(upV>1||a.jetDrop88))a.turn=Math.sign(steer)
  if(a.turn){
- // Steering: spin scales with air height/time — low jump = half spin, high ramp = up to 1~2 turns, heavier rate
+ // Steering: whole-turn spin scaled by air height — 360° on normal air, 720° on high ramp air
  const step=Math.PI*2,remaining=flightLeft91()
  let angle=Math.abs(spinY)
- if(a.spinGoal91==null){const peak=jumpY+upV*upV/34;a.spinGoal91=step*(peak<2.7?.5:peak<3.5?1:peak<4.8?1.5:2)}
+ if(a.spinGoal91==null){const peak=Math.max(a.peak9||0,jumpY+(upV>0?upV*upV/34:0));a.spinGoal91=step*(peak<4.6?1:2)}
  const gap=a.spinGoal91-angle
  if(a.lastSpin91!==a.spinGoal91||remaining>.94){
   a.lastSpin91=a.spinGoal91
