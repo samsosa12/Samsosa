@@ -73,7 +73,7 @@ async function lpShop(mine=false,before=0){
  }catch{if($('lpPage')===page)$('lpBin').textContent=tr('연결을 확인하고 전체 LP를 다시 눌러 줘.','Check connection and retry.')}
 }
 function lpPick(drop=false){
- const page=lpPanel(`<button onclick="lpShop()">← LP</button><p>${tr('내장 악기와 사용 허용 LP · 반복 구간의 첫 30초까지 · 1인 3장','Built-ins and shared LP samples · First 30s of the loop · 3 per artist')}</p><button class=accent id=currentLP>${tr('지금 작업 중인 곡','Current project')}</button><h3>${tr('저장한 테이프','Saved tapes')}</h3><div id=lpTapes></div>`)
+ const page=lpPanel(`<button onclick="${drop?'musicMenu81()':'lpShop()'}">← ${drop?tr('거리 음악','Street records'):'LP'}</button><p>${tr('내장 악기와 사용 허용 LP · 반복 구간의 첫 30초까지 · 1인 3장','Built-ins and shared LP samples · First 30s of the loop · 3 per artist')}</p><button class=accent id=currentLP>${tr('지금 작업 중인 곡','Current project')}</button><h3>${tr('저장한 테이프','Saved tapes')}</h3><div id=lpTapes></div>`)
  $('currentLP').onclick=()=>lpDraft(copy(state()),drop)
  db(s=>{let q=s.openCursor(null,'prev');q.onsuccess=()=>{if(page!==$('lpPage')||!q.result)return;let v=q.result.value,b=document.createElement('button');b.textContent='♫ '+v.title;b.onclick=()=>lpDraft(readTape(v),drop);$('lpTapes').append(b);q.result.continue()}})
 }
@@ -99,23 +99,38 @@ async function lpDraft(v,drop=false){
  if(!ch.some(v=>Math.abs(v)>.0001)){msg.textContent=tr('소리가 없어. 트랙에 녹음하고 반복 구간을 확인해 줘.','Record a track and check your loop.');return}
  for(let i=0;i<800;i++)ch[ch.length-1-i]*=i/800
  msg.textContent=tr('곡 이름과 라벨을 정해 줘.','Name your track and choose a label.')
- page.insertAdjacentHTML('beforeend',`<input id=lpTitle maxlength=36 value="${esc(v.title||'')}" placeholder="${tr('곡 제목','Title')}"><div class=row id=swatches></div><button id=lpPreview>▶ ${tr('미리 듣기','Preview')} · ${Math.ceil(mix.duration)}s</button><label><input id=lpRights type=checkbox>${tr('공유 권한이 있는 내 작업이며 모든 플레이어에게 공개할게.','I have the rights and want to share with all players.')}</label>${credit79({credits:JSON.stringify(sources)})}<label class=reuse79><input id=reuse79 type=checkbox>${tr('다른 플레이어의 게임 내 샘플 저장·재사용 허용. 진열을 취소해도 저장된 샘플은 유지돼.','Allow in-game sampling and reuse. Saved samples remain available after unlisting.')}</label><button id=lpPost class=accent>${tr('무료로 공개','Publish free')}</button><p id=lpResult role=status></p>`)
+ page.insertAdjacentHTML('beforeend',`<input id=lpTitle maxlength=36 value="${esc(v.title||'')}" placeholder="${tr('곡 제목','Title')}"><div class=row id=swatches></div><button id=lpPreview>▶ ${tr('미리 듣기','Preview')} · ${Math.ceil(mix.duration)}s</button>
+ <label class=place84><input id=lpAlsoShop type=checkbox ${drop?'':'checked'}> ${tr('SOSA LP SHOP에 진열','List in SOSA LP SHOP')}</label>
+ <label class=place84><input id=lpAlsoStreet type=checkbox ${drop?'checked':''}> ${tr('지금 서 있는 거리에 음악 숨기기','Hide on the street here')}</label>
+ <label><input id=lpRights type=checkbox>${tr('공유 권한이 있는 내 작업이며 모든 플레이어에게 공개할게.','I have the rights and want to share with all players.')}</label>${credit79({credits:JSON.stringify(sources)})}<label class=reuse79><input id=reuse79 type=checkbox>${tr('다른 플레이어의 게임 내 샘플 저장·재사용 허용. 진열을 취소해도 저장된 샘플은 유지돼.','Allow in-game sampling and reuse. Saved samples remain available after unlisting.')}</label><button id=lpPost class=accent></button><p id=lpResult role=status></p>`)
  let color=0
  vinylColors.forEach((c,i)=>{let b=document.createElement('button');b.style.background=c;b.textContent=i?'':'✓';b.onclick=()=>{color=i;for(let n of $('swatches').children)n.textContent=n===b?'✓':'';$('modal').style.setProperty('--vinyl',c)};$('swatches').append(b)})
  $('lpPreview').onclick=()=>spinLP(mix,$('lpTitle').value||'Demo',me.name,color)
- if(drop)$('lpPost').textContent=tr('LP 공개하고 여기 놓기','Publish LP and place here')
+ const placeLabel=()=>{const s=$('lpAlsoShop').checked,t=$('lpAlsoStreet').checked;$('lpPost').textContent=s&&t?tr('LP 공개 + 거리에 숨기기','Publish LP & hide on street'):s?tr('SOSA LP SHOP에 공개','Publish to LP SHOP'):t?tr('거리에만 음악 숨기기','Hide on the street only'):tr('공개 방식 선택','Choose where to share')}
+ $('lpAlsoShop').onchange=$('lpAlsoStreet').onchange=placeLabel;placeLabel()
  $('lpPost').onclick=async()=>{
  let title=$('lpTitle').value.trim(),result=$('lpResult'),btn=$('lpPost')
+ const toShop=$('lpAlsoShop').checked,toStreet=$('lpAlsoStreet').checked
  if(!title||!$('lpRights').checked){result.textContent=tr('제목을 적고 공개에 동의해 줘.','Enter a title and confirm sharing.');return}
+ if(!toShop&&!toStreet){result.textContent=tr('진열할 곳을 하나 이상 선택해 줘.','Choose at least one place.');return}
+ if(toStreet&&!toShop&&!canPin81()){result.textContent=tr('거리 음악은 야외에서만 숨길 수 있어.','Street drops work outdoors only.');return}
  btn.disabled=true
  try{
  let bytes=new Uint8Array(Int16Array.from(ch,n=>clamp(n,-1,1)*32767).buffer),raw=''
  for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192))
- let res=await api('lpPost',{reuse:$('reuse79').checked,sources:sources.map(r=>r.id),title,color,rights:true,bpm:v.tempo,audio:btoa(raw)})
+ const audio=btoa(raw)
+ if(!toShop){
+  const res=await api('dropPost',{reuse:$('reuse79').checked,sources:sources.map(r=>r.id),title,color,rights:true,bpm:v.tempo,audio,...here81()})
+  if(page!==$('lpPage'))return
+  if(res.ok){closeBox();clear81();scanPins81();toast(tr('♫ 거리에 음악을 숨겼어 · LP 샵에는 올라가지 않아','♫ Hidden on the street · not listed in the LP shop'));return musicMenu81()}
+  result.textContent=res.limit?tr('거리 음악은 최대 8개까지 숨길 수 있어.','Up to 8 street drops.'):tr('숨기지 못했어 · 잠시 뒤 다시 시도해 줘','Could not hide it. Try again shortly.')
+  return
+ }
+ let res=await api('lpPost',{reuse:$('reuse79').checked,sources:sources.map(r=>r.id),title,color,rights:true,bpm:v.tempo,audio})
  if(page!==$('lpPage'))return
- if(res.ok&&drop){
- try{await pin81(res.record)}catch{toast(tr('LP는 저장됐어. 내 정보에서 다시 놓아 줘.','LP saved. Retry placement from Profile.'));return musicMenu81()}
- return
+ if(res.ok&&toStreet){
+  try{await pin81(res.record)}catch{toast(tr('LP는 저장됐어. 거리 음악 메뉴에서 다시 놓아 줘.','LP saved. Place it again from Street records.'));return musicMenu81()}
+  return
  }
  if(res.ok)return lpShop(true)
  result.textContent=tr('최대 3장이야. 연속 공개는 10초 뒤에 가능해.','3 LP limit. Wait 10s between posts.')

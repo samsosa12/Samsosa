@@ -104,6 +104,13 @@ async function pin81(record){
  if(!result.ok)throw Error()
  closeBox();clear81();scanPins81();toast(tr('♫ 여기에 음악을 놓았어','♫ Music placed here'))
 }
+async function dropPlace81(r){
+ if(!canPin81()||playing||spray48)return
+ const result=await api('dropMove',{record:r.id,...here81()})
+ if(!result.ok)throw Error()
+ clear81();scanPins81();toast(tr('♫ 거리 음악을 여기로 옮겼어','♫ Street drop moved here'))
+ if($('lpPage'))musicMenu81()
+}
 async function playPin81(r){
  wake();endLP();const token=lpRequest
  $('lpSong').textContent='···'
@@ -137,7 +144,7 @@ async function musicMenu81(){
  if(own){
  const placed=r.district!=null
  if(placed)row.insertAdjacentHTML('beforeend','<small>⌖ '+esc(places[r.district])+' · '+Math.round(r.x)+', '+Math.round(r.z)+'</small>')
- add(placed?tr('여기로 이동','Move here'):tr('여기 놓기','Place here'),()=>pin81(r.id))
+ add(placed?tr('여기로 이동','Move here'):tr('여기 놓기','Place here'),()=>r.drop?dropPlace81(r):pin81(r.id))
  if(placed)add(tr('거두기','Pick up'),async()=>{
  if(!(await api('pinRemove',{record:r.id})).ok)throw Error()
  clear81();await scanPins81();if(page===$('lpPage'))musicMenu81()
@@ -148,7 +155,7 @@ async function musicMenu81(){
  const close=nearby81()
  if(close.length){title(tr('근처 음악','Nearby'));for(const r of close)tile(r,false)}
  title(tr('내 음악 놓기','Place my music'))
- list.insertAdjacentHTML('beforeend','<small>'+tr('LP 한 장을 한 곳에 놓을 수 있어. 거둬도 원곡은 남아.','One spot per LP. Picking it up keeps the original.')+'</small><p><button onclick="lpPick(true)">＋ '+tr('내 테이프로 LP 만들기','Press a tape to LP')+'</button></p>')
+ list.insertAdjacentHTML('beforeend','<small>'+tr('거리 음악은 LP 샵에 올리지 않고 이 자리에만 숨길 수 있어. LP 샵 진열은 선택이야.','Street drops stay only where you hide them — listing in the LP shop is optional.')+'</small><p><button onclick="lpPick(true)">＋ '+tr('내 테이프로 거리에 숨기기','Hide a tape on the street')+'</button> <button onclick="lpShop()">♫ SOSA LP SHOP</button></p>')
  try{
  const mine=await api('pinMine')
  if(page!==$('lpPage'))return

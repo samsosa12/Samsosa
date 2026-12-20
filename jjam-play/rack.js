@@ -17,9 +17,18 @@ function unit(type){
  return type==='eq'?{type,bands:[100,350,3000,9500].map((f,j)=>({f,g:0,q:1,kind:['lowshelf','peaking','peaking','highshelf'][j]})),gain:0}:{type,v:parameters[type].map(p=>p[4])}
 }
 function program(ctx,input,dest){
- let prev=[],parts=[],meter=ctx.createAnalyser()
+ let prev=[],parts=[],meter=ctx.createAnalyser(),curOpts={sync:true,pingpong:false},sig=''
  meter.fftSize=4096;meter.smoothingTimeConstant=.74;meter.connect(dest)
- function node(p){
+ const echoBeats=[2,1,.75,.5,.375,.25,.1875,.125]
+ function delaySeconds(v){
+  const ms=v[1]/1000
+  if(!curOpts.sync)return ms
+  const b=B()||.5
+  let best=echoBeats[0]
+  for(const q of echoBeats)if(Math.abs(q*b-ms)<Math.abs(best*b-ms))best=q
+  return best*b
+ }
+ function node(p,pingpong){
  const first=ctx.createGain(),last=ctx.createGain(),v=p.v
  let adjust,filters=[]
  if(p.type==='eq'){
@@ -41,8 +50,15 @@ function program(ctx,input,dest){
  for(let k=0;k<2;k++){let ch=ir.getChannelData(k);for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*(1-i/ch.length)**3}
  rev.buffer=ir}
  }else if(p.type==='echo'){
- let d=ctx.createDelay(2),f=ctx.createGain();first.connect(d).connect(wet);d.connect(f).connect(d)
- change=()=>{d.delayTime.value=v[1]/1000;f.gain.value=v[2]/100}
+  if(pingpong){
+   const dL=ctx.createDelay(2),dR=ctx.createDelay(2),f=ctx.createGain(),pL=ctx.createStereoPanner(),pR=ctx.createStereoPanner()
+   pL.pan.value=-.85;pR.pan.value=.85
+   first.connect(dL);dL.connect(pL).connect(wet);dL.connect(dR);dR.connect(pR).connect(wet);dR.connect(f).connect(dL)
+   change=()=>{const t=delaySeconds(v);dL.delayTime.value=t;dR.delayTime.value=t;f.gain.value=Math.min(.8,v[2]/100)}
+  }else{
+   let d=ctx.createDelay(2),f=ctx.createGain();first.connect(d).connect(wet);d.connect(f).connect(d)
+   change=()=>{d.delayTime.value=delaySeconds(v);f.gain.value=v[2]/100}
+  }
  }else{
  let sh=ctx.createWaveShaper();first.connect(sh).connect(wet)
  change=()=>{sh.curve=Float32Array.from({length:2049},(_,i)=>Math.tanh((i/1024-1)*v[0])/Math.sqrt(v[0]))}
@@ -51,11 +67,13 @@ function program(ctx,input,dest){
  }
  return {first,last,filters,adjust}
  }
- function update(list=[]){
- const live=list.filter(x=>!x.off)
- if(!meter.ready||prev.length!==live.length||live.some((p,i)=>p!==prev[i])){
- meter.ready=true;input.disconnect();parts.forEach(n=>n.last.disconnect())
- let tail=input;prev=live;parts=live.map(p=>node(p))
+ function update(list=[],opts={}){
+ const pp=!!opts.pingpong
+ curOpts={sync:opts.sync??true,pingpong:pp}
+ const live=list.filter(x=>!x.off),nextSig=pp?'a':'b'
+ if(!meter.ready||sig!==nextSig||prev.length!==live.length||live.some((p,i)=>p!==prev[i])){
+ sig=nextSig;meter.ready=true;input.disconnect();parts.forEach(n=>n.last.disconnect())
+ let tail=input;prev=live;parts=live.map(p=>node(p,pp))
  parts.forEach(n=>{tail.connect(n.first);tail=n.last});tail.connect(meter)
  }
  parts.forEach(n=>n.adjust())
@@ -79,6 +97,17 @@ function insertPanel(which,focus=-1){
  let box=$('moduleBox')
  const button=(el,t,fn,on=false)=>{let b=document.createElement('button');b.textContent=t;b.onclick=fn;if(on)b.className='on';el.append(b);return b}
  const presets=document.createElement('div');presets.className='row';$('chain').before(presets)
+ // FX menu toggles: lock echoes to the song tempo / alternate them left-right
+ const syncRow=document.createElement('div');syncRow.className='row fxFlags83';
+ const flagBtns=[]
+ for(const [key,label,def] of [['sync',tr('BPM 싱크','BPM sync'),true],['pingpong',tr('핑퐁 딜레이','Ping-pong delay'),false]]){
+  const b=document.createElement('button');b.type='button';b.textContent=label
+  const on=config[key]===undefined?def:!!config[key]
+  b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))
+  b.onclick=()=>edit(()=>config[key]=!(config[key]===undefined?def:!!config[key]),focus)
+  flagBtns.push(b);syncRow.append(b)
+ }
+ $('chain').before(syncRow)
  const storeKey=slot+'insertBank',bank=get(storeKey)||[],choices=document.createElement('select')
  choices.setAttribute('aria-label',tr('프리셋','Preset'))
  choices.add(new Option(tr('내 프리셋','My presets'),''))

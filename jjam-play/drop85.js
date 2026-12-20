@@ -1,11 +1,11 @@
 // Preserve catalogue IDs, including the quest-only First Press at 29.
 const keys85=[
- ['Tokyo Taxi','#ffc12a','#161621',780],
- ['Sea Glass','#51efcf','#005e80',2650],
- ['Rose Circuit','#ff5388','#511136',4800],
- ['Solar Flare','#ff632c','#ffdc58',9400],
- ['Ghost Wing','#dddfff','#8c69ff',17300],
- ['Black Star','#9c7aff','#101023',25600]
+ ['Tokyo Taxi','#ffc12a','#161621',15000],
+ ['Sea Glass','#51efcf','#005e80',17000],
+ ['Rose Circuit','#ff5388','#511136',19000],
+ ['Solar Flare','#ff632c','#ffdc58',22000],
+ ['Ghost Wing','#dddfff','#8c69ff',24000],
+ ['Black Star','#9c7aff','#101023',26000]
 ]
 keys85.forEach(([name,c,,price],i)=>{pianoNames[30+i]=name;gearColor[30+i]=c;rates.case[30+i]=price})
 function signature85(pack,id){

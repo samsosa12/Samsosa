@@ -28,19 +28,50 @@ function create(i,shift=0){
  }
  if(i===10)v=.48*v+.21*s(x*1.1892)+.21*s(x*1.4983)
  if(k<13)v*=e(-u*(k===4?.44:k===5?2.1:1.25))*Math.min(1,u*200)
- a[n]=v*Math.min(1,(len-t)*32)
+ a[n]=v*Math.min(1,t/.004,(len-t)*32)
  }
  let b=new AudioBuffer({numberOfChannels:1,length:a.length,sampleRate:SR});b.copyToChannel(a,0);if(!shift)buf[i]=b;return b
 }
 let fx={low:0,high:0,verb:0,echo:0,vol:.72},rack,rate=1,metro=false,barStart=0,barEnd=8,sel=0,writing=-1,baseTime=0,clock=0
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),B=()=>60/tempo,N=()=>4*(barEnd-barStart)
 function mixer(ctx){
- let bus=ctx.createGain(),low=ctx.createBiquadFilter(),hi=ctx.createBiquadFilter(),rev=ctx.createConvolver(),echo=ctx.createDelay(2),v=ctx.createGain(),d=ctx.createGain(),lim=ctx.createDynamicsCompressor()
- low.type='lowshelf';low.frequency.value=160;hi.type='highshelf';hi.frequency.value=3300;lim.threshold.value=-13;lim.ratio.value=8;lim.attack.value=.004
+ let bus=ctx.createGain(),low=ctx.createBiquadFilter(),air=ctx.createBiquadFilter(),hi=ctx.createBiquadFilter(),rev=ctx.createConvolver(),echo=ctx.createDelay(2),v=ctx.createGain(),d=ctx.createGain(),lim=ctx.createDynamicsCompressor(),clip=ctx.createWaveShaper(),meter=ctx.createAnalyser()
+ low.type='lowshelf';low.frequency.value=160;hi.type='highshelf';hi.frequency.value=3300
+ // Clean tone: pull down the harsh 5-7.5 kHz peak on phone speakers and limit safely
+ air.type='peaking';air.frequency.value=6300;air.Q.value=1.05;air.gain.value=-4
+ lim.threshold.value=-6;lim.knee.value=12;lim.ratio.value=6;lim.attack.value=.003;lim.release.value=.12
+ clip.curve=Float32Array.from({length:2049},(_,i)=>{const x=i/1024-1;return Math.abs(x)<.8?x:Math.sign(x)*(.8+.2*Math.tanh((Math.abs(x)-.8)/.2))})
+ meter.fftSize=2048;meter.smoothingTimeConstant=.2
  let imp=ctx.createBuffer(2,Math.floor(ctx.sampleRate*1.35),ctx.sampleRate)
  for(let j=0;j<2;j++){let a=imp.getChannelData(j);for(let n=0;n<a.length;n++)a[n]=(Math.random()*2-1)*(1-n/a.length)**4}
- rev.buffer=imp;const processing=program(ctx,bus,low);low.connect(hi).connect(lim).connect(monitor74(ctx));hi.connect(rev).connect(v).connect(lim);hi.connect(echo).connect(d).connect(lim)
- let sync=()=>{processing.update(fx.plugins);low.gain.value=fx.low;hi.gain.value=fx.high;v.gain.value=fx.verb;d.gain.value=fx.echo;echo.delayTime.value=B()*.75;bus.gain.value=fx.vol};sync();return {bus,sync,program:processing}
+ rev.buffer=imp
+ // ---- Master FX presets: sidechain pump, lo-fi/tape, stereo chorus, strong limiter ----
+ let mfxIn=ctx.createGain(),mfxOut=ctx.createGain()
+ let pumpLfo=ctx.createOscillator(),pumpDepth=ctx.createGain(),pumpGain=ctx.createGain()
+ pumpLfo.type='sine';pumpLfo.frequency.value=tempo/60;pumpDepth.gain.value=0;pumpGain.gain.value=1
+ pumpLfo.connect(pumpDepth).connect(pumpGain.gain);pumpLfo.start()
+ let lofiDry=ctx.createGain(),lofiHP=ctx.createBiquadFilter(),lofiLP=ctx.createBiquadFilter(),lofiShaper=ctx.createWaveShaper(),lofiWet=ctx.createGain(),lofiOut=ctx.createGain()
+ lofiHP.type='highpass';lofiHP.frequency.value=95;lofiLP.type='lowpass';lofiLP.frequency.value=3100;lofiLP.Q.value=.6
+ lofiShaper.curve=Float32Array.from({length:1025},(_,i)=>{const x=i/512-1;return Math.tanh(x*1.7)/Math.tanh(1.7)})
+ lofiDry.gain.value=1;lofiWet.gain.value=0
+ let chDry=ctx.createGain(),chWet=ctx.createGain(),chDelay=ctx.createDelay(.1),chLfo=ctx.createOscillator(),chDepth=ctx.createGain(),chOut=ctx.createGain()
+ chDelay.delayTime.value=.018;chLfo.frequency.value=.55;chDepth.gain.value=.0035;chLfo.connect(chDepth).connect(chDelay.delayTime);chLfo.start()
+ chDry.gain.value=1;chWet.gain.value=0
+ const processing=program(ctx,bus,low)
+ low.connect(air).connect(hi).connect(mfxIn)
+ mfxIn.connect(pumpGain);pumpGain.connect(lofiDry).connect(lofiOut);pumpGain.connect(lofiHP).connect(lofiLP).connect(lofiShaper).connect(lofiWet).connect(lofiOut);lofiOut.connect(chDry).connect(chOut);lofiOut.connect(chDelay).connect(chWet).connect(chOut)
+ chOut.connect(mfxOut).connect(lim).connect(clip).connect(monitor74(ctx));clip.connect(meter)
+ chOut.connect(rev).connect(v).connect(lim);chOut.connect(echo).connect(d).connect(lim)
+ let sync=()=>{
+  processing.update(fx.plugins,fx);low.gain.value=fx.low;hi.gain.value=fx.high;v.gain.value=fx.verb;d.gain.value=fx.echo;echo.delayTime.value=B()*.75;bus.gain.value=fx.vol
+  const m=fx.master||{},now=ctx.currentTime
+  pumpLfo.frequency.value=tempo/60
+  const pd=m.pump?.45:0;pumpGain.gain.value=1-pd/2;pumpDepth.gain.value=-pd/2
+  lofiDry.gain.value=m.lofi?0:1;lofiWet.gain.value=m.lofi?1:0
+  chDry.gain.value=m.chorus?.72:1;chWet.gain.value=m.chorus?.6:0
+  lim.threshold.value=m.limiter?-12:-6;lim.knee.value=m.limiter?0:12;lim.ratio.value=m.limiter?20:6;lim.attack.value=m.limiter?.001:.003;lim.release.value=m.limiter?.07:.12
+ }
+ sync();return {bus,sync,program:processing,meter}
 }
 function wake(){if(!ac){ac=new AudioContext({latencyHint:'interactive'});rack=mixer(ac);master=rack.bus}if(ac.state==='suspended')ac.resume()}
 let levels=[],roots=new Map()
@@ -50,13 +81,21 @@ function level(i,b){if(levels[i])return levels[i];let a=b.getChannelData(0),sum=
  return levels[i]=Math.min(2,.75/pk,(dr?.102:.165)/Math.max(.02,Math.sqrt(sum/n)))*([15,19,22,28,119,120,121,124].includes(i)||i>=newDrums83+18&&i<newDrums83+36?.54:1)}
 function sound(ev,t=ac.currentTime,ctx=ac,bus=master,vol=1,duration=0,external=false){
  let [i,p=0,l=0,h=1]=ev,b=create(i)
- let sp=ev[6]||1,src=ctx.createBufferSource(),gain=ctx.createGain(),filter=ctx.createBiquadFilter()
- let amp=vol*level(i,b)*Math.min(1,2**(-(p-7)/28))
+ let sp=ev[6]||1,src=ctx.createBufferSource(),gain=ctx.createGain(),filter=ctx.createBiquadFilter(),tone=ctx.createBiquadFilter()
+ let amp=vol*level(i,b)*Math.min(1,2**(-(p-7)/28))*(ev[12]??1)
  if(p)b=pitchOnly(b,p)
  let len=(h-l)*b.duration/sp,d=duration||Math.min(12,len)
- if(duration&&duration>len&&kinds[i]!==7){src.loop=true;src.loopStart=l*b.duration;src.loopEnd=h*b.duration}else d=Math.min(len,d)
- src.buffer=b;src.playbackRate.value=sp;filter.frequency.value=kinds[i]===7?11500:Math.max(4500,10000-180*Math.abs(p));filter.Q.value=.25
- src.connect(filter).connect(gain).connect(bus);gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(amp,t+Math.min(.003,d*.1));gain.gain.setValueAtTime(amp,t+d-Math.min(.055,d*.18));gain.gain.linearRampToValueAtTime(0,t+d)
+ if(duration&&duration>len&&(kinds[i]!==7||ev[13])){src.loop=true;src.loopStart=l*b.duration;src.loopEnd=h*b.duration}else d=Math.min(len,d)
+ src.buffer=b;src.playbackRate.value=sp
+ // Clean playback path: gentle low-pass, a -4.5 dB dip near 6.3 kHz, and a >= 5 ms attack
+ filter.type='lowpass';filter.frequency.value=kinds[i]===7?9000:Math.max(3600,Math.min(9000,8200-150*Math.abs(p)));filter.Q.value=.35
+ tone.type='peaking';tone.frequency.value=6300;tone.Q.value=1.05;tone.gain.value=-4.5
+ src.connect(filter).connect(tone).connect(gain).connect(bus)
+ const atk=Math.min(.005,d*.25),fin=Math.max(0,Math.min(d*.45,(ev[10]||0)*B())),fout=Math.max(0,Math.min(d*.48,(ev[11]||0)*B()))
+ const rise=Math.max(atk,fin),fall=Math.max(Math.min(.055,d*.18),fout)
+ gain.gain.setValueAtTime(0,t)
+ if(rise+fall<d){gain.gain.linearRampToValueAtTime(amp,t+rise);gain.gain.setValueAtTime(amp,t+d-fall);gain.gain.linearRampToValueAtTime(0,t+d)}
+ else{gain.gain.linearRampToValueAtTime(amp,t+Math.min(rise,d*.5));gain.gain.linearRampToValueAtTime(0,t+d)}
  src.start(t,b.duration*l);src.stop(t+d+.001)
  if(ctx===ac&&!external){voices.add(src);src.onended=()=>voices.delete(src)}
  src.release=()=>{let now=ctx.currentTime;gain.gain.cancelScheduledValues(now);gain.gain.setTargetAtTime(0,now+.045,.047);src.stop(now+.29)};return src

@@ -228,7 +228,9 @@ const ops={
   return Promise.all(rows.map(r=>lpRecord(r,u,k)));
  },
  async lpPlay(d,k){
-  const r=await jget('lp/items/'+Number(d.record));
+  const record=Number(d.record);
+  let r=await jget('lp/items/'+record);
+  if(!r||!r.audio)r=await jget('drops/'+record);
   if(!r||!r.audio)throw fail(404);
   return {audio:r.audio};
  },
@@ -283,16 +285,26 @@ const ops={
    const r=items[p.record];if(!r)continue;
    out.push({id:r.id,title:r.title,artist:r.artist,color:r.color,bpm:r.bpm,seconds:r.seconds,credits:r.credits||'[]',mine:((p.byKey&&p.byKey===k)||p.ownerName===u.name)?1:0,district:p.district,x:p.x,y:p.y||0,z:p.z,_d:dist});
   }
+  // Street-only drops live in their own collection: hiding a track on the street never adds an LP shop entry.
+  const drops=await jget('drops')||{};
+  for(const r of Object.values(drops)){
+   if(!r||r.district!==district)continue;
+   const dist=Math.hypot(r.x-x,r.z-z);if(dist>40.1)continue;
+   out.push({id:r.id,drop:1,title:r.title,artist:r.artist,color:r.color,bpm:r.bpm,seconds:r.seconds,credits:r.credits||'[]',mine:((r.byKey&&r.byKey===k)||r.ownerName===u.name)?1:0,district:r.district,x:r.x,y:r.y||0,z:r.z,_d:dist});
+  }
   out.sort((a,b)=>a._d-b._d);out.forEach(o=>delete o._d);return out;
  },
  async pinMine(d,k,login){
   const u=await reqUser(k,login);
   const items=await jget('lp/items')||{},pins=await jget('pins')||{};
   const by={};for(const p of Object.values(pins))if(p)by[p.record]=p;
-  return Object.values(items).filter(r=>r&&((r.byKey&&r.byKey===k)||r.artist===u.name)).sort((a,b)=>b.id-a.id).map(r=>{
+  const rows=Object.values(items).filter(r=>r&&((r.byKey&&r.byKey===k)||r.artist===u.name)).sort((a,b)=>b.id-a.id).map(r=>{
    const p=by[r.id];
    return {id:r.id,title:r.title,artist:r.artist,color:r.color,bpm:r.bpm,seconds:r.seconds,credits:r.credits||'[]',mine:1,district:p?p.district:null,x:p?p.x:null,y:p?p.y:null,z:p?p.z:null};
   });
+  const drops=await jget('drops')||{};
+  for(const r of Object.values(drops))if(r&&((r.byKey&&r.byKey===k)||r.ownerName===u.name))rows.unshift({id:r.id,drop:1,title:r.title,artist:r.artist,color:r.color,bpm:r.bpm,seconds:r.seconds,credits:r.credits||'[]',mine:1,district:r.district,x:r.x,y:r.y||0,z:r.z});
+  return rows;
  },
  async pinPlace(d,k,login){
   const u=await reqUser(k,login);
@@ -307,6 +319,34 @@ const ops={
   const u=await reqUser(k,login);
   const record=Number(d.record),p=await jget('pins/'+record);
   if(p&&((p.byKey&&p.byKey===k)||p.ownerName===u.name))await jdelete('pins/'+record);
+  const dr=await jget('drops/'+record);
+  if(dr&&((dr.byKey&&dr.byKey===k)||dr.ownerName===u.name))await jdelete('drops/'+record);
+  return {ok:true};
+ },
+ async dropPost(d,k,login){
+  const u=await reqUser(k,login);
+  if(!d.rights||!String(d.title||'').trim()||!d.audio)return {ok:false};
+  const district=Number(d.district),x=Number(d.x),z=Number(d.z),y=Number(d.y)||0;
+  if(!validCoords(district,x,z))return {ok:false};
+  const drops=await jget('drops')||{};
+  const mine=Object.values(drops).filter(r=>r&&((r.byKey&&r.byKey===k)||r.ownerName===u.name));
+  if(mine.length>=8)return {ok:false,limit:true};
+  if(mine.some(r=>Date.now()-(r.createdAt||0)<4000&&(r.createdAt||0)>1797750000000))return {ok:false};
+  const b64=String(d.audio).replace(/=+$/,''),seconds=Math.floor(b64.length*3/4)/2/22050;
+  const id=100000+await jseq('drop');
+  const items=await jget('lp/items')||{};
+  const credits=JSON.stringify((d.sources||[]).map(sid=>{const s=items[sid];return s?{id:s.id,artist:s.artist,title:s.title}:null}).filter(Boolean));
+  const rec={id,artist:u.name,title:String(d.title).trim().slice(0,36),color:Number(d.color)||0,seconds,bpm:Number(d.bpm)||90,credits,sources:JSON.stringify(d.sources||[]),audio:d.audio,byKey:k,ownerName:u.name,district,x,y,z,createdAt:Date.now()};
+  await jput('drops/'+id,rec);
+  return {ok:true,record:{id,drop:1,artist:rec.artist,title:rec.title,color:rec.color,seconds:rec.seconds,bpm:rec.bpm,credits,mine:1,district,x,y,z}};
+ },
+ async dropMove(d,k,login){
+  const u=await reqUser(k,login);
+  const id=Number(d.record),district=Number(d.district),x=Number(d.x),z=Number(d.z),y=Number(d.y)||0;
+  if(!validCoords(district,x,z))return {ok:false};
+  const r=await jget('drops/'+id);
+  if(!r||!((r.byKey&&r.byKey===k)||r.ownerName===u.name||r.artist===u.name))return {ok:false};
+  await jpatch('drops/'+id,{district,x,y,z});
   return {ok:true};
  },
  async exhibit(d,k,login){

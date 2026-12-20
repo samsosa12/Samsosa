@@ -142,3 +142,175 @@ body #stick,body #stick *{touch-action:none!important;user-select:none!important
 .r1MapCard.on em{color:#3f2a25!important}
 .r1MapCard.on .r1Ring{border-color:#241722;box-shadow:none}
 body:not(.r1Plaza) #guideSkip{display:none}
+
+/* ================= JJ:AM Remaster Stage 2 · sound · DAW mixer · JAM DJ ================= */
+/* 9 · curated library */
+#results button.more83{grid-column:1/-1;width:100%;text-align:center;background:#1b2436;border:1px dashed #7b8aa8;color:#ffd596;font-weight:700;min-height:44px}
+/* 25 · LP draft place toggles */
+#lpPage label.place84{background:#ffffff0e;border-radius:11px;padding:8px 10px;margin:8px 0;border:1px solid #ffffff1c}
+#lpPage label.place84 input{width:22px;min-width:22px;height:22px;accent-color:#ffb569}
+/* 10 · 4-slot quick sampler */
+#quick84{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:5px 0 2px}
+#quick84 .qkSlot{position:relative;min-width:0}
+#quick84 .qkPad{width:100%;min-height:54px;padding:5px 26px 5px 6px;border-radius:11px;background:linear-gradient(160deg,#243049,#171c2c);border:1px solid #ffffff30;color:#eaf2ff;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;text-align:left;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#quick84 .qkPad b{font-size:12px;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#quick84 .qkPad small{font-size:10px;font-weight:800;color:#8fe8dc;letter-spacing:.04em}
+#quick84 .qkSlot.loop .qkPad small{color:#ffcf8a}
+#quick84 .qkPad.hit{background:#ffb25e;color:#26180c}
+#quick84 .qkPad.playing{border-color:#ffcf87;box-shadow:0 0 0 2px #ffcf8755 inset;background:#3a2c42}
+#quick84 .qkCfg{position:absolute;right:2px;top:2px;width:26px;height:26px;min-height:26px;padding:0;border-radius:8px;background:#ffffff14;color:#cbd7ee;font-size:15px;line-height:1}
+@media(max-width:520px),(pointer:coarse){#quick84 .qkPad{min-height:48px;padding:4px 24px 4px 6px}#quick84 .qkPad b{font-size:11px}}
+/* 11 · [트랙 | 믹서] */
+#viewToggle84{display:grid;grid-template-columns:1fr 1fr;gap:5px;flex:none}
+#viewToggle84 button{min-height:38px;padding:4px 8px;border-radius:11px;background:#1c2233;border:1px solid #ffffff2b;color:#cdd8ea;font-weight:700}
+#viewToggle84 button.on{background:#ffcf87;color:#251a0f;border-color:#ffcf87}
+#modal.wide #deskBody[data-view=mixer]>#deskScroll,#modal.wide #deskBody[data-view=mixer]>#keyDock{display:none!important}
+#mixer84{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px;overflow:auto;padding-bottom:4px}
+#mixer84[hidden]{display:none!important}
+#mixer84 .mxHead{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#mixer84 .mxHead>button{min-height:40px;padding:5px 11px}
+#mixer84 .mxMasterVol{display:flex;align-items:center;gap:5px;font-size:11px;color:#cfd9ea;flex:1 1 170px;min-width:150px}
+#mixer84 .mxMasterVol input{flex:1;min-width:60px;accent-color:#ffba6e}
+#mixer84 .mxMasterVol output{min-width:38px;text-align:right;color:#ffd08a;font-weight:700}
+#mxMeter{display:flex;align-items:center;gap:6px;font-size:11px;color:#ffcf87;flex:1 1 190px;min-width:170px}
+#mxMeter .mxPeak{flex:1;height:12px;border-radius:7px;background:#10141f;border:1px solid #ffffff22;overflow:hidden;min-width:60px}
+#mxMeter .mxPeak i{display:block;height:100%;width:0;background:linear-gradient(90deg,#57e6c1,#ffd166);transition:width .05s linear}
+#mxMeter .mxPeak i.warm{background:linear-gradient(90deg,#ffd166,#ff9f43)}
+#mxMeter .mxPeak i.hot{background:linear-gradient(90deg,#ff9f43,#ff4d5e)}
+#mxMeter b{min-width:70px;text-align:right;font-variant-numeric:tabular-nums;color:#e8f0ff}
+#mxPresets{display:none!important;flex-wrap:wrap}
+#mxPresets.open{display:flex!important}
+#mxPresets button{min-height:42px;flex:1 1 auto;padding:5px 9px;font-size:12px;border-radius:11px}
+#mxPresets button.on{background:#2d6e68;color:#eafffb;border-color:#8ff1e4;box-shadow:inset 0 0 0 1px #8ff1e4}
+.mxStrips{display:flex;gap:7px;overflow-x:auto;align-items:stretch;padding:2px 1px 6px;min-height:0;flex:1}
+.mxStrips>p{color:#c3cddd;font-size:12px}
+.mxStrip{flex:0 0 92px;display:flex;flex-direction:column;align-items:stretch;gap:4px;background:#121a29;border:1px solid #ffffff1f;border-radius:13px;padding:6px;min-height:0}
+.mxStrip.on{border-color:#ffcf87;box-shadow:inset 0 0 0 1px #ffcf87}
+.mxStrip .mxName{min-height:34px;padding:3px 4px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;background:#1e2a40;border-radius:8px;color:#dfe9fb}
+.mxStrip .mxBody{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-height:0}
+.mxStrip .mxFader{writing-mode:vertical-lr;direction:rtl;width:34px;height:132px;min-height:110px;accent-color:#7fe9d6;flex:1}
+.mxStrip .mxBody>output{font-size:11px;color:#ffd08a;font-variant-numeric:tabular-nums}
+.mxStrip .mxPan{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%}
+.mxStrip .mxPan output{font-size:12px;font-weight:800;color:#8ff3e6;background:#0c1420;border-radius:7px;padding:1px 6px;min-width:38px;text-align:center;cursor:pointer;user-select:none}
+.mxStrip .mxPan input{width:100%;min-width:0;accent-color:#ffba6e}
+.mxStrip .mxBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.mxStrip .mxBtns button{min-height:34px;padding:0;font-size:12px;border-radius:8px}
+.mxStrip .mxBtns button.on{background:#ffbb74;color:#22160c}
+@media(max-width:700px),(pointer:coarse){.mxStrip{flex:0 0 86px}.mxStrip .mxFader{height:114px}}
+/* FX menu flags */
+.fxFlags83 button{flex:1;min-height:38px;font-size:12px}
+.fxFlags83 button.on{background:#2d6e68;color:#eafffb;border-color:#8ff1e4}
+/* clip inspector */
+.clipEd84{display:flex;flex-direction:column;gap:8px}
+.clipEd84 small{font-size:11.5px;color:#b9c6dc;line-height:1.4}
+.clipEd84 label{display:grid;grid-template-columns:64px minmax(0,1fr) 72px;align-items:center;gap:7px;min-height:42px;font-size:12px;font-weight:700;color:#ffd08a}
+.clipEd84 input[type=range]{width:100%;min-width:0;accent-color:#ffba6e}
+.clipEd84 output{text-align:right;color:#8ff3e6;font-variant-numeric:tabular-nums}
+.clipEd84 .row button{min-height:42px;flex:1}
+/* 11 · mobile track list: wider scroll areas + taller tap targets */
+@media(max-width:700px),(pointer:coarse){
+ #modal.wide:has(#deskBody){padding:6px}
+ #modal.wide:has(#deskBody)>.top{height:34px;min-height:0}
+ #modal.wide #deskBody .lanes{--side84:clamp(136px,37vw,209px);max-height:min(44dvh,380px);min-height:122px;padding-bottom:4px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y;scroll-snap-type:none}
+ #modal.wide #deskBody .lanes .lane{margin-bottom:6px;grid-template-rows:36px 44px auto}
+ #modal.wide #deskBody .lanes .lane>button{height:80px;min-height:80px!important;padding:0 0 44px!important}
+ #modal.wide #deskBody .lane>button span{padding:0 42px 0 10px;line-height:35px;font-size:13px}
+ #modal.wide #deskBody .laneKeys{top:36px;height:44px}
+ #modal.wide #deskBody .laneKeys button{min-height:44px;font-size:16px}
+ #modal.wide #deskBody .laneMore summary{left:calc(var(--head) - 40px);width:40px;height:36px;font-size:14px}
+ #modal.wide #deskBody .laneMore summary{top:-80px}
+ #modal.wide #deskBody #keyDock{max-height:clamp(112px,30dvh,168px);overflow:auto}
+ #modal.wide #deskBody #keyDock #insertKeys>div{height:clamp(40px,9dvh,54px)}
+ #modal.wide #deskBody .line84{touch-action:pan-x pan-y}
+ #modal.wide #deskScroll .row>button{min-height:40px;flex:1 0 auto}
+ #viewToggle84 button{min-height:42px}
+}
+/* 12 · JAM DJ */
+#modal.dj{width:min(96vw,900px);max-height:calc(100dvh - 8px);padding:10px;overflow:hidden}
+#modal.dj[open]{display:flex;flex-direction:column;gap:6px}
+#modal.dj>.top{flex:none;position:static;margin:0}
+#modal.dj #djTop{display:flex;align-items:center;gap:5px;flex:none;flex-wrap:wrap}
+#modal.dj #djTop #matchDj,#modal.dj #djTop #mixAuto{min-height:40px;padding:5px 12px}
+#modal.dj .djModes{display:flex;gap:4px;background:#101521;border:1px solid #ffffff24;border-radius:12px;padding:3px}
+#modal.dj .djModes button{min-height:36px;padding:4px 14px;border-radius:9px;background:transparent;border:0;font-weight:800;letter-spacing:.04em;color:#c8d3e6}
+#modal.dj .djModes button.on{background:#ffcf87;color:#251a0f}
+#modal.dj .djHint{font-size:11px;color:#b9c6dc;flex:1 1 140px;min-width:0;text-align:right}
+#modal.dj #djDecks{flex:1 1 auto;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start;overscroll-behavior:contain}
+#modal.dj .djDeck{min-width:0;background:#0d121d;border:1px solid #ffffff1a;border-radius:13px;padding:8px;color:#8ef1df;display:flex;flex-direction:column;gap:5px}
+#modal.dj .djDeck:nth-child(2){color:#ffc287}
+#modal.dj .djDeck header{display:flex;align-items:center;gap:5px}
+#modal.dj .djDeck header b{font-size:12px;white-space:nowrap;letter-spacing:.05em}
+#modal.dj .djDeck header select{flex:1;min-width:0;min-height:36px;padding:3px 6px;font-size:12px}
+#modal.dj .djDeck canvas{width:100%;height:clamp(34px,7dvh,64px);display:block;border-radius:7px;background:#0b111c;cursor:pointer}
+#modal.dj .djTransport{gap:4px!important;flex-wrap:wrap;margin:0!important}
+#modal.dj .djTransport button{min-height:40px;min-width:44px;padding:4px 8px;font-size:11.5px;flex:1 1 auto;border-radius:9px}
+#modal.dj .djTransport .djPlay{flex:1.4 1 58px;font-size:17px;font-weight:800;background:#1b3a44;border-color:#74e6d6}
+#modal.dj .djTransport .djPlay.on{background:#ffcf87;color:#251a0f}
+#modal.dj .djKnobs{display:flex;flex-direction:column;gap:3px}
+#modal.dj .djSl{display:grid;grid-template-columns:38px minmax(0,1fr) 58px;align-items:center;gap:5px;min-height:32px;font-size:11px;font-weight:700;color:inherit}
+#modal.dj .djSl span{opacity:.9}
+#modal.dj .djSl input{width:100%;min-width:0;accent-color:#83e8d7;margin:0}
+#modal.dj .djDeck:nth-child(2) .djSl input{accent-color:#ffc287}
+#modal.dj .djSl output{text-align:right;font-variant-numeric:tabular-nums;font-size:11px;color:#e8f4ff}
+#modal.dj .djSl.djBig{min-height:44px;background:#101c2a;border:1px solid #ffffff17;border-radius:11px;padding:3px 7px;grid-template-columns:42px minmax(0,1fr) 46px;font-size:12px}
+#modal.dj[data-mode=easy] .proOnly{display:none!important}
+#modal.dj #djBar{flex:none;display:flex;align-items:center;gap:5px;background:#101521;border:1px solid #ffffff24;border-radius:14px;padding:5px 7px;flex-wrap:nowrap;overflow:hidden}
+#modal.dj #djBar .djCross{display:flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0;margin:0}
+#modal.dj #djBar .djCross b{font-size:12px;color:#8ef1df;flex:none}
+#modal.dj #djBar .djCross input{flex:1;min-width:44px;accent-color:#ffcf87;margin:0}
+#modal.dj #xfaderOut{flex:none;font-size:11px;font-weight:800;color:#ffd596;font-variant-numeric:tabular-nums;white-space:nowrap;background:#0b1220;border-radius:8px;padding:4px 6px;cursor:pointer;user-select:none}
+#modal.dj #djBar button{flex:none;min-height:40px;padding:4px 8px;font-size:11px;border-radius:10px;white-space:nowrap}
+@media(max-width:520px){
+ #modal.dj{padding:8px}
+ #modal.dj .djHint{display:none}
+ #modal.dj .djDeck{padding:6px;gap:4px}
+ #modal.dj .djSl{grid-template-columns:34px minmax(0,1fr) 50px;min-height:30px;gap:4px}
+ #modal.dj #djBar{padding:4px 6px;gap:4px}
+ #modal.dj #djBar button{padding:4px 6px;font-size:10.5px}
+ #modal.dj #xfaderOut{font-size:10px;padding:3px 4px}
+}
+@media(max-height:480px){
+ #modal.dj{padding:6px;gap:4px;max-height:calc(100dvh - 4px)}
+ #modal.dj>.top{height:28px;min-height:0}
+ #modal.dj .djDeck canvas{height:34px}
+ #modal.dj .djSl{min-height:26px}
+ #modal.dj #djBar button{min-height:34px}
+ #modal.dj .djTransport button{min-height:34px}
+}
+.mxStrip.on{background:#121a29!important;color:#eaf2ff!important;border-color:#ffcf87;box-shadow:inset 0 0 0 1px #ffcf87}
+#modal.wide:has(#deskBody[hidden]){height:auto}
+/* Stage 2 · beat #modal.wide :is(button,select) base sizing for the new controls */
+#modal.wide #viewToggle84 button{min-height:42px;padding:4px 8px;font-size:13px;border-radius:11px;background:#1c2233;border:1px solid #ffffff2b;color:#cdd8ea;font-weight:700}
+#modal.wide #viewToggle84 button.on{background:#ffcf87;color:#251a0f;border-color:#ffcf87}
+#modal.wide #quick84 .qkPad{min-height:54px;padding:5px 26px 5px 6px;font-size:12px;line-height:1.15}
+#modal.wide #quick84 .qkCfg{min-height:26px;width:26px;height:26px;padding:0;font-size:15px;line-height:1}
+#modal.wide #mixer84 .mxHead>button{min-height:40px;padding:5px 11px;font-size:13px}
+#modal.wide #mxPresets button{min-height:42px;padding:5px 9px;font-size:12px}
+#modal.wide .mxStrip .mxName{min-height:34px;padding:3px 4px;font-size:11px}
+#modal.wide .mxStrip .mxBtns button{min-height:34px;padding:0;font-size:12px}
+#modal.wide .fxFlags83 button{min-height:38px;padding:4px 8px;font-size:12px;flex:1}
+#modal.wide .clipEd84 .row button{min-height:42px;padding:5px 8px;font-size:13px;flex:1}
+@media(max-width:520px),(pointer:coarse){
+ #modal.wide #quick84 .qkPad{min-height:50px;padding:4px 24px 4px 6px;font-size:11px}
+ #modal.wide #viewToggle84 button{min-height:44px}
+ #modal.wide .mxStrip .mxBtns button{min-height:38px}
+}
+/* Stage 2 · mobile DAW: keep the track list in view without getting cut by the dock */
+@media(max-width:700px),(pointer:coarse){
+ #modal.wide #deskBody #deskScroll{display:flex;flex-direction:column}
+ #modal.wide #deskScroll>.addStrip{order:1}
+ #modal.wide #deskScroll>.lanes{order:2;max-height:min(40dvh,332px);min-height:132px}
+ #modal.wide #deskScroll>#scroll{order:3}
+ #modal.wide #deskScroll>#scroll+.row{order:4}
+ #modal.wide #deskScroll>.tools73{order:5}
+ #modal.wide #deskScroll>.sampleStrip{order:6}
+ #modal.wide #deskScroll>.tempo75{order:7}
+ #modal.wide #deskScroll>label.micSafe84{order:8}
+ #modal.wide #deskBody #keyDock{max-height:clamp(118px,30dvh,180px)}
+ #modal.wide #deskBody #keyDock #insertKeys>div{height:clamp(38px,8dvh,46px)}
+ #modal.wide #deskBody #keyDock #insertKeys{gap:3px;padding:3px 0}
+}
+@media(max-width:700px),(pointer:coarse){
+ /* allow the track list to rest on a lane boundary so no track header is cut mid-button */
+ #modal.wide #deskBody .lanes{padding-bottom:90px;scroll-padding-top:6px}
+}

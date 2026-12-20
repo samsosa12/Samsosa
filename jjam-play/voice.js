@@ -15,7 +15,7 @@ function strip(ctx,dest,c,privateMic=false){
  let sends
 
  function update(){
- processing.update(c.plugins);if(c.sendA||c.sendB||sends){
+ processing.update(c.plugins,c);if(c.sendA||c.sendB||sends){
  const a=aux(ctx,sum,privateMic?c:fx)
  if(!sends){sends=[ctx.createGain(),ctx.createGain()];sends.forEach((n,j)=>{n.gain.value=0;out.connect(n).connect(j?a.delay:a.room)})}
  sends[0].gain.setTargetAtTime(c.bypassA?0:c.sendA||0,ctx.currentTime,.008)

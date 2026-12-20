@@ -1,5 +1,5 @@
 // JJ:AM service worker · cache version bump forces phones to pick up the new build
-const SW_VERSION='jjam95-r5'
+const SW_VERSION='jjam95-r6'
 self.addEventListener('install',event=>event.waitUntil((async()=>{try{const keys=await caches.keys();await Promise.all(keys.map(k=>caches.delete(k)))}catch{}await self.skipWaiting()})()))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{try{const keys=await caches.keys();await Promise.all(keys.filter(k=>k!==SW_VERSION).map(k=>caches.delete(k)))}catch{}await self.clients.claim()})()))
 const swRoot=new URL('./',self.location).pathname

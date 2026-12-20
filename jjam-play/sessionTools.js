@@ -65,13 +65,15 @@ function mixerRow(l,i){
  <button onclick="insertPanel(${i})" title="FX · Insert" aria-label="FX">✧</button></div>
  <details class=laneMore><summary title="${tr('믹서 · 삭제','Mixer · Delete')}">•••</summary><div class=laneExtras><input type=color aria-label="Clip color" value="${l.color||'#69d5bd'}" oninput="layers[${i}].color=this.value;laneDraw();if(sel===${i})roll();persistSong()">
   <label>VOL <output>${Math.round((l.vol??1)*100)}%</output><input type=range min=0 max=1.5 step=.01 value=${l.vol} oninput="this.previousElementSibling.value=Math.round(this.value*100)+'%';layers[${i}].vol=+this.value;persistSong()"></label>
- <label>PAN <output>${Math.round((l.pan??0)*100)}%</output><input type=range min=-1 max=1 step=.01 value=${l.pan||0} oninput="this.previousElementSibling.value=Math.round(this.value*100)+'%';setPan(${i},+this.value)"></label>
+ <label>PAN <output data-panout="${i}">${panText(l.pan||0)}</output><input type=range data-pan="${i}" min=-1 max=1 step=.01 value=${l.pan||0} oninput="setPan(${i},+this.value)" ondblclick="setPan(${i},0)" onpointerup="tapPan84(event,${i})"></label>
 
  ${l.vocal?'<button class="'+(monitor?'on':'')+'" onclick="toggleMonitor(true)">Monitor</button>':''}
  ${l.i>=builtins?'<button data-q="pitch" onclick="sel='+i+';vocalEditor()">'+tr('파형 음정편집','Waveform & pitch')+'</button>':''}
  ${takeMenu(l,i)}<button onclick="removeLane(${i})">✕ ${tr("삭제","Delete")}</button></div></details>`
 }
-function setPan(i,n){const l=layers[i];l.pan=n;const p=chains.get(l)?.pan;if(p)p.pan.setTargetAtTime(n,ac.currentTime,.008);persistSong()}
+function panText(n){n=Math.round(clamp(n??0,-1,1)*100);return n===0?'C':(n<0?'L':'R')+Math.abs(n)}
+function setPan(i,n){const l=layers[i];if(!l)return;n=clamp(Math.round(n*100)/100,-1,1);l.pan=n;const p=chains.get(l)?.pan;if(p&&ac)p.pan.setTargetAtTime(n,ac.currentTime,.008);persistSong();document.querySelectorAll('[data-panout="'+i+'"]').forEach(o=>o.textContent=panText(n));document.querySelectorAll('[data-pan="'+i+'"]').forEach(inp=>{if(+inp.value!==n)inp.value=n})}
+function tapPan84(e,i){const el=e.currentTarget,d=el._tap84;if(d&&performance.now()-d.t<340&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<16){el._tap84=null;setPan(i,0)}else el._tap84={t:performance.now(),x:e.clientX,y:e.clientY}}
 function deskTop(l){
  return `<div class="row dawTop"><button data-q="save" onclick="tapes()">💾</button>
  <button id=aud data-q=audition onclick="toggle()">▶</button><button id=deskRec onclick="trackRecord(sel)" title="Record">●</button>
@@ -121,3 +123,105 @@ function adjust75(id,d){
  el.previousElementSibling.disabled=n<=+el.min
  el.nextElementSibling.disabled=n>=+el.max
 }
+
+// ---- Stage 2 · 4-slot quick sampler (one-shot / loop) ----
+const quickDefault84=[13,17,14,15]
+let quickTarget84=null,quickSrc84={}
+function quickGet84(){
+ let q=null;try{q=JSON.parse(localStorage[slot+'quick84']||'null')}catch{}
+ if(!Array.isArray(q)||q.length!==4)q=quickDefault84.map(i=>({i,loop:0}))
+ return q.map((v,k)=>typeof v==='number'?{i:v,loop:0}:{i:Number.isInteger(v?.i)?v.i:quickDefault84[k],loop:v?.loop?1:0})
+}
+function quickSave84(q){try{localStorage[slot+'quick84']=JSON.stringify(q)}catch{}}
+function quickPads84(){
+ const q=quickGet84()
+ return '<div id=quick84 aria-label="'+tr('퀵샘플러 4슬롯','Quick sampler')+'">'+q.map((s,k)=>'<div class="qkSlot'+(s.loop?' loop':'')+'"><button class=qkPad type=button data-qk="'+k+'" onpointerdown="quickPress84(event,'+k+')" onpointerup="quickRelease84(event,'+k+')" onpointercancel="quickRelease84(event,'+k+',1)" oncontextmenu="return false"><b>'+esc(names[s.i]||'—')+'</b><small>'+(s.loop?'LOOP':'ONE')+'</small></button><button class=qkCfg type=button title="'+tr('슬롯 악기 고르기','Pick sound')+'" aria-label="'+tr('슬롯 악기 고르기','Pick sound')+'" onclick="quickPick84('+k+')">⋯</button></div>').join('')+'</div>'
+}
+function quickSync84(){
+ const q=quickGet84()
+ document.querySelectorAll('.qkPad').forEach(b=>{const k=+b.dataset.qk,s=q[k];b.querySelector('b').textContent=names[s.i]||'—';b.querySelector('small').textContent=s.loop?'LOOP':'ONE';b.closest('.qkSlot').classList.toggle('loop',!!s.loop);b.classList.toggle('playing',!!quickSrc84[k])})
+}
+function quickPress84(e,k){const b=e.currentTarget;b._down={x:e.clientX,y:e.clientY};b._held=false;clearTimeout(b._hold);b._hold=setTimeout(()=>{b._held=true;quickPick84(k)},560)}
+function quickRelease84(e,k,cancel){
+ const b=e.currentTarget;clearTimeout(b._hold)
+ if(cancel){b._held=false;return}
+ if(b._held){b._held=false;return}
+ if(Math.hypot(e.clientX-b._down.x,e.clientY-b._down.y)>10)return
+ const now=performance.now()
+ if(b._tap&&now-b._tap<340){b._tap=0;quickMode84(k);return}
+ b._tap=now;quickHit84(k)
+}
+function quickSet84(k,i){const q=quickGet84();q[k].i=clamp(i|0,0,names.length-1);quickSave84(q);quickSync84()}
+function quickMode84(k){
+ const q=quickGet84();q[k].loop=q[k].loop?0:1;quickSave84(q)
+ if(!q[k].loop&&quickSrc84[k]){try{quickSrc84[k].release?.()}catch{}delete quickSrc84[k]}
+ quickSync84()
+}
+function quickPick84(k){
+ if(playing&&!$('modal').open)return
+ quickTarget84=k;library(true);cat=-1;drumFilter83=-1;more83=false;filterSounds()
+}
+function quickHit84(k){
+ wake();const s=quickGet84()[k],i=s.i,b=document.querySelector('.qkPad[data-qk="'+k+'"]')
+ if(!names[i])return
+ if(s.loop){
+  if(quickSrc84[k]){try{quickSrc84[k].release?.()}catch{}delete quickSrc84[k];b?.classList.remove('playing');return}
+  const ev=[i,0,0,1];ev[13]=1
+  const src=sound(ev,ac.currentTime+.004,ac,master,.8,3600)
+  quickSrc84[k]=src;src.onended=()=>{if(quickSrc84[k]===src){delete quickSrc84[k];document.querySelector('.qkPad[data-qk="'+k+'"]')?.classList.remove('playing')}}
+  b?.classList.add('playing');return
+ }
+ sound([i,0,0,1],ac.currentTime+.003,ac,master,.85)
+ if(b){b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),170)}
+}
+
+// ---- Stage 2 · [트랙 | 믹서] toggle, Master FX, PEAK meter, strips ----
+let dawView84='tracks',mxRaf84=0,mxHold84=0,mxBuf84=null
+function dawToggle84(v){if(dawView84===v)return;finish();dawView84=v;applyDawView84(true)}
+function applyDawView84(rebuild=false){
+ const body=$('deskBody');if(!body)return
+ body.dataset.view=dawView84
+ document.querySelectorAll('#viewToggle84 button').forEach(b=>b.classList.toggle('on',b.dataset.view===dawView84))
+ const box=$('mixer84');if(box){box.hidden=dawView84!=='mixer';if(dawView84==='mixer')mixerBuild84()}
+ if(dawView84==='mixer')startMeter84();else stopMeter84()
+ if(rebuild&&dawView84==='tracks'){laneDraw();if($('roll'))roll()}
+}
+function mxVol84(i,v){const l=layers[i];if(!l)return;l.vol=v;const o=$('mxVolOut'+i);if(o)o.textContent=Math.round(v*100)+'%';persistSong()}
+function toggleMasterFx84(k){
+ fx.master??={};fx.master[k]=!fx.master[k];rack?.sync();persistSong()
+ document.querySelectorAll('[data-mfx]').forEach(b=>{const on=!!fx.master[b.dataset.mfx];b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))})
+}
+function mixerStrip84(l,i){
+ const name=(credits79.has(l.i)?names[l.i]:l.name||l.dr||names[l.i])||'—'
+ return `<section class="mxStrip${i===sel?' on':''}"><button class=mxName type=button onclick="sel=${i};tracks()">${i+1} · ${esc(name)}</button>
+ <div class=mxBody><input class=mxFader type=range min=0 max=1.5 step=.01 value=${l.vol??1} aria-label="${tr('볼륨','Volume')}" oninput="mxVol84(${i},+this.value)"><output id=mxVolOut${i}>${Math.round((l.vol??1)*100)}%</output>
+ <div class=mxPan><output data-panout="${i}">${panText(l.pan||0)}</output><input type=range data-pan="${i}" min=-1 max=1 step=.01 value=${l.pan||0} aria-label="${tr('팬','Pan')}" oninput="setPan(${i},+this.value)" ondblclick="setPan(${i},0)" onpointerup="tapPan84(event,${i})"></div></div>
+ <div class=mxBtns><button type=button class="${l.mute?'on':''}" aria-pressed="${!!l.mute}" onclick="sel=${i};flip('mute')">M</button><button type=button class="${l.solo?'on':''}" aria-pressed="${!!l.solo}" onclick="sel=${i};flip('solo')">S</button><button type=button onclick="insertPanel(${i})" title="FX" aria-label="FX">✧</button></div></section>`
+}
+function mixerBuild84(){
+ const box=$('mixer84');if(!box)return
+ const m=fx.master||{}
+ const presets=[['pump',tr('Sidechain Pump','Sidechain Pump')],['lofi',tr('Lo-Fi / Tape','Lo-Fi / Tape')],['chorus',tr('Stereo Chorus','Stereo Chorus')],['limiter',tr('Master Limiter','Master Limiter')]]
+ box.innerHTML=`<div class=mxHead><button id=mxMasterBtn class=accent type=button onclick="$('mxPresets').classList.toggle('open');this.classList.toggle('on')">＋ Master FX</button>
+ <label class=mxMasterVol>MASTER <input type=range min=0 max=1.2 step=.01 value=${fx.vol} aria-label="${tr('마스터 볼륨','Master volume')}" oninput="fx.vol=+this.value;rack?.sync();$('mxMasterVal').textContent=Math.round(this.value*100)+'%';persistSong()"><output id=mxMasterVal>${Math.round(fx.vol*100)}%</output></label>
+ <div id=mxMeter><span>PEAK</span><div class=mxPeak><i id=mxPeakBar></i></div><b id=mxPeakDb>−∞ dB</b></div></div>
+ <div id=mxPresets class=row>${presets.map(([k,n])=>`<button type=button class="${m[k]?'on':''}" data-mfx="${k}" aria-pressed="${!!m[k]}" onclick="toggleMasterFx84('${k}')">${n}</button>`).join('')}</div>
+ <div class=mxStrips>${layers.map((l,i)=>mixerStrip84(l,i)).join('')||'<p>'+tr('트랙을 추가하면 여기에 믹서 스트립이 생겨.','Add a track to see a mixer strip.')+'</p>'}</div>`
+}
+function startMeter84(){
+ stopMeter84();mxHold84=0
+ const step=()=>{
+  const bar=$('mxPeakBar'),body=$('deskBody')
+  if(!bar||!body||body.dataset.view!=='mixer'||body.hidden||!$('modal').open){mxRaf84=0;return}
+  let peak=0
+  if(rack?.meter){if(!mxBuf84||mxBuf84.length!==rack.meter.fftSize)mxBuf84=new Float32Array(rack.meter.fftSize);rack.meter.getFloatTimeDomainData(mxBuf84);for(let j=0;j<mxBuf84.length;j++){const a=Math.abs(mxBuf84[j]);if(a>peak)peak=a}}
+  mxHold84=Math.max(peak,mxHold84*.985)
+  const db=mxHold84>1e-5?20*Math.log10(mxHold84):-99
+  bar.style.width=(clamp((db+60)/60,0,1)*100).toFixed(1)+'%'
+  bar.classList.toggle('hot',db>-1);bar.classList.toggle('warm',db>-9&&db<=-1)
+  const txt=$('mxPeakDb');if(txt)txt.textContent=(mxHold84>1e-5?db.toFixed(1):'−∞')+' dB'+(peak>1?' CLIP':'')
+  mxRaf84=requestAnimationFrame(step)
+ }
+ mxRaf84=requestAnimationFrame(step)
+}
+function stopMeter84(){if(mxRaf84)cancelAnimationFrame(mxRaf84);mxRaf84=0}

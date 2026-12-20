@@ -220,7 +220,7 @@ function guide(){
  ['우주 비행','비행에서 방향을 고르고 무중력을 꾹 눌러 떠올라. 스틱으로 이동하고 가까이서 착륙을 눌러. PC는 M 방향, Space 상승, Shift 하강·착륙, F 정지, WASD 이동.'],
  ['마이크와 효과','트랙에서 마이크 트랙을 추가하고 마이크를 켜고 녹음해. 트랙별 Insert로 효과를 조절해.'],
  ['FLOW 콤보','지도에서 FLOW로 이동 → 장애물을 뛰어넘기 → 5초 안에 다음 장애물 착지. 하차하거나 시간이 끝나면 정산돼. 같은 장애물은 20초 후 재도전!'],
- ['클립 · 테이크','클립을 꾹 누르고 좌우로 옮겨. 두 번 누르면 피아노 롤에서 음을 편집해. 눈금에 위치를 찍고 분할하거나 복사 후 붙여넣어. TAKE를 켜서 반복 녹음하면 이전 연주가 아래에 남아. 원하는 부분을 분할하고 이 구간 사용을 누르면 현재 연주에서 같은 구간만 교체돼.'],
+ ['클립 · 테이크','클립을 꾹 누르고 좌우로 옮겨. 두 번 누르면 [자르기 · 페이드 인/아웃 · 게인] 클립 편집이 열려. 글자와 상관없이 두 번 탭하면 클립을 나누고 페이드를 걸 수 있어. 트랙 화면의 [트랙 | 믹서]로 믹서·Master FX·PEAK 미터를 열어. 눈금에 위치를 찍고 분할하거나 복사 후 붙여넣어. TAKE를 켜서 반복 녹음하면 이전 연주가 아래에 남아. 원하는 부분을 분할하고 이 구간 사용을 누르면 현재 연주에서 같은 구간만 교체돼.'],
  ['스프레이','Mali 퀘스트에서 해금. P로 열기 · E 지우개 · B 브러시 전환 · F를 누른 채 픽셀을 고르고 떼면 색이 적용돼. 모바일은 손으로 그리고 오른쪽 아래 ✥를 드래그해 시점 이동. ＋로 색 저장.'],
  ['보드 · 지도','보드 또는 B로 탑승, 점프나 Space를 누르면 숙여서 내리막 가속, 떼면 점프. 0.5초 채우고 떼면 킥플립, 공중에서 다시 누르면 백덤블링. 반대 방향을 누르면 제동해. 공중 좌우 입력으로 회전해. 지도에서 연결된 지역과 우주를 찾아봐. 이벤트에서 퀘스트를 확인해.'],
  ['산책','왼쪽 스틱이나 WASD로 걷고 화면을 밀어 둘러봐. 지도에서 목적지를 누르면 자동 이동해. 방향을 직접 입력하면 멈춰. 가까운 연주자 한 명만 들려.'],
@@ -239,7 +239,7 @@ function guide(){
  ['Flight','Pick a heading, hold Lift and steer. Tap Land nearby. On PC use M, Space to rise, Shift to descend or land, F to brake and WASD to move.'],
  ['Voice & effects','Add a mono track, switch the mic on and record. Use Insert for effects.'],
  ['FLOW combo','Map → FLOW. Jump over obstacles and clear the next obstacle within 5s. Dismount or wait to bank. Same obstacle resets in 20s.'],
- ['Clips & takes','Hold and drag to move a clip. Double tap to edit notes. Tap the ruler to split or paste. Loop with TAKE on, then split a saved take and tap Use phrase to replace just those beats.'],
+ ['Clips & takes','Hold and drag to move a clip. Double-tap any clip to open Cut · Fade in/out · Gain. Use [Tracks | Mixer] for the mixer, Master FX and PEAK meter. Tap the ruler to split or paste. Loop with TAKE on, then split a saved take and tap Use phrase to replace just those beats.'],
  ['Spray','Unlock with Mali. P toggles spray, B changes brushes, E erases, hold F and release over any pixel. Draw by touch, drag ✥ to look around and + saves a color.'],
  ['Board','Board or B to ride. Hold Jump or Space for downhill speed. Release after 0.5s to kickflip, press midair to backflip. Reverse to brake. Steer in the air to spin. See regions in Map, quests in Events.'],
  ['Walk','Stick or WASD to walk. Drag to look around. Pick a point on the map for auto-walk. Steer to cancel. Only the closest busker is audible.'],
@@ -315,14 +315,29 @@ function rememberClothes(){
  for(let k of ['shirt','pants','shoe'])if(!me.owns.includes(k+me[k]))me.owns.push(k+me[k])
  me.starterPicked=true
 }
+// Stage 2 · one price ladder for every shop item:
+//   입문 0~500 · 중급 1,000~2,500 · 고급 4,000~8,000 · 시그니처 10,000+
+//   (starter tops/bottoms/shoes at 12~16 stay 60 so new players can outfit up after one quest)
 const rates={
- case:[0,150,250,400,600,850,1100,1450,1800,2300,2800,3600,4800,75,90,110,140,170,205,275,330,6200,8100,10500,14000],
- shirt:[160,780,620,380,450,950,1100,1250,280,1550,1200,1750],
- pants:[300,590,190,280,720,810,350,1050,180,460,920,1150],
- shoe:[120,350,610,400,450,240,800,1100,580,200,950,1300],
- hat:[0,80,110,140,100,240,370,310,430,540,710,850],
- eyes:[0,90,200,300,410,670]}
-function price(k,i){if(i>=48)return 2400+(i-48)*820;if(i>=40)return [4200,5200,6800,8200,10200,13800,16500,22000][i-40];if(extrasWear.includes(k))return i?i*450:0;if(i>=30&&k!=="case")return [990,1390][i%2];if(i>=24&&k!=="case")return 1500+(i-24)*400;return rates[k][i]??(i>=17?[180,230,390,730,1350,2100,3200][i-17]:60)}
+ case:[0,150,220,300,380,430,470,500,1000,1100,1250,1400,1600,1800,2000,2200,2400,2500,4000,4500,5000,5600,6200,6800,7400,8000,10000,11000,12000,13500,15000,17000,19000,22000,24000,26000],
+ shirt:[120,180,220,300,380,480,1000,1250,1500,1750,2000,2500],
+ pants:[120,180,220,300,380,480,1000,1250,1500,1750,2000,2500],
+ shoe:[120,180,220,300,380,480,1000,1250,1500,1750,2000,2500],
+ hat:[0,180,260,340,450,1000,1200,1400,1800,4000,5500,7500],
+ eyes:[0,150,250,350,450,1200]}
+const tierMid24=[1000,1150,1300,1450,1600,1800,1900,2000,2100,2200,2300,2400,2450,2500,2500,2500]
+const tierHigh40=[4000,4400,4800,5200,5600,6000,7000,8000]
+const tierSig48=[0,500,1000,2000,2500,3000,4000,4500,5000,6000,7000,8000]
+function price(k,i){
+ if(extrasWear.includes(k))return !i?0:i<=2?[420,500][i-1]:i<=5?[1100,1600,2200][i-3]:i===6?4500:6500
+ if(k==='case'||k==='hat'||k==='eyes')return rates[k][i]??(i>24?10000+(i-24)*1000:0)
+ if(i>=48){const n=i-48;return 10000+(n<tierSig48.length?tierSig48[n]:tierSig48.at(-1)+(n-tierSig48.length+1)*500)}
+ if(i>=40)return tierHigh40[i-40]
+ if(i>=24)return tierMid24[Math.min(tierMid24.length-1,i-24)]
+ if(i>=17)return [1000,1150,1350,1500,1800,2100,2500][i-17]
+ if(i>=12)return 60
+ return rates[k]?.[i]??120
+}
 function owned(k,i){return me.owns.includes(k+i)||(['case','hat','eyes'].includes(k)&&i===0)}
 function worn(){
  let tags=tr(['악기','상의','하의','신발','모자','액세서리'],['Gear','Top','Bottoms','Shoes','Hat','Eyewear'])

@@ -239,8 +239,57 @@ function begin84(e){
  if(a&&v.type==='pointerup'){
  if(drag&&edge)trim84(a,edge,x(v))
  else if(drag&&offset)paste84(data,data.start+offset,e.altKey?[]:items)
- else if(!drag&&!multi){pickSet84=new Set([a.key]);sel=a.i;ni=a.l.a.indexOf(a.events[0]);tracks();return}
+ else if(!drag&&!multi){
+ const now=performance.now()
+ if(lastTap84.key===a.key&&now-lastTap84.t<480){clearTimeout(lastTap84.timer);lastTap84={key:null,t:0,timer:0};sel=a.i;clipEdit84(a);return}
+ clearTimeout(lastTap84.timer)
+ const key=a.key
+ const run=()=>{if(lastTap84.key===key){lastTap84.timer=0;lastTap84.done=true}if(!layers.includes(a.l))return;pickSet84=new Set([key]);sel=a.i;ni=a.l.a.indexOf(a.events[0]);tracks()}
+ lastTap84={key,t:now,timer:setTimeout(run,220),done:false}
+ pickSet84=new Set([key]);highlight();return}
  }
  refresh84()
  }
 }
+
+// ---- Stage 2 · clip inspector (cut · fade in/out · gain) reachable from any clip or note ----
+let lastTap84={key:null,t:0,timer:0,done:false},lastNoteTap84={v:null,t:0},clipEditSnap84=0,clipEditKey84=''
+function clipEditSel84(){
+ const l=layers[sel];if(!l||!l.a.length)return toast(tr('편집할 클립이 없어','No clip to edit'))
+ const e=l.a[clamp(ni,0,l.a.length-1)],blk=clipBlocks(l,l.a).find(b=>b.events.includes(e))
+ if(blk)clipEdit84({...blk,i:sel,key:sel+':'+blk.id})
+}
+function clipEdit84(b){
+ if(!b)return
+ const key=b.key||(b.i+':'+b.id);clipEditKey84=key;clipEditSnap84=0
+ const ev=b.events,len=Math.max(.25,b.end-b.start)
+ const fi=ev[0]?.[10]||0,fo=ev[0]?.[11]||0,g=ev[0]?.[12]??1,gdb=Math.round(20*Math.log10(g)*10)/10
+ const maxF=Math.max(.1,Math.round(len*.45*100)/100)
+ const html=`<div id=clipEd84 class=clipEd84>
+ <div class=row><button type=button onclick="clipPreview84(this)">▶ ${tr('듣기','Preview')}</button><button type=button class=accent onclick="clipSplit84('${key}')">✂ ${tr('자르기','Cut')}</button><button type=button onclick="clipDelete84('${key}')">🗑 ${tr('삭제','Delete')}</button></div>
+ <small>${tr('클립을 두 번 탭해도 이 편집이 열려. 자르기는 커서가 클립 안에 있으면 그 자리, 아니면 가운데에서 나눠.','Double-tap any clip to open this. Cut splits at the cursor inside the clip, or at the middle.')}</small>
+ <label>FADE IN <input type=range min=0 max=${maxF} step=0.05 value=${Math.min(fi,maxF)} oninput="clipFx84('${key}','fadeIn',+this.value)"><output id=ceFi>${fi.toFixed(2)} ♩</output></label>
+ <label>FADE OUT <input type=range min=0 max=${maxF} step=0.05 value=${Math.min(fo,maxF)} oninput="clipFx84('${key}','fadeOut',+this.value)"><output id=ceFo>${fo.toFixed(2)} ♩</output></label>
+ <label>GAIN <input type=range min=-18 max=6 step=0.5 value=${gdb} oninput="clipFx84('${key}','gain',+this.value)"><output id=ceG>${gdb.toFixed(1)} dB</output></label>
+ <small>${tr('페이드와 게인은 이 클립의 모든 노트에 적용돼. · 0 dB가 원음','Fade and gain apply to every note in this clip · 0 dB is original.')}</small>
+ </div>`
+ deskPopup(tr('클립 편집 · 자르기 · 페이드 · 게인','Clip · Cut · Fade · Gain'),html)
+}
+function clipBlockByKey84(key){return list84().find(b=>b.key===key)}
+function clipSnap84(){if(!clipEditSnap84){snapshot();clipEditSnap84=1}}
+function clipFx84(key,what,val){
+ const b=clipBlockByKey84(key);if(!b)return
+ clipSnap84()
+ for(const e of b.events){if(what==='fadeIn')e[10]=val;else if(what==='fadeOut')e[11]=val;else e[12]=10**(val/20)}
+ const o=$(what==='fadeIn'?'ceFi':what==='fadeOut'?'ceFo':'ceG')
+ if(o)o.textContent=what==='gain'?val.toFixed(1)+' dB':val.toFixed(2)+' ♩'
+ persistSong()
+}
+function clipPreview84(btn){const b=clipBlockByKey84(clipEditKey84);if(b)previewBlock(b,btn)}
+function clipSplit84(key){
+ const b=clipBlockByKey84(key);if(!b)return
+ let at=clipCursor;if(!(at>b.start+.05&&at<b.end-.05))at=(b.start+b.end)/2
+ if(!cutBlock(b,at))return toast(tr('나눌 수 없어','Cannot split here'))
+ toast(tr('클립을 나눴어','Clip split'));tracks()
+}
+function clipDelete84(key){const b=clipBlockByKey84(key);if(!b)return;snapshot();remove84([b]);tracks()}

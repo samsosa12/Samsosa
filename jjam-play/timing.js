@@ -30,14 +30,19 @@ function tracks(){saveScroll84();const y49=$('deskScroll')?.scrollTop||0;if(plac
  if(l&&!l.dr&&!l.vocal&&(l.i<builtins||credits79.has(l.i)))idx=l.i
  popup(tr('트랙','Tracks'),`${deskTop(l)}${lanes()}
  ${l?`<div id=scroll tabindex=0><div id=roll></div></div><div class=row><button onclick="nextNote(-1)">‹</button><small id=detail></small><button onclick="nextNote(1)">›</button><button onclick="zoom(-1)">−</button><button onclick="zoom(1)">＋</button><button onclick="scope=scope===2?0:2;roll()">ALL</button></div>
- <div class="row tools73"><button title="Copy" onclick="duplicateNotes()">${tr("복사","Copy")}</button><button title="Quantize" onclick="modify('snap',1)">${tr("딱맞춤","Snap")}</button><button onclick="modify('move',-1)">−1ms</button><button onclick="modify('move',1)">+1ms</button><button title="Delete" onclick="modify('del')">⌫</button></div>
+ <div class="row tools73"><button title="Copy" onclick="duplicateNotes()">${tr("복사","Copy")}</button><button title="Quantize" onclick="modify('snap',1)">${tr("딱맞춤","Snap")}</button><button title="${tr('클립 자르기 · 페이드 · 게인','Clip cut · fade · gain')}" onclick="clipEditSel84()">✎ ${tr('클립','Clip')}</button><button onclick="modify('move',-1)">−1ms</button><button onclick="modify('move',1)">+1ms</button><button title="Delete" onclick="modify('del')">⌫</button></div>
 `:tr('트랙을 추가하거나 REC로 녹음해 봐. 4박을 세고 시작해.','Add a track or use REC. Recording starts after four beats.')}`,'wide')
  let m=$('modal'),wrapBox=document.createElement('div');wrapBox.id='deskBody';while(m.children.length>1)wrapBox.append(m.children[1]);m.append(wrapBox);m.insertAdjacentHTML('beforeend','<div id=deskPane hidden></div>')
  const middle=document.createElement('div');middle.id='deskScroll'
  const dock=$('keyDock')
  for(const child of [...wrapBox.childNodes])if(child!==dock&&!child.classList?.contains('dawTop'))middle.append(child)
- wrapBox.append(middle,dock);mountInsertKeys(l&&!l.vocal?sel:-1,$('keyDock'));sync();if(l){roll(true);let lane=m.querySelector('.lanes .lane>button.on');if(lane)lane.parentNode.parentNode.scrollTop=Math.max(0,lane.parentNode.getBoundingClientRect().top-lane.parentNode.parentNode.getBoundingClientRect().top-4)}persistSong()
- middle.scrollTop=y49;deskBind84()
+ const viewBar=document.createElement('div');viewBar.id='viewToggle84';viewBar.className='row'
+ viewBar.innerHTML='<button type=button data-view=tracks onclick="dawToggle84(\'tracks\')">▤ '+tr('트랙','Tracks')+'</button><button type=button data-view=mixer onclick="dawToggle84(\'mixer\')">🎚 '+tr('믹서','Mixer')+'</button>'
+ wrapBox.append(viewBar,middle,dock)
+ const mixerBox=document.createElement('div');mixerBox.id='mixer84';mixerBox.hidden=true;wrapBox.append(mixerBox)
+ dock.insertAdjacentHTML('afterbegin',quickPads84())
+ mountInsertKeys(l&&!l.vocal?sel:-1,$('keyDock'));sync();if(l){roll(true);let lane=m.querySelector('.lanes .lane>button.on');if(lane){const box=lane.parentNode.parentNode,row=lane.parentNode,top=row.offsetTop,h=row.offsetHeight,snag=h+6,sc=box.scrollTop,ch=box.clientHeight;if(top<sc)box.scrollTop=Math.max(0,Math.floor(top/snag)*snag);else if(top+h>sc+ch)box.scrollTop=Math.min(Math.max(0,box.scrollHeight-ch),Math.ceil((top+h-ch)/snag)*snag)}}persistSong()
+ middle.scrollTop=y49;deskBind84();applyDawView84()
 }
 function zoom(n){beatWidth=clamp(beatWidth+n*12,12,132);roll(true)}
 function flip(k){snapshot();layers[sel][k]=!layers[sel][k];if(running)start();tracks()}
@@ -256,9 +261,15 @@ function editPointers(r,l,a,bot,rowH,drumIds){
  b.onpointercancel=b.onpointerup=e=>{
  e.stopPropagation();if(!grab)return;clearTimeout(grab.timer)
  if(!grab.changed&&e.type==='pointerup'){
+ const now=performance.now()
+ if(!editTool&&lastNoteTap84.v===a[j]&&now-lastNoteTap84.t<520){
+ lastNoteTap84={v:null,t:0};grab=null
+ const blk=clipBlocks(l,l.a).find(bb=>bb.events.includes(a[j]))
+ if(blk){sel=layers.indexOf(l);clipEdit84({...blk,i:sel,key:sel+':'+blk.id});return}
+ }else lastNoteTap84={v:a[j],t:now}
  const notes=grab.old.length<=10?grab.old:[{v:a[j]}]
  for(const o of notes)sound(o.v,ac.currentTime+.005,ac,trackBus(l,ac,master),.8/Math.sqrt(notes.length),.55)
- }else persistSong()
+ }else{lastNoteTap84={v:null,t:0};persistSong()}
  grab=null;roll()
  }
  })
@@ -276,7 +287,7 @@ function deskPlay(){
  pick(l.i,false);mode=l.dr?3:0;render()
  popup(tr('연주 · 덧녹음','Play · Overdub'),`<div class=row><button id=deskRec onclick="deskRecord()" class=accent>● REC</button><button id=aud onclick="toggle()">▶</button><button data-met onclick="toggleMetro()" class="${metro?'on':''}">♩ MET</button><b id=deskCount></b></div>
  <div class=row><button onclick="oct=clamp(oct-1,-4,4);render();deskKeys()">−</button><select class=space onchange="pick(+this.value,false);render();deskKeys()">${names.map((n,i)=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+esc(n)+'</option>').join('')}</select><button onclick="oct=clamp(oct+1,-4,4);render();deskKeys()">+</button></div>
- <div id=deskKeys></div><p>${tr('REC를 누르면 네 박 뒤 선택한 트랙에 겹쳐 녹음해.','REC starts a four-beat count-in for the selected track.')}</p>`)
+ <div id=deskKeys></div>`+quickPads84()+`<p>${tr('REC를 누르면 네 박 뒤 선택한 트랙에 겹쳐 녹음해.','REC starts a four-beat count-in for the selected track.')}</p>`)
  deskKeys();sync()
 }
 function deskKeys(){

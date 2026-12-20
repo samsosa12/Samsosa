@@ -4,7 +4,7 @@ const newClothes={shirt:['SOSA 01','SOSA CLUB','Vinyl Tour','Dawn Corset','Orchi
 clothing.push('#182135','#913838','#28877d','#f48ebe','#8d65d7','#ebe6db')
 pianoNames.push('Street Wheels','Ivory Bones','Opal Reef','Northern Lights')
 gearColor.push('#ed8840','#eee3ca','#69eaca','#886aff')
-rates.case.push(360,7200,9700,15800)
+// piano prices for indices 25~28 live in game.js rates.case (tier ladder)
 function itemName(k,i){
  if(k==='case')return pianoNames[i]
  if(extrasWear.includes(k))return !i?tr('없음','None'):['','Onyx','Cuban Gold','Tangerine','Sea Glass','Pink Ice','Amethyst','Frost'][i]+' '+k

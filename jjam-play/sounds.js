@@ -33,7 +33,7 @@ function synth(i,shift=0){
  else if(v===10)z=.88*s(pi*88*t-3*e(-12*t))*e(-9*t)
  else z=.4*(n-last)*(e(-36*t)+.56*e(-45*Math.abs(t-.13)))
  }
- last=n;a[j]=z*Math.min(1,(dur-t)*12)*(g===7?1:Math.min(1,t/atk)*e(-decay*t))
+ last=n;a[j]=z*Math.min(1,(dur-t)*12)*(g===7?Math.min(1,t/.004):Math.min(1,t/atk)*e(-decay*t))
  }
  let b=new AudioBuffer({length:a.length,sampleRate:SR,numberOfChannels:1});b.copyToChannel(a,0);if(!shift)buf[i]=b;return b
 }
@@ -92,7 +92,7 @@ function newTone83(i,shift){
  const dur=percussion?[1.3,.9,.85,.28,.8,2,1.2,.64][family]:[3.2,4,2.1,2.4,2.6,2.8][family]
  const a=new Float32Array(SR*dur)
  const ratio=[1,2,3,1.5,2.006,4,5,2.5][v],detune=[.002,-.003,.0007,.006,-.005,.0028,.009,.0019][v]
- const attack=percussion?.00035:[.002+v*.0009,.055+v*.045,.0015,.002,.009+.012*v,.001][family]
+ const attack=percussion?.004:[Math.max(.004,.002+v*.0009),.055+v*.045,.004,.004,.009+.012*v,.004][family]
  const pitch=[115,189,414,278,671,922][v]
  let seed=127*i,last=0,lp=0
  for(let j=0;j<a.length;j++){
@@ -161,23 +161,31 @@ function percussion(i){
  else if([15,119,120,121,28,19,124].includes(i))v=.37*h*e(-t*({15:51,119:39,120:69,121:29,22:7,28:3,19:19,124:34}[i]))*(.76+.24*s(834*t))+(i===124?.19*h*e(-60*Math.abs(t-.117)):0)
  else if(i===25){let time=t<.22?t:t-.22,q=clamp(time/(t<.22?.22:.16),0,1),w=Math.sin(Math.PI*q),p=2*Math.PI*(t<.22?64:47)*(q+.48*w);v=w*(.41*s(p+2.7*s(p*.46))+.19*s(2.4*p)+.18*s(3.7*p)+.045*y)}
  else v=(s(x*({18:610,20:407,21:100,23:900,24:177,27:553,123:83}[i]||250))+.34*s(x*819))*e(-t*({23:168,18:69,20:40,27:13}[i]||11))
- a[j]=v*Math.min(1,(1.8-t)*30)
+ a[j]=v*Math.min(1,t/.0035,(1.8-t)*30)
  }
  let b=new AudioBuffer({length:a.length,sampleRate:SR,numberOfChannels:1});b.copyToChannel(a,0);return buf[i]=b
 }
+// Stage 2 · curated front row (36 core sounds: piano/EP → bass → 808 → pad → lead/pluck → drums → brass → bell).
+// Everything else stays available behind the "+ 더 많은 악기" toggle or search.
+const curated83=[1,0,181,177,180,3,178,201,203,5,206,17,165,4,185,189,6,193,194,209,210,89,213,13,14,15,16,225,232,237,243,249,2,217,218,10]
+let more83=false
 let favorites=JSON.parse(localStorage.jamLikes||'[]'),listened=JSON.parse(localStorage.jamHistory||'[]'),preview,cat=-1,held={}
 function listen(i){wake();preview?.stop();preview=sound([i,0,0,Math.min(1,1.6/create(i).duration)])}
 let soundTarget83=false,drumFilter83=-1
 function library(desk=false){
  soundTarget83=desk
  cat=desk?(kinds[idx]??-4):-1;drumFilter83=-1
+ more83=false
  popup(tr('샘플','Library')+' · '+names.length,`<input id=search type=search placeholder="${tr('검색 · 몽글, 기타, 킥, 808','Search sounds')}" oninput="cat=drumFilter83=-1;filterSounds()"><div id=filters class=row></div><div id=drumFilters83 class=row></div><div id=results></div>`,'wide');filterSounds()
 }
 function switchCat83(k,slot=-1){
  cat=k;drumFilter83=slot;$('search').value='';filterSounds()
 }
 function useSound83(i){
- if(soundTarget83){deskPick(i);tracks()}
+ if(soundTarget83){
+  if(typeof quickTarget84!=='undefined'&&quickTarget84!=null){quickSet84(quickTarget84,i);quickTarget84=null;tracks();return}
+  deskPick(i);tracks()
+ }
  else{pick(i);closeBox()}
 }
 function filterSounds(){
@@ -187,13 +195,25 @@ function filterSounds(){
  sub.hidden=cat!==7
  sub.innerHTML=cat!==7?'':[tr('전체 드럼','All drums'),...drumGroups83.map(([ko,en])=>tr(ko,en))].map((n,j)=>'<button class="'+(drumFilter83===j-1?'on':'')+'" onclick="switchCat83(7,'+(j-1)+')">'+n+'</button>').join('')
  let q=$('search').value.trim().toLowerCase(),r=$('results');r.replaceChildren()
- for(let i of cat===-3?listened:names.keys()){
- const k=kinds[i],group=k===7?drumGroups83.findIndex(g=>g[2].includes(i)):-1
- if(!names[i]||cat===-2&&!favorites.includes(i)||cat===-4&&i<builtins||cat>=0&&k!==cat||drumFilter83!==-1&&group!==drumFilter83)continue
- const tags=group<0?words[k]||'':drumGroups83[group].slice(0,2).join(' ')+' 드럼 drums'
- if(!(names[i]+' '+tags+' '+(labels[k]||'')).toLowerCase().includes(q))continue
- let row=document.createElement('div');row.innerHTML='<button onclick="audition('+i+',this)">▶</button><button class="space '+(i===idx?'on':'')+'" onclick="useSound83('+i+')">'+esc(names[i])+'</button>'+(i>=builtins?'':'<button onclick="star('+i+',this)">'+(favorites.includes(i)?'★':'☆')+'</button>');r.append(row)}
- if(!r.children.length)r.textContent=tr('해당 소리가 없어요. 다른 카테고리를 선택해 보세요.','No sounds here. Try another category.')
+ const groupOf=i=>kinds[i]===7?drumGroups83.findIndex(g=>g[2].includes(i)):-1
+ const passes=i=>{
+  if(!names[i])return false
+  const k=kinds[i],group=groupOf(i)
+  if(cat===-2&&!favorites.includes(i)||cat===-4&&i<builtins||cat>=0&&k!==cat||drumFilter83!==-1&&group!==drumFilter83)return false
+  const tags=group<0?words[k]||'':drumGroups83[group].slice(0,2).join(' ')+' 드럼 drums'
+  return (names[i]+' '+tags+' '+(labels[k]||'')).toLowerCase().includes(q)
+ }
+ const addRow=i=>{let row=document.createElement('div');row.innerHTML='<button onclick="audition('+i+',this)">▶</button><button class="space '+(i===idx?'on':'')+'" onclick="useSound83('+i+')">'+esc(names[i])+'</button>'+(i>=builtins?'':'<button onclick="star('+i+',this)">'+(favorites.includes(i)?'★':'☆')+'</button>');r.append(row)}
+ let order
+ if(cat===-3)order=listened.filter(passes)
+ else if(cat===-1&&!q){
+  const cur=curated83.filter(passes)
+  order=more83?[...cur,...[...names.keys()].filter(i=>!cur.includes(i)&&passes(i))]:cur
+ }else order=[...names.keys()].filter(passes)
+ if(cat===-1&&!q&&more83){const less=document.createElement('button');less.className='more83';less.textContent='− '+tr('접기 · 추천만 보기','Show less');less.onclick=()=>{more83=false;filterSounds()};r.append(less)}
+ for(const i of order)addRow(i)
+ if(cat===-1&&!q&&!more83){const more=document.createElement('button');more.className='more83';more.textContent='＋ '+tr('더 많은 악기','More instruments')+' ('+(names.length-curated83.length)+')';more.onclick=()=>{more83=true;filterSounds()};r.append(more)}
+ if(!r.querySelector('div'))r.textContent=tr('해당 소리가 없어요. 다른 카테고리를 선택해 보세요.','No sounds here. Try another category.')
  r.scrollTop=0
 }
 function star(i,b){favorites=favorites.includes(i)?favorites.filter(n=>n!==i):[...favorites,i];b.textContent=favorites.includes(i)?'★':'☆';localStorage[slot+'jamLikes']=JSON.stringify(favorites)}
