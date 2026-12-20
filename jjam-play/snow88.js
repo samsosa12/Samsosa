@@ -198,6 +198,7 @@ function toss88(e){
  // All visible samples, including the trail, follow the exact sight ray.
  const from=ray.ray.at(Math.min(ray.near,distance-.01),new v3())
  const surface=!target&&hits.length>0
+ if(typeof bell16==='function')bell16('throw',target?1:0,power)
  ballFlight88(from,end,0,target?2:surface?1:0,true,npcs[target?.npc])
  if(target?.snow88)target.snow88.hit=t
  sendSnow88({surface,npc:target?.npc,start:from.toArray(),at:jamNow(),end:end.toArray(),head,to:target?.p?.name,r:target?.snow88?.round})
@@ -328,6 +329,7 @@ function burst92(s,b,t){
  }
  if(parts.length>256)parts.splice(0,parts.length-256)
  crunch92(s,person,b.to)
+ if(typeof bell16==='function')bell16(person?'hit':(b.impact?'surface':'throw'),person?1:0,b.local?1:0)
 }
 function dust92(s,t){
  const cloud=s.cloud92

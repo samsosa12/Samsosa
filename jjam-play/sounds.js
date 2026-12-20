@@ -83,6 +83,11 @@ const drumGroups83=[
  ['루프','Loop',[12],'']
 ]
 for(const [,,ids,list] of drumGroups83)if(list)for(const name of list.split('|')){ids.push(names.length);names.push(name);kinds.push(7)}
+// Stage 3 · Tape Fish bonus samples. Locked until the matching Pattaya fish is caught (15).
+const fishBase15=names.length,fishCount15=12
+const fishNames15=['Tape Fish · Anchovy Bleep','Tape Fish · Goby Bass','Tape Fish · Herring Keys','Tape Fish · Mackerel Pluck','Tape Fish · Reef Pad','Tape Fish · Filefish Lead','Tape Fish · Lion Stab','Tape Fish · Stone Keys','Tape Fish · Barracuda Bass','Tape Fish · Jack Pluck','Tape Fish · Gold Bell','Tape Fish · Grouper Sub']
+const fishKinds15=[2,4,0,3,1,5,2,0,4,3,2,4]
+for(let i=0;i<fishCount15;i++){names.push(fishNames15[i]);kinds.push(fishKinds15[i])}
 const builtins=names.length
 function newTone83(i,shift){
  const percussion=i>=newDrums83,index=i-(percussion?newDrums83:newBank83)
@@ -198,8 +203,9 @@ function filterSounds(){
  const groupOf=i=>kinds[i]===7?drumGroups83.findIndex(g=>g[2].includes(i)):-1
  const passes=i=>{
   if(!names[i])return false
+  if(typeof lockedFish15==='function'&&lockedFish15(i))return false
   const k=kinds[i],group=groupOf(i)
-  if(cat===-2&&!favorites.includes(i)||cat===-4&&i<builtins||cat>=0&&k!==cat||drumFilter83!==-1&&group!==drumFilter83)return false
+  if(cat===-2&&!favorites.includes(i)||cat===-4&&(i<builtins||(typeof isFish15==='function'&&isFish15(i)))||cat>=0&&k!==cat||drumFilter83!==-1&&group!==drumFilter83)return false
   const tags=group<0?words[k]||'':drumGroups83[group].slice(0,2).join(' ')+' 드럼 drums'
   return (names[i]+' '+tags+' '+(labels[k]||'')).toLowerCase().includes(q)
  }
@@ -217,7 +223,7 @@ function filterSounds(){
  r.scrollTop=0
 }
 function star(i,b){favorites=favorites.includes(i)?favorites.filter(n=>n!==i):[...favorites,i];b.textContent=favorites.includes(i)?'★':'☆';localStorage[slot+'jamLikes']=JSON.stringify(favorites)}
-function pick(i,hear=true){if(i!==idx)goal("pick");idx=wrap(i,names.length);lo=0;hi=1;rate=1;if(mode===3)mode=0;if(hear){listen(idx);if(idx<builtins){listened=[idx,...listened.filter(n=>n!==idx)].slice(0,24);localStorage[slot+'jamHistory']=JSON.stringify(listened)}}render()}
+function pick(i,hear=true){if(i!==idx)goal("pick");if(typeof wrapPick15==='function')i=wrapPick15(i);idx=wrap(i,names.length);lo=0;hi=1;rate=1;if(mode===3)mode=0;if(hear){listen(idx);if(idx<builtins){listened=[idx,...listened.filter(n=>n!==idx)].slice(0,24);localStorage[slot+'jamHistory']=JSON.stringify(listened)}}render()}
 function render(){
  $('patch').textContent=mode===3?'DRUM KIT':names[idx];$('oct').textContent=(oct>=0?'+':'')+oct;$('pad').textContent=mode?'KEYS':'MPC'
  drawKeyboard()

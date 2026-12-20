@@ -62,24 +62,24 @@ function mixerRow(l,i){
  <button onclick="trackRecord(${i})" class=recLane title="${tr('녹음','Record')}">●</button>
  <button aria-pressed="${!!l.mute}" title="${tr('음소거','Mute')}" onclick="sel=${i};flip('mute')">M</button>
  <button aria-pressed="${!!l.solo}" title="${tr('솔로','Solo')}" onclick="sel=${i};flip('solo')">S</button>
- <button onclick="insertPanel(${i})" title="FX · Insert" aria-label="FX">✧</button></div>
+ <button onclick="insertPanel(${i})" title="FX · Insert" aria-label="FX">FX</button></div>
  <details class=laneMore><summary title="${tr('믹서 · 삭제','Mixer · Delete')}">•••</summary><div class=laneExtras><input type=color aria-label="Clip color" value="${l.color||'#69d5bd'}" oninput="layers[${i}].color=this.value;laneDraw();if(sel===${i})roll();persistSong()">
   <label>VOL <output>${Math.round((l.vol??1)*100)}%</output><input type=range min=0 max=1.5 step=.01 value=${l.vol} oninput="this.previousElementSibling.value=Math.round(this.value*100)+'%';layers[${i}].vol=+this.value;persistSong()"></label>
  <label>PAN <output data-panout="${i}">${panText(l.pan||0)}</output><input type=range data-pan="${i}" min=-1 max=1 step=.01 value=${l.pan||0} oninput="setPan(${i},+this.value)" ondblclick="setPan(${i},0)" onpointerup="tapPan84(event,${i})"></label>
 
  ${l.vocal?'<button class="'+(monitor?'on':'')+'" onclick="toggleMonitor(true)">Monitor</button>':''}
  ${l.i>=builtins?'<button data-q="pitch" onclick="sel='+i+';vocalEditor()">'+tr('파형 음정편집','Waveform & pitch')+'</button>':''}
- ${takeMenu(l,i)}<button onclick="removeLane(${i})">✕ ${tr("삭제","Delete")}</button></div></details>`
+ ${takeMenu(l,i)}<button onclick="removeLane(${i})">🗑 ${tr("삭제","Delete")}</button></div></details>`
 }
 function panText(n){n=Math.round(clamp(n??0,-1,1)*100);return n===0?'C':(n<0?'L':'R')+Math.abs(n)}
 function setPan(i,n){const l=layers[i];if(!l)return;n=clamp(Math.round(n*100)/100,-1,1);l.pan=n;const p=chains.get(l)?.pan;if(p&&ac)p.pan.setTargetAtTime(n,ac.currentTime,.008);persistSong();document.querySelectorAll('[data-panout="'+i+'"]').forEach(o=>o.textContent=panText(n));document.querySelectorAll('[data-pan="'+i+'"]').forEach(inp=>{if(+inp.value!==n)inp.value=n})}
 function tapPan84(e,i){const el=e.currentTarget,d=el._tap84;if(d&&performance.now()-d.t<340&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<16){el._tap84=null;setPan(i,0)}else el._tap84={t:performance.now(),x:e.clientX,y:e.clientY}}
 function deskTop(l){
- return `<div class="row dawTop"><button data-q="save" onclick="tapes()">💾</button>
- <button id=aud data-q=audition onclick="toggle()">▶</button><button id=deskRec onclick="trackRecord(sel)" title="Record">●</button>
- ${[['split','✂ '+tr('자르기','Cut')],['erase','⌫ '+tr('지우개','Erase')],['mute','X '+tr('비활성','Disable')]].map(([k,n])=>'<button class="'+(editTool===k?'on':'')+'" data-tool="'+k+'" onclick="clipTool(\''+k+'\')" title="'+n+'">'+n.split(' ')[0]+'</button>').join('')}
- <button onclick="historyGo(0)">↶</button><button onclick="historyGo(1)">↷</button>
- <button data-met onclick="toggleMetro()">♩</button><button onclick="wav(null,this)">↓ WAV</button><button title="Multi-select" class="${multi73?'on':''}" onclick="multi73=!multi73;this.classList.toggle('on',multi73);marked.clear();scope=0;if(layers[sel])roll()">▣+</button><select id=grid onchange="grid=+this.value"><option value="0" ${grid===0?"selected":""}>Free</option>${[4,1,.5,.25,.125,1/3].map((n,i)=>'<option value="'+n+'" '+(n===grid?'selected':'')+'>'+[tr('한 마디','Bar'),tr('정박','Beat'),'1/8','1/16','1/32','1/8T'][i]+'</option>').join('')}</select><button title="Clear tracks" onclick="clearSong73()">${tr('전체삭제','Clear all')}</button><button onclick="command84('copy')">${tr('복사','Copy')}</button><button onclick="command84('paste')">${tr('붙여넣기','Paste')}</button><button onclick="edit84()">${tr('편집','Edit')}</button><b id=deskCount></b></div>
+ return `<div class="row dawTop"><button data-q="save" title="${tr('저장','Save')}" aria-label="${tr('저장','Save')}" onclick="tapes()">💾</button>
+ <button id=aud data-q=audition onclick="toggle()" title="${tr('재생/정지','Play/Stop')}" aria-label="${tr('재생/정지','Play/Stop')}">▶</button><button id=deskRec onclick="trackRecord(sel)" title="${tr('녹음','Record')}" aria-label="${tr('녹음','Record')}">●</button>
+ ${[['split','✂ '+tr('자르기','Cut')],['erase','🗑 '+tr('삭제','Delete')],['mute','🔇 '+tr('음소거','Mute')]].map(([k,n])=>'<button class="t15 '+(editTool===k?'on':'')+'" data-tool="'+k+'" onclick="clipTool(\''+k+'\')" title="'+n+'">'+n+'</button>').join('')}
+ <button title="${tr('되돌리기','Undo')}" aria-label="${tr('되돌리기','Undo')}" onclick="historyGo(0)">↶</button><button title="${tr('다시 실행','Redo')}" aria-label="${tr('다시 실행','Redo')}" onclick="historyGo(1)">↷</button>
+ <button data-met title="${tr('메트로놈','Metronome')}" onclick="toggleMetro()">♩</button><button onclick="wav(null,this)">↓ WAV</button><button title="${tr('여러 음표 동시 선택','Multi-select')}" aria-label="${tr('다중 선택','Multi-select')}" class="t15 ${multi73?'on':''}" onclick="multi73=!multi73;this.classList.toggle('on',multi73);marked.clear();scope=0;if(layers[sel])roll()">☑ ${tr('다중 선택','Multi')}</button><select id=grid onchange="grid=+this.value"><option value="0" ${grid===0?"selected":""}>Free</option>${[4,1,.5,.25,.125,1/3].map((n,i)=>'<option value="'+n+'" '+(n===grid?'selected':'')+'>'+[tr('한 마디','Bar'),tr('정박','Beat'),'1/8','1/16','1/32','1/8T'][i]+'</option>').join('')}</select><button title="${tr('전체삭제','Clear all')}" onclick="clearSong73()">🗑 ${tr('전체삭제','Clear all')}</button><button onclick="command84('copy')">${tr('복사','Copy')}</button><button onclick="command84('paste')">${tr('붙여넣기','Paste')}</button><button onclick="edit84()">${tr('편집','Edit')}</button><b id=deskCount></b></div>
  <div class="row addStrip"><button onclick="powerMic(true)">Mic ${mic?'ON':'OFF'}</button><button onclick="addMono()">＋ ${tr('마이크 트랙','Mic track')} (Mono)</button>
  <button onclick="addTrack()">＋ ${tr('트랙 추가','Track')}</button><button onclick="samples79()">♫ ${tr("샘플","Samples")}</button>
 </div><div class="tempo75">
@@ -177,14 +177,15 @@ function quickHit84(k){
 
 // ---- Stage 2 · [트랙 | 믹서] toggle, Master FX, PEAK meter, strips ----
 let dawView84='tracks',mxRaf84=0,mxHold84=0,mxBuf84=null
-function dawToggle84(v){if(dawView84===v)return;finish();dawView84=v;applyDawView84(true)}
+function dawToggle84(v){if(!['tracks','piano','mixer'].includes(v)||dawView84===v)return;dawView84=v;applyDawView84(true)}
 function applyDawView84(rebuild=false){
  const body=$('deskBody');if(!body)return
  body.dataset.view=dawView84
- document.querySelectorAll('#viewToggle84 button').forEach(b=>b.classList.toggle('on',b.dataset.view===dawView84))
+ document.querySelectorAll('#viewToggle84 button').forEach(b=>{const on=b.dataset.view===dawView84;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))})
  const box=$('mixer84');if(box){box.hidden=dawView84!=='mixer';if(dawView84==='mixer')mixerBuild84()}
  if(dawView84==='mixer')startMeter84();else stopMeter84()
- if(rebuild&&dawView84==='tracks'){laneDraw();if($('roll'))roll()}
+ if(rebuild&&(dawView84==='tracks'||dawView84==='piano')){laneDraw();if($('roll'))roll(true)}
+ if(typeof updateRollHead15==='function')updateRollHead15()
 }
 function mxVol84(i,v){const l=layers[i];if(!l)return;l.vol=v;const o=$('mxVolOut'+i);if(o)o.textContent=Math.round(v*100)+'%';persistSong()}
 function toggleMasterFx84(k){
@@ -196,7 +197,7 @@ function mixerStrip84(l,i){
  return `<section class="mxStrip${i===sel?' on':''}"><button class=mxName type=button onclick="sel=${i};tracks()">${i+1} · ${esc(name)}</button>
  <div class=mxBody><input class=mxFader type=range min=0 max=1.5 step=.01 value=${l.vol??1} aria-label="${tr('볼륨','Volume')}" oninput="mxVol84(${i},+this.value)"><output id=mxVolOut${i}>${Math.round((l.vol??1)*100)}%</output>
  <div class=mxPan><output data-panout="${i}">${panText(l.pan||0)}</output><input type=range data-pan="${i}" min=-1 max=1 step=.01 value=${l.pan||0} aria-label="${tr('팬','Pan')}" oninput="setPan(${i},+this.value)" ondblclick="setPan(${i},0)" onpointerup="tapPan84(event,${i})"></div></div>
- <div class=mxBtns><button type=button class="${l.mute?'on':''}" aria-pressed="${!!l.mute}" onclick="sel=${i};flip('mute')">M</button><button type=button class="${l.solo?'on':''}" aria-pressed="${!!l.solo}" onclick="sel=${i};flip('solo')">S</button><button type=button onclick="insertPanel(${i})" title="FX" aria-label="FX">✧</button></div></section>`
+ <div class=mxBtns><button type=button class="${l.mute?'on':''}" aria-pressed="${!!l.mute}" onclick="sel=${i};flip('mute')">M</button><button type=button class="${l.solo?'on':''}" aria-pressed="${!!l.solo}" onclick="sel=${i};flip('solo')">S</button><button type=button onclick="insertPanel(${i})" title="FX · Insert" aria-label="FX">FX</button></div></section>`
 }
 function mixerBuild84(){
  const box=$('mixer84');if(!box)return

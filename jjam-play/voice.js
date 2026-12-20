@@ -46,7 +46,7 @@ function micPanel(){
  const t=tr
  popup(t('마이크 트랙 · ','Mic track · ')+(mic?'ON':'OFF'),`<p>${t('마이크 켜기 → 보컬 녹음 → 정지하면 새 트랙이 생겨. 음성 대화는 별도야. 모니터링은 이어폰을 먼저 연결해 줘.','Enable mic → Record → Stop to add a new track. Sharing is separate. Connect headphones before monitoring.')}</p>
  ${channelPicker()}${mic?audioScope():''}<div class=row><button id=micPower class=accent onclick="powerMic()">${mic?t('마이크 끄기','Mic off'):t('마이크 켜기','Enable mic')}</button>
- <button onclick="insertPanel(-2)">INSERT</button><button onclick="sendPanel(-2)">SEND</button><button onclick="tracks()">← ${t('트랙','Tracks')}</button></div>
+ <button onclick="insertPanel(-2)">INSERT</button><button onclick="sendPanel(-2)">SEND</button><button class="subBack15" onclick="tracks()" aria-label="${t('뒤로','Back')}" title="${t('뒤로','Back')}">‹</button></div>
  <p id=micStatus></p><select id=micDevice ${mic?'disabled':''}><option value="">Default mic</option></select><label>Offset ms <input type=number min=-200 max=500 value=${latencyFix} onchange="latencyFix=clamp(+this.value||0,-200,500)"></label>
  ${mic?`<div class=row><button onclick="toggleMonitor()" class="${monitor?'on':''}">${t('이어폰 모니터','Monitor')} ${monitor?'ON':'OFF'}</button>
  <button onclick="micRecord()" class="${recorder?'on':''}">${recorder?t('정지 · 트랙 추가','Stop & add track'):t('● 보컬 녹음','● Record vocal')}</button></div>
@@ -237,7 +237,7 @@ function trackMenu(){
  <button class=accent onclick="micPanel()">● ${tr('마이크 트랙 · 목소리 녹음','Mic track · Record voice')}</button>
  <button onclick="addTrack()">♫ ${tr('악기 트랙','Instrument')} · ${esc(names[idx])}</button>
  <button onclick="addTrack(true)">▦ ${tr('드럼 트랙','Drums')} · ${genres[rhythm]}</button>
- <button onclick="tracks()">← ${tr('트랙으로','Tracks')}</button></div>`)
+ <button class="subBack15" onclick="tracks()" aria-label="${tr('뒤로','Back')}" title="${tr('뒤로','Back')}">‹</button></div>`)
 }
 function sendPanel(i){
  const liveMic=i===-2,c=liveMic?micFx:(layers[i].insert??=flat()),config=liveMic?micFx:fx

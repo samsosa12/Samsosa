@@ -169,8 +169,8 @@ function shake83(on){
  wake();shaking83=true
  function click(){
  if(!spray48||document.hidden||!ac)return shake83(false)
- const b=ac.createBuffer(1,Math.floor(ac.sampleRate*.093),ac.sampleRate),p=b.getChannelData(0)
- for(let i=0;i<p.length;i++)p[i]=((Math.random()-.5)*.17+Math.sin(i*.37)*.058)*Math.exp(-7*i/p.length)
+ const sr=ac.sampleRate,n=Math.floor(sr*.085),b=ac.createBuffer(1,n,sr),p=b.getChannelData(0)
+ for(let i=0;i<n;i++){const t=i/sr;p[i]=(Math.exp(-t*95)*(Math.random()-.5)*.52+Math.sin(2*Math.PI*3150*t)*Math.exp(-t*130)*.32+Math.sin(2*Math.PI*5400*t)*Math.exp(-t*200)*.15)*Math.min(1,t*5000)}
  const source=ac.createBufferSource(),gain=ac.createGain();gain.gain.value=prefs.env;source.buffer=b;source.connect(gain).connect(monitor74(ac));source.start()
  }
  click();rattle83=setInterval(click,137)

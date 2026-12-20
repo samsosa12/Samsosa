@@ -49,6 +49,7 @@ const blendA=new T.Color(),blendB=new T.Color()
 function skyBlend(k,a,b,t){return blendA.set(skyAt(a)[k]).lerp(blendB.set(skyAt(b)[k]),t)}
 function landFrame(t){if(place===14)return frame78(t)
  if(!continent||!onLand(place))return
+ if(typeof landNeon35==='function')landNeon35()
  const {parts,dome,hemi,sun}=continent
  const toward=nextZone(px<0?-1:1),d=clamp((Math.abs(px)-12)/62,0,.5),u=d*d*(3-2*d)
  const night=i=>i===0||i===4||i===10?1:0

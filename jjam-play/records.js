@@ -80,7 +80,7 @@ function lpPick(drop=false){
 async function lpDraft(v,drop=false){
  const page=lpPanel('<button onclick="lpPick('+drop+')">← '+tr('곡 선택','Pick')+'</button><p id=lpMsg>'+tr('음반 제작 중…','Pressing…')+'</p>')
  const msg=$('lpMsg')
- const used=[...new Set((v.layers||[]).flatMap(l=>l.a.map(e=>e[0])).filter(i=>i>=builtins))]
+ const used=[...new Set((v.layers||[]).flatMap(l=>l.a.map(e=>e[0])).filter(i=>i>=builtins&&!(typeof isFish15==='function'&&isFish15(i))))]
  const sources=used.map(i=>credits79.get(i))
  if(sources.length>24){msg.textContent=tr('한 LP에는 샘플 24개까지 사용할 수 있어.','Use up to 24 samples per LP.');return}
  if(!v.layers||v.layers.some(l=>l.vocal)||sources.some(r=>!r)){msg.textContent=tr('마이크나 외부 파일이 포함된 곡은 아직 진열할 수 없어.','No external audio or mic tracks yet.');return}
@@ -132,7 +132,7 @@ async function lpDraft(v,drop=false){
   try{await pin81(res.record)}catch{toast(tr('LP는 저장됐어. 거리 음악 메뉴에서 다시 놓아 줘.','LP saved. Place it again from Street records.'));return musicMenu81()}
   return
  }
- if(res.ok)return lpShop(true)
+ if(res.ok){if(typeof lpRitual18==='function')return lpRitual18({title,artist:me.name,color},()=>lpShop(true));return lpShop(true)}
  result.textContent=tr('최대 3장이야. 연속 공개는 10초 뒤에 가능해.','3 LP limit. Wait 10s between posts.')
  }catch{result.textContent=tr('공개 실패 · 연결을 확인해 줘.','Could not publish. Check connection.')}
  finally{btn.disabled=false}

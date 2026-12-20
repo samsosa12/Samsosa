@@ -186,9 +186,10 @@ function winter83(dome){
  inst.instanceMatrix.needsUpdate=true
  }
  orient();inst.userData.temp=true;scene.add(inst)
- if(!floor)st.glow=orient
+ if(!floor){st.glow=orient;st.glowInst=inst;st.glowPts=glows.slice()}
+ else{st.lampGlow=inst;st.lampPts=lamps.map(([x,z])=>[x,.04,z,8])}
  }
- glow(glows,false);glow(lamps.map(([x,z])=>[x,.04,z,8]),true)
+ glow(glows,false);glow(lamps.map(([x,z])=>[x,.04,z,8]),true);st.lamps=lamps
  const flakes=new Float32Array(880*3)
  for(let i=0;i<flakes.length;i+=3){
  flakes[i]=random()*40-20;flakes[i+1]=random()*18;flakes[i+2]=random()*40-20

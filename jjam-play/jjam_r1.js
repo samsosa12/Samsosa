@@ -156,6 +156,7 @@ function plazaR1(){
   clearTimeout(s.timer)
   s.timer=setTimeout(()=>{r1HideGuide(false)},60000)
  }
+ if(typeof plazaNeon34==='function')plazaNeon34()
 }
 function frameR1(t){
  const s=R1.state

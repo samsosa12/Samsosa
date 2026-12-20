@@ -35,6 +35,7 @@ function catch85(i,coins){
  me.fish84[i]=(me.fish84[i]||0)+1
  if(pb)me.bestFish85[i]=cm
  me.coins+=coins;keep();ding();navigator.vibrate?.([55,60,120])
+ if(typeof unlockTapeFish15==='function')unlockTapeFish15(i)
  toast((first?tr('첫 발견! ','New! '):pb?tr('최고 기록! ','Record! '):'')+species84[i][+en]+' '+cm+' cm · +'+coins+' ● · '+tr('도감 ','Log ')+speciesCount85()+'/12')
 }
 function fishLink85(){
@@ -52,7 +53,7 @@ function fishArt85(i){
 }
 function guide85(){
  const n=speciesCount85()
- popup(tr('파타야 물고기 도감','Pattaya fish log')+' · '+n+'/12',`<button onclick="myInfo()">‹ ${tr('내 정보','Profile')}</button>
+ popup(tr('파타야 물고기 도감','Pattaya fish log')+' · '+n+'/12',`<button onclick="myInfo()">‹ ${tr('내 정보','Profile')}</button>${typeof tapeFishButton15==='function'?tapeFishButton15():''}
  <p>${tr('파타야 해변 중앙 산호초 앞에서 낚시해 봐. 같은 어종도 길이가 달라!','Fish near the central reef. Beat your best length!')}</p>
  <div class="medals85">${Object.keys(medals85).map(k=>`<button onclick="claim85(${k})" ${n<k||me.medals85?.[k]?'disabled':''}>${k}${tr('종',' species')}<br>${me.medals85?.[k]?'✓':(n>=k?tr('받기 ','Claim '):'')+'● '+medals85[k]}</button>`).join('')}</div>
  <div class="field85">${species84.map((a,i)=>`<article class="${me.fish84?.[i]?'':'lost'}">${fishArt85(i)}<b>${a[+en]}</b><small>${me.fish84?.[i]?('× '+me.fish84[i]+' · '+(me.bestFish85?.[i]?'★ '+me.bestFish85[i]+' cm':tr('길이 미기록','No length'))):tr('미발견','Undiscovered')}</small></article>`).join('')}</div>`)
@@ -118,7 +119,7 @@ function buildRig85(a,mode,id,c,light){
  box(body,0,.81,.49,.83,.076,.087,dark)
  box(body,0,.82,.51,.285,.117,.09,c)
  box(body,0,.84,.455,.192,.064,.026,light)
- }else{
+ }else if(mode===4){
  link(body,[.285,.68,.19],[.17,1.45,.98],.038,c)
  link(body,[.17,1.45,.98],[0,2.24,1.7],.017,trim)
  for(let i=1;i<=6;i++){
@@ -132,6 +133,26 @@ function buildRig85(a,mode,id,c,light){
  }
  return g
 }
+// Parts-assembly return: carry the keyboard halves back onto the strap before the pack reappears.
+function returnRig85(a,t){
+ const rig=a.rig84
+ if(rig.userData.out==null)rig.userData.out=t
+ const u=clamp((t-rig.userData.out)/.42,0,1),k=u*u*(3-2*u)
+ rig.visible=true;a.pack.visible=false
+ for(const [i,half] of rig.userData.halves.entries()){
+  const s=i?1:-1
+  half.position.x+=(.092*s-half.position.x)*k
+  half.position.y+=(1.075-half.position.y)*k
+  half.position.z+=(-.35-half.position.z)*k
+  half.rotation.x+=(0-half.rotation.x)*k
+  half.rotation.y+=(0-half.rotation.y)*k
+  half.rotation.z+=(0-half.rotation.z)*k
+  half.scale.setScalar(half.scale.x+(1-half.scale.x)*k)
+ }
+ if(rig.userData.body)rig.userData.body.scale.setScalar(Math.max(.001,1-k))
+ if(u>=1){rig.removeFromParent();a.rig84=null;a.pack.visible=a.pack.userData.equipped}
+ return true
+}
 function rigFrame85(a,mode,t,id,c,light){
  if(a.rig84?.userData.kind!==mode||a.rig84.userData.id!==id){
  a.rig84?.removeFromParent()
@@ -139,19 +160,24 @@ function rigFrame85(a,mode,t,id,c,light){
  a.lastMode85=0
  }
  const rig=a.rig84,{body,halves,fire,fins}=rig.userData
- if(a.lastMode85!==mode){a.lastMode85=mode;a.start85=t}
+ if(a.lastMode85!==mode){a.lastMode85=mode;a.start85=t;rig.userData.out=null}
  const u=clamp((t-a.start85)/.68,0,1),k=u*u*(3-2*u),arc=Math.sin(k*Math.PI)
  a.pack.visible=false
  rig.visible=true
  body.scale.setScalar(Math.max(.001,clamp((k-.2)*1.25,0,1)))
  for(let i=0;i<2;i++){
  const s=i?1:-1,half=halves[i]
- const x=mode===1?s*.308:mode===2?s*.343:.26+s*.043
- const y=mode===1?1.09:mode===2?.092:1.092
- const z=mode===1?-.563:mode===2?.482:.581
+ const x=mode===1?s*.308:mode===2?s*.343:mode===5?s*.315:.26+s*.043
+ const y=mode===1?1.09:mode===2?.092:mode===5?1.065:1.092
+ const z=mode===1?-.563:mode===2?.482:mode===5?-.475:.581
  half.position.set(.092*s*(1-k)+x*k+s*arc*(mode===1?.22:.61),1.075+(y-1.075)*k+arc*.16,-.35+(z+.35)*k)
- half.rotation.set(k*(mode===2?1.571:mode===4?.79:0),s*.48*arc,.45*(1-k)+(mode===1?-.064*s:mode===4?.128:0)*k)
+ half.rotation.set(k*(mode===2?1.571:mode===4?.79:0),s*.48*arc,.45*(1-k)+(mode===1?-.064*s:mode===5?(.12-.04*Math.sin(t*4))*s:mode===4?.128:0)*k)
  if(mode===4)half.scale.setScalar(1-.62*k)
+ }
+ if(mode===5){
+  // Twin paint canisters docked on the back — the same piano-key halves inherit the equipped piano skin.
+  a.pack.visible=false;rig.visible=true
+  return
  }
  if(mode===1){
  const flying=a===hero?jumpY>.005:a.o.position.y>ramp(a.o.position.x,a.o.position.z)+.025

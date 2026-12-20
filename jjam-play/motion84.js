@@ -1,7 +1,7 @@
 let jet84=false,thrust84=false,ski84=false,dive84=0,cast84=null,wind84=null
 const water84=()=>place===16&&terrain84?.water(px,pz)
 const swim84=()=>water84()&&!ski84&&!jet84&&!jumpY&&!ride
-const mode84=()=>jet84?1:ski84?2:swim84()?3:cast84?4:0
+const mode84=()=>jet84?1:ski84?2:swim84()?3:cast84?4:(typeof spray48!=='undefined'&&spray48&&!inspection?5:0)
 function reset84(){
  if(cast84)endFish84()
  jet84=thrust84=ski84=false;holdJump=null;grade84=dive84=0
@@ -114,7 +114,10 @@ function motion84(t){
  if(!swim84()&&$('leapBtn').dataset.dive)delete $('leapBtn').dataset.dive
 }
 function vehicle84(a,mode,t,id){
- if(a.rig84){a.rig84.visible=mode===a.rig84.userData.kind}
+ if(a.rig84){a.rig84.visible=!!mode&&mode===a.rig84.userData.kind}
+ if(!mode)
+  if(a.rig84?.userData.kind){if(returnRig85(a,t))return}
+  else{a.lastMode85=0;return}
  if(!mode||mode===3)a.lastMode85=0
  if(!mode)return
  if(mode===3){

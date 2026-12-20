@@ -458,6 +458,7 @@ setInterval(async()=>{
 },180000)
 let boardMoving=false
 function boardSound(speed){
+ if(typeof customBoardCue13==='function'&&customBoardCue13(speed))return
  hoverAudio(speed)
  const moving=ride&&!playing&&speed>.2
  if(moving===boardMoving||!ac)return
@@ -469,6 +470,7 @@ function boardSound(speed){
 }
 let motor48=null,coast48=null,braking48=0
 function hoverAudio(speed){
+ if(typeof customBoardLoop13==='function'&&customBoardLoop13(speed))return
  if(!ac)return
  const active=ride&&!playing&&!document.hidden&&!$('modal').open
  if(!active&&!motor48)return

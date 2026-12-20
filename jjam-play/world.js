@@ -1275,7 +1275,7 @@ function paint(ms){
  renderPeers(t)
  if(place===14)react94(arena88,ms)
  for(let j=tagIndex;j<$('tags').children.length;j++)$('tags').children[j].style.display='none'
- storyFrame(speed,t);ren.render(scene,cam);spray48?.lens?.capture(ren.domElement);renderHand(canState(),t);captureFrame83();flowFrame(speed,t)
+ storyFrame(speed,t);if(typeof stage3Frame==='function')stage3Frame(t,speed);ren.render(scene,cam);spray48?.lens?.capture(ren.domElement);renderHand(canState(),t);captureFrame83();flowFrame(speed,t)
 }
 
 let spinDrag=null

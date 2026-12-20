@@ -66,9 +66,10 @@ function goal(k){
  if(amount){s.paid.push(s.at);me.coins+=amount}
  if(s.at===4)s.gold=true
  if(s.at===11){s.dj=true;setTimeout(()=>{if(live&&me.story===s&&place!==14)enter(14)},1650)}
- endLesson(s);questWin={at:s.at,until:performance.now()+3500};s.at++;s.step=0;s.accepted=-1;if(s.at===8&&me.petReplay48?.resume){Object.assign(s,me.petReplay48.resume);me.petReplay48.resume=null}ding();toast('✓ '+tr('퀘스트 완료','Quest complete')+' · '+title+'　+'+amount+' ●')
+ endLesson(s);questWin=null;s.at++;s.step=0;s.accepted=-1;if(s.at===8&&me.petReplay48?.resume){Object.assign(s,me.petReplay48.resume);me.petReplay48.resume=null}ding();toast('✓ '+tr('퀘스트 완료','Quest complete')+' · '+title+'　+'+amount+' ●')
  }else toast('✓ '+taskText(k)+' → '+taskText(currentStep()))
  keep();missionUpdate()
+ if(typeof questCleanup36==='function')questCleanup36(k)
 }
 function goalKey(n){goal('key');if(!mode&&n%12===({c:0,e:4,g:7})[currentStep()])goal(currentStep())}
 function targetStory(includeOffer=false){
@@ -148,6 +149,8 @@ function storyFrame(speed,t){
  approachQuest()
  if(t>nextMission){missionUpdate();nextMission=t+.25}
  const target=targetStory()
+ if(typeof questBeacon32==='function')questBeacon32(target,t)
+ else{
  if(questPointer&&questPointer.parent!==scene)questPointer=null
  if(target&&currentStep()&&!me.story.hide&&!playing&&(place===14&&target.city===14||onLand(place)&&onLand(target.city))){
  let dx=target.a.x+offsetX(target.city)-px,dz=target.a.z-pz,angle=Math.atan2(dx,dz)
@@ -157,6 +160,7 @@ function storyFrame(speed,t){
  else{questPointer.position.set(px+Math.sin(angle)*1.85,ramp(px,pz)+.15,pz+Math.cos(angle)*1.85);questPointer.rotation.set(Math.PI/2,angle,0,'YXZ')}
  if(target.d>=5||!questGiver(target.a))questPointer.visible=true
  }else if(questPointer)questPointer.visible=false
+ }
  const k=currentStep(),s=me.story
  if((k==='walk'&&ride||k==='stroll'&&me.pet)&&speed&&!path){s.meters=(s.meters||0)+speed*delta;if(s.meters>=8)goal(k)}
  if(place===9&&currentStep()==='cave'){goal('cave');paintMural()}
@@ -574,7 +578,7 @@ function aimSpray(trigger){
  resetMove();path=null
  const bar=document.createElement('section')
  bar.id='sprayBar'
- bar.innerHTML='<div><input type=color value="#ff576d"><label>'+tr('두께','Size')+' <input type=range min=0.2 step=0.2 max=32 value=6><output></output></label><button id=rub48>⌫</button><button id=undo48>↶</button><button id=redo48>↷</button><button id=exit48>✕</button></div><small></small><canvas></canvas><button id=fire48>'+tr('분사','Spray')+'</button>'
+ bar.innerHTML='<div><input type=color value="#ff576d"><label>'+tr('두께','Size')+' <input type=range min=0.2 step=0.2 max=32 value=6><output></output></label><button id=rub48 title="지우개 E">🧽</button><button id=undo48 title="실행 취소">↶</button><button id=redo48 title="다시 실행">↷</button><button id=exit48 title="닫기">✕</button></div><small></small><canvas></canvas><button id=fire48>'+tr('분사','Spray')+'</button>'
  bar.insertAdjacentHTML('beforeend','<button id=wallShare></button>')
  document.body.append(bar);document.body.classList.add('spraying');$('fire48').style.setProperty('--ink',canSkins[me.canSkin||0][1])
  const share=$('wallShare')
@@ -585,6 +589,8 @@ function aimSpray(trigger){
  const output82=bar.querySelector('output')
  const sample=new v3(),ray=new T.Raycaster(),undo=[],redo=[],savedPitch=pitch
  let pan74=false,finger=null,aim={x:0,y:0},pickPoint=null
+ let bucket15=false,bucketHit15=null,delColor26=false
+ window.sprayBucketToggle15=()=>{if(!spray48||active!==null)return bucket15;bucket15=!bucket15;if(bucket15){eraser=false;$('rub48')?.classList.remove('on')}const b=$('bucket48');if(b)b.classList.toggle('on',bucket15);toast(bucket15?tr('페인트 통 · 조준한 곳을 한 번에 채우기','Paint bucket · tap a surface to fill'):tr('페인트 통 OFF','Paint bucket off'));return bucket15}
  const colorKey=slot+'sprayPalette'
  let lens77=null
  function saveColor(){
@@ -686,8 +692,10 @@ function aimSpray(trigger){
  const eye=btn('',open77);eye.title=tr('스포이드 · 픽셀 확대','Pixel eyedropper')
  eye.innerHTML='<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 16l10-10 4 4-10 10H4zM3 21l2-2M11 5l8 8M15 7l4-4a2 2 0 0 1 3 3l-4 4"/></svg><span>'+tr('스포이드','Pick')+'</span>'
  btn('＋ '+tr('저장','Save'),stash77)
+ const del=btn('🗑',()=>{delColor26=!delColor26;del.classList.toggle('on',delColor26);repaint()});del.id='delColor26';del.title=tr('저장 색 삭제','Delete saved color');del.classList.toggle('on',delColor26)
  const look=btn('✥',()=>{if(active===null){pan74=!pan74;look.classList.toggle('on',pan74)}});look.id='oldPan79';look.title=tr('시점 이동','Move camera');look.classList.toggle('on',pan74)
- for(const c of palette73)btn('',()=>{apply77(c);resume79()}).style.background=c
+ for(const c of palette73){const sb=btn('',()=>{if(delColor26){palette73=palette73.filter(x=>x!==c);try{localStorage[colorKey]=JSON.stringify(palette73)}catch{}delColor26=false;repaint();toast(tr('저장한 색 삭제 · ','Saved color removed · ')+c.toUpperCase());return}apply77(c);resume79()});sb.style.background=c;sb.classList.toggle('delPick',delColor26);sb.title=delColor26?tr('눌러서 삭제','Tap to delete'):c}
+ if(!palette73.length){const emp=document.createElement('small');emp.className='palEmpty15';emp.textContent=tr('저장 색 없음','No saved colors');tray.append(emp)}
  }
  function sampleColor(){
  if(active===null)open77(true)
@@ -726,6 +734,50 @@ function aimSpray(trigger){
  try{queueWall(place,start)}catch{toast(tr('공유 대기 중','Sharing pending'))}
  try{storeLater83(start)}catch{toast(tr('기기 저장 실패 · 공유 상태 확인','Device save failed · check sharing'))}
  }
+ function guestBounds15(c,rad){
+  const out=[]
+  for(const layer of guestArt.values()){
+   if(!layer.meshes)continue
+   for(const mesh of layer.meshes.values()){
+    if(!mesh.isInstancedMesh||!mesh.count)continue
+    const a=mesh.instanceMatrix.array
+    for(let k=0;k<mesh.count;k++){
+     const i=k*16,x=a[i+12],y=a[i+13],z=a[i+14]
+     if(Math.abs(x-c.x)>rad+3||Math.abs(z-c.z)>rad+3)continue
+     const r=Math.hypot(a[i],a[i+1],a[i+2]);if(r<1e-4)continue
+     if(Math.hypot(x-c.x,y-c.y,z-c.z)<rad+r+1.5)out.push([x,y,z,r])
+    }
+   }
+  }
+  return out
+ }
+ function fillBucket15(){
+  if(!bucket15)return
+  const info=bucketHit15
+  if(!info||!info.p)return toast(tr('6m 안의 표면을 조준해','Aim at a surface within 6m'))
+  const R=clamp(.45+(+size.value)/200*16,.5,2.4),step=Math.max(R/9,.08),dotR=step*.66
+  const {p,n,root}=info,color=pen.value
+  const up=Math.abs(n.y)>.9?new v3(1,0,0):new v3(0,1,0)
+  const t1=new v3().crossVectors(n,up).normalize(),t2=new v3().crossVectors(n,t1).normalize()
+  const guests=guestBounds15(p,R)
+  const before=paint48.length,add=[],lim=Math.ceil(R/step),rd=v=>Math.round(v*10000)/10000
+  for(let gi=-lim;gi<=lim;gi++)for(let gj=-lim;gj<=lim;gj++){
+   const u=gi*step,v=gj*step;if(u*u+v*v>R*R)continue
+   const x=p.x+t1.x*u+t2.x*v,y=p.y+t1.y*u+t2.y*v,z=p.z+t1.z*u+t2.z*v
+   let blocked=false
+   for(const [gx,gy,gz,gr] of guests)if(Math.hypot(x-gx,y-gy,z-gz)<gr+dotR*.6){blocked=true;break}
+   if(blocked)continue
+   add.push([place,color,dotR,rd(x),rd(y),rd(z),rd(n.x),rd(n.y),rd(n.z),null])
+  }
+  if(!add.length)return toast(tr('채울 빈 공간이 없어 · 타인 그림 경계','No empty space to fill · guest art boundary'))
+  for(const st of add){paint48.push(st);showDot(st)}
+  undo.push({start:before,add:paint48.slice(before)});if(undo.length>20)undo.shift();redo.length=0
+  persist(before)
+  if(typeof currentStep==='function'&&currentStep()==='spray')goal('spray')
+  tip.textContent='🪣 '+add.length+' '+tr('채움','filled')+(guests.length?' · '+tr('타인 그림 경계 보호','guest art protected'):'')
+  dirty=false
+  if(ac&&ac.state==='running'){try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(520,t+.16);g.gain.value=0;g.gain.linearRampToValueAtTime(.07*(prefs.env??.68),t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.28);o.connect(g).connect(monitor74(ac));o.start(t);o.stop(t+.3)}catch{}}
+ }
  function step(from,to){
  if(!from.length||active!==null)return
  const op=from.pop()
@@ -756,7 +808,7 @@ function aimSpray(trigger){
  if(!eraser&&currentStep()==='spray'){goal('spray');tip.textContent='✓ SPRAY UNLOCKED';setTimeout(()=>{if(spray48?.quit===quit)quit()},650)}
  }
  }
- function quit(){shake83(false);lens77?.close();stop();flushWalls();controls.abort();freeCursor();bar.remove();document.body.classList.remove('spraying');pitch=savedPitch;spray48=null}
+ function quit(){shake83(false);lens77?.close();stop();flushWalls();controls.abort();freeCursor();bar.remove();document.body.classList.remove('spraying');pitch=savedPitch;spray48=null;bucket15=false;bucketHit15=null}
  $('exit48').onclick=quit
  $('undo48').onclick=()=>step(undo,redo);$('redo48').onclick=()=>step(redo,undo)
  let style=0
@@ -787,6 +839,7 @@ function aimSpray(trigger){
  const fire=$('fire48')
  fire.onpointerdown=e=>{
  if(active!==null)return
+ if(bucket15){fire.setPointerCapture(e.pointerId);update();fillBucket15();return}
  armed=false;fire.setPointerCapture(e.pointerId);active=e.pointerId;strokeTime=Math.max(Date.now(),strokeTime+1);changed82=paint48.length;before=eraser?paint48:changed82;dirty=false;dx=e.clientX;dy=e.clientY
  update()
  }
@@ -811,6 +864,7 @@ function aimSpray(trigger){
   targets82=root.children.filter(o=>o.isInstancedMesh&&!o.userData.moving78&&!o.userData.ink)
  }
  const hit=ray.intersectObjects(targets82,false)[0]
+ bucketHit15=null
  pickPoint=hit?.point;const hint82=(hit?hit.distance.toFixed(1)+' m':tr('6m 안으로 접근','Move within 6m'))+' · '+(locked?(eraser?tr('E 지우개 · B 브러시로 전환','E Eraser · B for brush'):brushLabel()+' · B ↻ · E '+tr('지우개','Eraser'))+' · Esc':released?tr('화면 클릭으로 조준 재개','Click to resume aim'):(eraser?tr('지우개','Eraser'):brushLabel()))
  if(tip.textContent!==hint82)tip.textContent=hint82
  g.beginPath()
@@ -821,6 +875,7 @@ function aimSpray(trigger){
  }else{
  const matrix=new T.Matrix4();hit.object.getMatrixAt(hit.instanceId,matrix);matrix.premultiply(hit.object.matrixWorld)
  const n=hit.face.normal.clone().applyNormalMatrix(new T.Matrix3().getNormalMatrix(matrix))
+ bucketHit15={p:root.worldToLocal(hit.point.clone()),n:n.clone(),root}
  const q=new T.Quaternion().setFromUnitVectors(dotAxis,n)
  for(let j=0;j<=32;j++){
  const flatTip=style===2&&!eraser,rad85=style===4&&!eraser?Math.max(.001,r*.42):r
@@ -901,6 +956,7 @@ function aimSpray(trigger){
  function sprayMouse(){
  if(lens77)return
  if(active!==null||editing||$('modal').open||!$('quickform').hidden)return
+ if(bucket15){update();fillBucket15();return}
  armed=false;active='mouse';strokeTime=Math.max(Date.now(),strokeTime+1);changed82=paint48.length;before=eraser?paint48:changed82;dirty=false;update()
  }
  function lock(){
@@ -917,8 +973,11 @@ function aimSpray(trigger){
  if(e.pointerType==='touch'||e.pointerType==='pen'){
  if(hand){e.preventDefault();e.stopImmediatePropagation();return}
  if(pan74||active!==null||e.target.closest?.('#sprayBar'))return
- e.stopImmediatePropagation();e.preventDefault();finger=e.pointerId;stage.setPointerCapture(finger)
+ e.stopImmediatePropagation();e.preventDefault()
  aim={x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight}
+ if(document.body.classList.contains('sketch26'))return
+ if(bucket15){update();fillBucket15();return}
+ finger=e.pointerId;stage.setPointerCapture(finger)
  active=finger;strokeTime=Math.max(Date.now(),strokeTime+1);changed82=paint48.length;before=eraser?paint48:changed82;dirty=false;update();return
  }
  if(lens77||inspection||e.pointerType!=='mouse'||e.button!==0)return
