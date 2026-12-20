@@ -16,14 +16,14 @@ function streetStatus(){
 function boardName(){return me.case===12?tr('기타 보드','Guitar board'):tr('피아노 보드','Piano board')}
 function saveLesson(s){
  s.before={oct,metro,linked,mode,jamming,loopOn,takeMode}
- if([2,3,7].includes(s.at)){mode=0;oct=0;metro=false}
+ if([1,2,7].includes(s.at)){mode=0;oct=-1;metro=false}
  if(s.at===4){finish();loopOn=true;takeMode=false}
  streetStatus()
 }
 function endLesson(s){
  const old=s.before
  if(old){
- if([2,3,7].includes(s.at)){oct=old.oct;mode=old.mode;metro=old.metro;linked=old.linked;idleAt=0;for(let n of metroClicks)try{n.stop()}catch{};metroClicks.clear()}
+ if([1,2,7].includes(s.at)){oct=old.oct;mode=old.mode;metro=old.metro;linked=old.linked;idleAt=0;for(let n of metroClicks)try{n.stop()}catch{};metroClicks.clear()}
  if(s.at===4){loopOn=old.loopOn;takeMode=old.takeMode}
  delete s.before;render();sync()
  }

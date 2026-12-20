@@ -243,14 +243,14 @@ $('keys').onpointermove=e=>{if(held[e.pointerId])press(document.elementFromPoint
 $('keys').onpointercancel=$('keys').onpointerup=e=>lift(e.pointerId)
 $('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;wake();try{if(f.size>15000000)throw 0;let b=await ac.decodeAudioData(await f.arrayBuffer());if(b.duration>120)throw 0;buf[names.length]=b;names.push(f.name.slice(0,40));pick(names.length-1,false);toolsMenu(1)}catch{toast(tr('오디오 2분 · 15MB 이하','Audio up to 2 min / 15MB'))}e.target.value=''}
 function toolsMenu(tab=0){
- popup(tr('악기 편집','Instrument'),`<div class=row>${['KEYS','CHOP','16 LEVELS','DRUMS',tr('속도','Speed'),'EQ / FX'].map((s,j)=>'<button class="'+(tab===j?'on':'')+'" onclick="tool('+j+')">'+s+'</button>').join('')}<button onclick="fileInput()">＋ ${tr('파일','File')}</button></div><b>${esc(names[idx])}</b><div id=controls></div>`,'wide')
+ popup(tr('소리 편집','Sound editor')+' · '+esc(names[idx]),`<div class="row soundTabs4">${[tr('건반','KEYS'),tr('구간 자르기(CHOP)','Chop'),tr('16분할','16 CUTS'),tr('드럼','DRUMS'),tr('속도 (0.5×~1.5×)','Speed'),tr('EQ / FX','EQ / FX')].map((s,j)=>'<button class="'+(tab===j?'on':'')+'" onclick="tool('+j+')">'+s+'</button>').join('')}<button onclick="fileInput()">＋ ${tr('파일 추가','Add file')}</button></div><b>${esc(names[idx])}</b><div id=controls></div>`,'wide')
  let r=$('controls')
- if(tab===1){r.innerHTML='<canvas id=wave width=1000 height=150></canvas><small id=range></small><div class=row><button onclick="testCut()">▶ '+tr('선택 듣기','Preview')+'</button><button onclick="lo=0;hi=1;drawWave()">↶</button><button class=accent onclick="setMode(0)">→ KEYS</button><button onclick="setMode(1)">→ MPC</button><button onclick="setMode(2)">16 CUTS</button></div>'+tr('파형을 쓸어 범위를 그리거나 양끝을 끌어 조절해. KEYS와 MPC는 선택한 부분만 사용해.','Drag to select. Adjust either edge. KEYS and MPC use only this slice.')
+ if(tab===1){r.innerHTML='<canvas id=wave width=1000 height=150></canvas><small id=range></small><div class=row><button onclick="testCut()">▶ '+tr('선택 구간 듣기','Preview slice')+'</button><button onclick="lo=0;hi=1;drawWave()">↺ '+tr('원래대로','Reset')+'</button><button onclick="toggleReverse4(idx);drawWave()">⇄ '+tr('뒤집기','Reverse')+'</button></div><div class=row><button class=accent onclick="setMode(0)">'+tr('건반에 적용','Apply to Keys')+'</button><button onclick="setMode(1)">'+tr('패드에 적용','Apply to Pads')+'</button><button onclick="setMode(2)">'+tr('16분할','16 Cuts')+'</button><button onclick="toolsMenu(4)">'+tr('속도 조절','Speed')+'</button></div><small>'+tr('파형을 쓸어 범위를 그리거나 양끝을 끌어 조절해. 건반과 패드는 선택한 부분만 사용해.','Drag to select. Adjust either end. Keys and pads use only this slice.')+'</small>'
  let w=$('wave'),anchor,side
  function pos(e){let b=w.getBoundingClientRect();return clamp((e.clientX-b.left)/b.width,0,1)}
  w.onpointerdown=e=>{w.setPointerCapture(e.pointerId);let v=pos(e);anchor=v;side=Math.min(Math.abs(v-lo),Math.abs(v-hi))<.05?(Math.abs(v-lo)<Math.abs(v-hi)?1:2):0}
  w.onpointermove=e=>{if(!w.hasPointerCapture(e.pointerId))return;let v=pos(e);if(side===1)lo=Math.min(hi-.001,v);else if(side===2)hi=Math.max(lo+.001,v);else if(Math.abs(v-anchor)>.001){lo=Math.min(anchor,v);hi=Math.max(anchor,v)}drawWave()};drawWave()}
- else if(tab===4)r.innerHTML='<label>× <input type=range min=.25 max=2 step=.05 value='+rate+' oninput="rate=+this.value;this.nextSibling.textContent=rate.toFixed(2)"><b>'+rate.toFixed(2)+'</b></label><button onclick="testCut()">▶</button> '+tr('빈티지 샘플러 방식으로 음정도 함께 변해.','Varispeed also changes pitch.')
+ else if(tab===4)r.innerHTML='<h4>'+tr('속도 (0.5× 느리게 ~ 1.5× 빠르게)','Speed (0.5× slow – 1.5× fast)')+'</h4><label class=speedRow4><small>0.5× '+tr('느리게','slow')+'</small><input type=range min=.5 max=1.5 step=.05 value='+clamp(rate,.5,1.5)+' aria-label="'+tr('재생 속도','Playback speed')+'" oninput="rate=+this.value;this.nextSibling.textContent=rate.toFixed(2)+\'×\'"><b>'+rate.toFixed(2)+'×</b><small>1.5× '+tr('빠르게','fast')+'</small></label><div class=row><button class=accent onclick="testCut()">▶ '+tr('속도 들어보기','Preview speed')+'</button><button onclick="rate=1;toolsMenu(4)">↺ '+tr('원래대로','Reset')+'</button><button onclick="toggleReverse4(idx);tool(1)">⇄ '+tr('뒤집기','Reverse')+'</button></div><small>'+tr('빈티지 샘플러 방식으로 음정도 함께 변해요.','Varispeed also changes pitch.')+'</small>'
  else if(tab===5)r.innerHTML=['low','high','verb','echo','vol'].map((k,j)=>'<label>'+['Low','High','Reverb','Delay','Volume'][j]+'<input type=range min="'+(j<2?-12:0)+'" max="'+(j<2?12:1)+'" step="'+(j<2?1:.01)+'" value="'+fx[k]+'" oninput="fx[\''+k+'\']=+this.value;this.nextSibling.textContent=this.value;rack?.sync()"><b>'+fx[k]+'</b></label>').join('')
  else r.textContent=tr('원하는 모드를 눌러 전환하거나 CHOP에서 구간을 지정해.','Choose a mode or select a region in CHOP.')
 }
@@ -260,3 +260,15 @@ function tool(i){if([0,2,3].includes(i))setMode([0,2,1,3][i]);else toolsMenu(i)}
 function testCut(){wake();preview?.stop();preview=sound([idx,0,lo,hi,0,1,rate])}
 function drawWave(){let c=$('wave'),g=c.getContext('2d'),b=create(idx),a=b.getChannelData(0);g.clearRect(0,0,1000,150);for(let j=0;j<500;j++){let mx=.015;for(let n=Math.floor(j*a.length/500);n<(j+1)*a.length/500;n+=Math.ceil(a.length/65000))mx=Math.max(mx,Math.abs(a[n]));g.fillStyle=j/500>=lo&&j/500<hi?'#bde8bf':'#45485a';g.fillRect(j*2,75-73*mx,2,146*mx)}
  for(let v of [lo,hi]){g.fillStyle='#ff9558';g.fillRect(v*994,0,6,150)}$('range').textContent=(lo*b.duration).toFixed(3)+' — '+(hi*b.duration).toFixed(3)+' s'}
+
+// Steering · reverse sample toggle for 소리 편집 (reversible per instrument)
+const REV4=new Map();
+function toggleReverse4(i=idx){
+ const k=+i;
+ if(REV4.has(k)){buf[k]=REV4.get(k);REV4.delete(k);toast(tr('⇄ 뒤집기 OFF · 원래 소리로','Reverse OFF'));return}
+ try{
+  const b=create(k),sr=b.sampleRate,len=b.length,ch=b.numberOfChannels,nb=ac.createBuffer(ch,len,sr);
+  for(let c=0;c<ch;c++){const src=b.getChannelData(c),dst=nb.getChannelData(c);for(let j=0;j<len;j++)dst[j]=src[len-1-j]}
+  REV4.set(k,b);buf[k]=nb;toast(tr('⇄ 뒤집기 ON · 거꾸로 재생','Reverse ON'));
+ }catch(e){toast(tr('뒤집기를 적용할 수 없어','Reverse unavailable'))}
+}

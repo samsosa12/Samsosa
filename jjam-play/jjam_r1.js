@@ -180,15 +180,15 @@ function cityR1(i){
  if(i===2){
   // zebra crossing in front of the shops + cyan curb lines
   for(let k=-4;k<=4;k++)box(g,k*.86,.045,3,.5,.016,3.5,k%2?'#f3ead8':'#e3d7be')
-  for(const z of [1.04,4.96])box(g,0,.052,z,86,.02,.065,'!#5de6e0')
-  for(const x of [-36,-24,-12,12,24,36])for(const d of [-1,1])box(g,x+d*1.55,.045,2,.05,.018,17.4,'!#a57cff')
-  for(const [x,w] of [[-6,6.8],[6,7.4],[14,4.8],[20,4.8],[30,7.4]])box(g,x,.055,11.28,w,.022,.07,'!#5de6e0')
+  for(const z of [1.04,4.96])box(g,0,.052,z,86,.02,.065,'#2c3d47')
+  for(const x of [-36,-24,-12,12,24,36])for(const d of [-1,1])box(g,x+d*1.55,.045,2,.05,.018,17.4,'#343246')
+  for(const [x,w] of [[-6,6.8],[6,7.4],[14,4.8],[20,4.8],[30,7.4]])box(g,x,.055,11.28,w,.022,.07,'#2f414a')
   const lampA=new T.PointLight(0xfff0d8,10,16);lampA.position.set(0,4.2,4.4);scene.add(lampA)
   const lampB=new T.PointLight(0x9ff4ff,7,14);lampB.position.set(14,3.8,8.4);scene.add(lampB)
  }
  if(i===10){
-  for(const z of [-1,-1])box(g,0,.06,z,17.1,.02,.05,'!#8f7dff')
-  box(g,-16,.06,10.15,2.7,.03,.08,'!#5de6e0')
+  for(const z of [-1,-1])box(g,0,.06,z,17.1,.02,.05,'#333047')
+  box(g,-16,.06,10.15,2.7,.03,.08,'#2f414a')
   const clubLight=new T.PointLight(0xff7fa8,9,12);clubLight.position.set(-16,3.2,9.4);scene.add(clubLight)
  }
  g.traverse(m=>{if(m.isMesh)m.userData.temp=true})

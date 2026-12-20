@@ -11,7 +11,7 @@ const courseNames={0:'BK STEPS',1:'ALLEY RUN',2:'BAMBOO LINE',4:'NEON RAIL',5:'T
 function makeCourse(i){
  if(!courseNames[i])return
  let color=['#ffb256','#ff7771','#89fbd2',null,'#6dfbff','#fff1ae','#ffc37f','#edff98'][i===10?4:i]
- passage(i);roofLine(i);let lit='!'+color;buildStreet(i,lit)
+ passage(i);roofLine(i);let lit='#'+new T.Color(color).getHexString();buildStreet(i,lit)
  for(let j=0;j<circuit.length;j++){
  let x=circuit[j]+[0,1,-1,2,-2,1,-1][j],z=[6.35,8.25,6.55,9.15,6.6,8.1,6.3][(j+i)%7],h=[.57,.49,.57,0,.68,.62,.57,.51][i===10?4:i]
  let kind=['stairs','crate','log','','rail','rock','gate','hill'][i===10?4:i]
@@ -31,7 +31,7 @@ function makeCourse(i){
  if(i===0)for(let k=0;k<3;k++){box(base,x,.095+.19*k,z,1.4-.4*k,.19,1.55,'#495165');box(base,x,.19+.19*k,z,1.42-.4*k,.025,1.59,lit)}
  if(i===1){box(base,x,.245,z,1,.49,1.48,'#b83e36');for(let n of [-1,1])for(let k=-2;k<=2;k++)box(base,x+.502*n,.24,z+.25*k,.02,.12,.13,'#461e25');box(base,x,.51,z,.98,.05,1.48,lit)}
  if(i===2){for(let k of [-1,1]){cyl(base,x+k*.21,.21,z,.215,1.62,.215,'#a3693e').rotation.x=Math.PI/2;cyl(base,x,.44,z,.17,1.65,.17,'#d08b55').rotation.x=Math.PI/2;cyl(base,x,.44,z+k*.53,.18,.075,.18,lit).rotation.x=Math.PI/2}}
- if(i===4||i===10){for(let k of [-1,1]){box(base,x,.33,z+k*.69,.14,.66,.14,dark);box(base,x,.66,z,.12,.06,1.68,lit);box(base,x,.38,z,.08,.05,1.47,'!#ee78f8')}}
+ if(i===4||i===10){for(let k of [-1,1]){box(base,x,.33,z+k*.69,.14,.66,.14,dark);box(base,x,.66,z,.12,.06,1.68,lit);box(base,x,.38,z,.08,.05,1.47,'#6b4a7a')}}
  if(i===5){for(let d=-1;d<=1;d++)ball(base,x,.08,z+d*.46,.62,.53-.13*Math.abs(d),.45,'#655060');box(base,x,.606,z,.32,.04,.44,lit)}
  if(i===6){box(base,x,.27,z,.24,.54,1.54,'#b94628');for(let d=-2;d<=2;d++)box(base,x,.29,z+.3*d,.25,.21,.14,ivory).rotation.x=.37}
  if(i===7){ball(base,x,0,z,.91,.52,.95,'#689937');for(let k=-2;k<=2;k++)ball(base,x,.5-.026*k*k,z+.22*k,.053,.064,.045,lit)}
@@ -196,13 +196,13 @@ function buildStreet(i,lit){
  const timber=[2,5,7].includes(i),metal=timber?'#865034':'#303141'
  for(let n=-15;n<=1;n+=2)box(base,n,.45,railZ,.12,.9,.14,metal)
  for(let y of [.39,.88])box(base,-7,y,railZ,16.1,.106,.13,metal)
- box(base,-7,.944,railZ,16.1,.033,.14,timber?'#ffd38b':lit)
+ box(base,-7,.944,railZ,16.1,.033,.14,timber?'#ffd38b':'!#a8ff6a')
  for(let n=5;n<23;n+=2){
  box(base,n,1.54,wallZ,1.99,3.08,.43,timber?'#82634e':i===4?'#24233e':'#685150')
  if(timber){for(let d of [-1,1])box(base,n+d*.45,1.55,wallZ+.26,.83,2.92,.09,'#997855')}
  else for(let j=0;j<4;j++)box(base,n,1+j*.3,wallZ+.224,1.98,.018,.025,'#a98972')
  }
- for(let y of [.28,3.06])box(base,13,y,wallZ+.26,18.1,.045,.08,lit)
+ for(let y of [.28,3.06])box(base,13,y,wallZ+.26,18.1,.045,.08,'#4a5064')
  sign(13,1.79,wallZ+.34,i===4?'서울   /   NIGHT LINE':'JJ:AM    /    '+courseNames[i],6.1,1.32)
 }
 function railStart(){
@@ -303,7 +303,7 @@ function parkHeight(x,z,i){
 function buildPark(i){
  if(!courseNames[i])return
  const z=parkZ(i),rock=['#805849','#514b5d','#886344','','#2c315a','#7e6455','#9d5434','#647933'][i===10?4:i]
- const lip=['#e6b992','#ff8c85','#f5ce83','','!#6fefed','#dec696','#ffbd81','#b5d981'][i===10?4:i]
+ const lip=['#e6b992','#ff8c85','#f5ce83','','#3f6b78','#dec696','#ffbd81','#b5d981'][i===10?4:i]
  for(let n=0;n<72;n++){
  let x=4.125+n*.25,h=parkHeight(x,z,i)
  box(base,x,h*.5,z,.252,h,3.3,rock)

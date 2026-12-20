@@ -121,24 +121,24 @@ function top83(top,p,w,fit,col,trim,bottom,custom){
  // Baffled insulation with a stand collar and zipped center.
  for(let j=0;j<4;j++){
  const step=(.58-bottom)/4
- cyl(top,0,bottom+step*(j+.5),0,w+.058,step-.006,.258,col)
+ cyl(top,0,bottom+step*(j+.5),0,w+.044,step-.006,.232,col)
  }
- cyl(top,0,.608,0,.224,.127,.203,col)
- for(const d of [-1,1])box(top,d*.193,bottom+.112,.216,.024,.15,.023,accent).rotation.z=-d*.39
+ cyl(top,0,.608,0,.208,.12,.188,col)
+ for(const d of [-1,1])box(top,d*.193,bottom+.112,.2,.024,.15,.023,accent).rotation.z=-d*.39
  }
  if(fit===1||fit===3||fit===4||fit===6){
- const z=fit===6?.264:.242
+ const z=fit===6?.238:.225
  box(top,0,(bottom+.603)/2,z,.019,.603-bottom,.016,fit===4?dark:trim)
  box(top,0,.508,z+.012,.034,.055,.014,gold)
  if(fit===1)for(const d of [-1,1])ball(top,d*.104,.596,.133,.098,.047,.092,accent).rotation.z=-d*.37
  if(fit===3||fit===4)for(const d of [-1,1]){
- box(top,d*.104,.508,.218,.083,.19,.036,col).rotation.z=d*-.66
- box(top,d*.178,bottom+.122,.193,.024,.128,.033,accent).rotation.z=-d*.4
+ box(top,d*.104,.508,.205,.083,.19,.036,col).rotation.z=d*-.66
+ box(top,d*.178,bottom+.122,.18,.024,.128,.033,accent).rotation.z=-d*.4
  }
  }
  if(custom)return
  if(p.shirt===41||p.shirt===43||p.shirt===45){
- for(let i=0;i<(p.shirt===43?3:1);i++)cyl(top,0,.439-i*.088,0,w+.029,.053,.222,accent)
+ for(let i=0;i<(p.shirt===43?3:1);i++)cyl(top,0,.439-i*.088,0,w+.026,.053,.206,accent)
  }
  if(p.shirt===46||p.shirt===47)for(const d of [-1,1])link(top,[d*.256,.452,.159],[d*.021,.323,.24],.017,accent)
 }
@@ -146,8 +146,8 @@ function denim83(p,d,leg,shin,cut,ankle,pc,shorts){
  if(p.pants>=40){
  const accent=accent83(p.pants,ivory),cargo=[40,44,46].includes(p.pants)
  if(cargo){
- box(leg,d*.143,-.219,.014,.077,.156,.218,pc)
- box(leg,d*.164,-.161,.014,.053,.036,.217,accent)
+ box(leg,d*.143,-.219,.014,.07,.156,.196,pc)
+ box(leg,d*.164,-.161,.014,.049,.036,.2,accent)
  box(leg,d*.184,-.237,.029,.008,.058,.023,accent)
  }else if(p.pants===42){
  for(const z of [-.04,.04])box(leg,d*.15,-.172,z,.016,.35,.019,accent)
@@ -212,25 +212,25 @@ function detail83(top,arms,legs,p,w,col,trim,fit,bottom,pc){
  if(fit===1&&p.shirt<40)for(const d of [-1,1])box(top,d*.094,.61,.141,.114,.036,.06,neon).rotation.z=-d*.4
  // Zipper teeth & pull
  if(fit===1||fit===3||fit===4||fit===6){
-  const z=fit===6?.271:.249
+  const z=fit===6?.245:.232
   for(let j=0;j<9;j++)box(top,0,bottom+.075+j*((.555-bottom)/9),z,.029,.012,.012,dark)
   box(top,0,.492,z+.007,.05,.021,.016,neon)
  }
  if(fit===5)box(top,0,.566,.236,.013,.128,.016,trim)
  // Neon stitch along hem
- if(p.shirt<48)cyl(top,0,bottom+.036,0,w+.032,.009,.234,neon)
+ if(p.shirt<48)cyl(top,0,bottom+.036,0,w+.03,.009,.222,neon)
  // Sleeve cuff stitch
  for(let i=0;i<2;i++){const d=i?1:-1;cyl(arms[i].arm,.022*d,-.238,0,.137,.01,.157,neon)}
  // Cargo pocket + flap stitch on non-premium trousers
  if(p.pants<40&&![2,6,9,18].includes(p.pants))for(let i=0;i<2;i++){
   const d=i?1:-1,leg=legs[i].leg
-  box(leg,d*.147,-.216,.025,.046,.13,.148,shade83(pc,.8))
-  box(leg,d*.15,-.154,.026,.053,.032,.153,neon)
+  box(leg,d*.147,-.216,.025,.043,.13,.134,shade83(pc,.8))
+  box(leg,d*.15,-.154,.026,.049,.032,.139,neon)
  }
  // Pet-trainer cross strap & treat pouch for headphone wearers
  if(p.phones){
-  link(top,[-.196,.585,.19],[.196,.205,.208],.017,neon)
-  box(top,.2,.185,.21,.114,.122,.062,ART83.ink)
-  box(top,.2,.245,.212,.119,.023,.064,neon)
+  link(top,[-.19,.58,.178],[.19,.205,.194],.016,neon)
+  box(top,.19,.185,.196,.108,.118,.058,ART83.ink)
+  box(top,.19,.245,.198,.113,.023,.06,neon)
  }
 }

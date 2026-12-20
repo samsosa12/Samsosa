@@ -34,7 +34,8 @@ function tracks(){saveScroll84();const y49=$('deskScroll')?.scrollTop||0;if(plac
  wake();if(recording)finish();sel=clamp(sel,0,Math.max(0,layers.length-1));let l=layers[sel];ni=clamp(ni,0,Math.max(0,(l?.a.length||1)-1))
  if(l&&!l.dr&&!l.vocal&&(l.i<builtins||credits79.has(l.i)))idx=l.i
  popup(tr('트랙','Tracks'),`${deskTop(l)}${lanes()}
- ${l?`<div id=scroll tabindex=0><div id=roll></div></div><div class=row><button onclick="nextNote(-1)">‹</button><small id=detail></small><button onclick="nextNote(1)">›</button><button onclick="zoom(-1)">−</button><button onclick="zoom(1)">＋</button><button onclick="scope=scope===2?0:2;roll()">ALL</button></div>
+ ${l?`<div id=scroll tabindex=0><div id=roll></div></div><div class="row rollCtl4"><button type=button onclick="zoom(-1)" aria-label="${tr('축소','Zoom out')}" title="${tr('축소','Zoom out')}">−</button><button type=button onclick="zoom(1)" aria-label="${tr('확대','Zoom in')}" title="${tr('확대','Zoom in')}">＋</button><button type=button onclick="scope=scope===2?0:2;roll()" title="${tr('전체 음표 선택 영역','Select all notes')}">ALL</button><button type=button class=arr4 onclick="shiftBeat4(-1)" aria-label="${tr('박자 왼쪽','Beat left')}" title="${tr('선택 음표 왼쪽으로','Move selection left')}">◀</button><button type=button class=arr4 onclick="modify('pitch',1)" aria-label="${tr('반음 위','Semitone up')}" title="${tr('반음 위','Semitone up')}">▲</button><button type=button class=arr4 onclick="modify('pitch',-1)" aria-label="${tr('반음 아래','Semitone down')}" title="${tr('반음 아래','Semitone down')}">▼</button><button type=button class=arr4 onclick="shiftBeat4(1)" aria-label="${tr('박자 오른쪽','Beat right')}" title="${tr('선택 음표 오른쪽으로','Move selection right')}">▶</button></div>
+ <div class="row chord4" id="chordRow4"><button type=button id="chordGrp4" onclick="toggleChord4()" aria-pressed="true" title="${tr('같은 박자 화음을 통째로 선택해 이동','Group notes at the same beat')}">🔗 ${tr('코드묶음','Chord group')}</button><button type=button class="chBtn4" onclick="chordStep4(-1)" aria-label="${tr('이전 코드','Previous chord')}" title="${tr('이전 코드 (미리듣기)','Previous chord (preview)')}">‹</button><b id="chordName4">—</b><button type=button class="chBtn4" onclick="chordStep4(1)" aria-label="${tr('다음 코드','Next chord')}" title="${tr('다음 코드 (미리듣기)','Next chord (preview)')}">›</button><button type=button class="addChord4" onclick="addChord4()" title="${tr('커서 위치에 화음 찍기','Place chord at cursor')}">＋ ${tr('코드','Chord')}</button></div>
  <div class="row tools73"><button title="Copy" onclick="duplicateNotes()">${tr("복사","Copy")}</button><button title="Quantize" onclick="modify('snap',1)">${tr("딱맞춤","Snap")}</button><button title="${tr('클립 자르기 · 페이드 · 게인','Clip cut · fade · gain')}" onclick="clipEditSel84()">✎ ${tr('클립 편집','Clip')}</button><button onclick="modify('move',-1)">−1ms</button><button onclick="modify('move',1)">+1ms</button><button title="${tr('선택 음표 삭제','Delete selected notes')}" onclick="modify('del')">🗑 ${tr('삭제','Delete')}</button></div>
 `:tr('트랙을 추가하거나 REC로 녹음해 봐. 4박을 세고 시작해.','Add a track or use REC. Recording starts after four beats.')}`,'wide')
  let m=$('modal'),wrapBox=document.createElement('div');wrapBox.id='deskBody';while(m.children.length>1)wrapBox.append(m.children[1]);m.append(wrapBox);m.insertAdjacentHTML('beforeend','<div id=deskPane hidden></div>')
@@ -43,7 +44,7 @@ function tracks(){saveScroll84();const y49=$('deskScroll')?.scrollTop||0;if(plac
  const dock=$('keyDock')
  for(const child of [...wrapBox.childNodes])if(child!==dock&&!child.classList?.contains('dawTop'))middle.append(child)
  const viewBar=document.createElement('div');viewBar.id='viewToggle84';viewBar.className='row'
- viewBar.innerHTML='<button type=button data-view=tracks onclick="dawToggle84(\'tracks\')">▤ '+tr('트랙','Tracks')+'</button><button type=button data-view=piano onclick="dawToggle84(\'piano\')">🎹 '+tr('피아노롤','Piano roll')+'</button><button type=button data-view=mixer onclick="dawToggle84(\'mixer\')">🎚 '+tr('믹서','Mixer')+'</button>'
+ viewBar.innerHTML='<button type=button data-view=tracks onclick="dawToggle84(\'tracks\')">▤ '+tr('트랙','Tracks')+'</button><button type=button data-view=piano onclick="dawToggle84(\'piano\')">🎹 '+tr('피아노롤','Piano roll')+'</button><button type=button data-view=mixer onclick="dawToggle84(\'mixer\')">🎚 '+tr('믹서','Mixer')+'</button><button type=button id=proTab4 data-view=pro onclick="proPanel4()" title="'+tr('PRO 도구 · 스템/MIDI · 스윙 · 스케일','PRO tools · stems/MIDI · swing · scale')+'">✦ '+tr('PRO','PRO')+'</button><button type=button id=dawHelp4 class=helpBtn4 onclick="help4(\'daw\')" aria-label="'+tr('도움말','Help')+'" title="'+tr('버튼 설명','Button guide')+'">?</button>'
  wrapBox.append(viewBar,middle,dock)
  const mixerBox=document.createElement('div');mixerBox.id='mixer84';mixerBox.hidden=true;wrapBox.append(mixerBox)
  dock.insertAdjacentHTML('afterbegin',quickPads84())
@@ -70,7 +71,7 @@ function roll(focus=false){
  a.forEach((v,j)=>{let b=document.createElement('button');b.style.left=v[4]*beatWidth+'px';b.title=drumIds?names[v[0]]:notation(v[1]);if(!drumIds&&v[5]*beatWidth>29)b.textContent=b.title;b.style.bottom=((drumIds?drumIds.indexOf(v[0]):v[1])-bot)*rowH+'px';b.style.width=Math.max(16,(drumIds?Math.min(v[5],.45):v[5])*beatWidth-1)+'px';b.style.background=j===ni?'#ff8b4a':all.includes(v)?'#ffe392':l.color||'#88c7bf';b.style.opacity=v[8]?'.32':'1';r.append(b)})
  if($('vel'))$('velocityNumber').textContent=$('vel').value=Math.round((e?.[7]??1)*100)
  editPointers(r,l,a,bot,rowH,drumIds)
- $('detail').textContent=e?notation(e[1])+' · '+(1+Math.floor(e[4]/4))+':'+(1+e[4]%4).toFixed(2)+' · '+e[5].toFixed(2)+'♩ · '+names[e[0]]:'—'
+ const det4=$('detail');if(det4)det4.textContent=e?notation(e[1])+' · '+(1+Math.floor(e[4]/4))+':'+(1+e[4]%4).toFixed(2)+' · '+e[5].toFixed(2)+'♩ · '+names[e[0]]:'—'
  if(focus){sc.scrollLeft=Math.max(0,(e?.[4]??4*barStart)*beatWidth-sc.clientWidth*.25);sc.scrollTop=(max+2-(e?.[1]||0))*rowH-sc.clientHeight*.54}
  if(typeof updateRollHead15==='function')updateRollHead15()
 }
@@ -265,7 +266,7 @@ function editPointers(r,l,a,bot,rowH,drumIds){
  grab.lastSound=performance.now()
  for(const o of grab.old)sound(o.v,ac.currentTime+.005,ac,trackBus(l,ac,master),.52/Math.sqrt(grab.old.length),.24)
  }}
- $('detail').textContent=notation(a[j][1])+' · '+a[j][4].toFixed(2)+' ♩ · '+a[j][5].toFixed(2)+' ♩'
+ const det4=$('detail');if(det4)det4.textContent=notation(a[j][1])+' · '+a[j][4].toFixed(2)+' ♩ · '+a[j][5].toFixed(2)+' ♩'
  }
  b.onpointercancel=b.onpointerup=e=>{
  e.stopPropagation();if(!grab)return;clearTimeout(grab.timer)

@@ -1,5 +1,7 @@
 // Shared artwork is rendered separately. Only local strokes enter undo, erase or flood fill.
 let wallState=null,inkVersion=0
+// 21 · spray publish rate guard (bursts during undo/erase are throttled)
+let wallGuard4={last:0,times:[]}
 // Legacy privacy belongs to individual marks, not to future strokes in that district.
 const sharedMarks=new WeakSet()
 const inkTimes=new WeakMap()
@@ -260,6 +262,9 @@ async function writeWall(){
  if(!wallsReady()||spray48?.drawing)return
  const w=wallState,city=w.saved.pending[0],seq=w.changes.get(city)
  if(w.writing||city==null||Date.now()<w.retry||Date.now()<w.due.get(city))return
+ const rateNow=Date.now();wallGuard4.times=wallGuard4.times.filter(t=>rateNow-t<10000)
+ if(rateNow-wallGuard4.last<900||wallGuard4.times.length>=6){w.retry=rateNow+1200;return}
+ wallGuard4.last=rateNow;wallGuard4.times.push(rateNow)
  w.writing=true
  let changed=false
  try{

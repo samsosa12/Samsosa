@@ -203,10 +203,11 @@ function mixerBuild84(){
  const box=$('mixer84');if(!box)return
  const m=fx.master||{}
  const presets=[['pump',tr('Sidechain Pump','Sidechain Pump')],['lofi',tr('Lo-Fi / Tape','Lo-Fi / Tape')],['chorus',tr('Stereo Chorus','Stereo Chorus')],['limiter',tr('Master Limiter','Master Limiter')]]
- box.innerHTML=`<div class=mxHead><button id=mxMasterBtn class=accent type=button onclick="$('mxPresets').classList.toggle('open');this.classList.toggle('on')">＋ Master FX</button>
- <label class=mxMasterVol>MASTER <input type=range min=0 max=1.2 step=.01 value=${fx.vol} aria-label="${tr('마스터 볼륨','Master volume')}" oninput="fx.vol=+this.value;rack?.sync();$('mxMasterVal').textContent=Math.round(this.value*100)+'%';persistSong()"><output id=mxMasterVal>${Math.round(fx.vol*100)}%</output></label>
- <div id=mxMeter><span>PEAK</span><div class=mxPeak><i id=mxPeakBar></i></div><b id=mxPeakDb>−∞ dB</b></div></div>
- <div id=mxPresets class=row>${presets.map(([k,n])=>`<button type=button class="${m[k]?'on':''}" data-mfx="${k}" aria-pressed="${!!m[k]}" onclick="toggleMasterFx84('${k}')">${n}</button>`).join('')}</div>
+ // 37 · slim single-line Master volume + thin PEAK meter, Master FX collapsed behind its toggle
+ box.innerHTML=`<div class=mxHead4><button id=mxMasterBtn type=button class=mxToggle4 onclick="toggleMasterFx4(this)" aria-expanded="false">＋ Master FX</button>
+ <label class=mxMasterVol4><span>MASTER</span><input type=range min=0 max=1.2 step=.01 value=${fx.vol} aria-label="${tr('마스터 볼륨','Master volume')}" oninput="fx.vol=+this.value;rack?.sync();$('mxMasterVal').textContent=Math.round(this.value*100)+'%';persistSong()"><output id=mxMasterVal>${Math.round(fx.vol*100)}%</output></label>
+ <div id=mxMeter class=peakLine4><div class=mxPeak><i id=mxPeakBar></i></div><b id=mxPeakDb>−∞ dB</b></div></div>
+ <div id=mxPresets class="row mxPresets4" hidden>${presets.map(([k,n])=>`<button type=button class="${m[k]?'on':''}" data-mfx="${k}" aria-pressed="${!!m[k]}" onclick="toggleMasterFx84('${k}')">${n}</button>`).join('')}</div>
  <div class=mxStrips>${layers.map((l,i)=>mixerStrip84(l,i)).join('')||'<p>'+tr('트랙을 추가하면 여기에 믹서 스트립이 생겨.','Add a track to see a mixer strip.')+'</p>'}</div>`
 }
 function startMeter84(){

@@ -21,14 +21,14 @@ function jewelLook(p,face,top,arms){
  box(face,0,.36,-.03,.37,.055,.06,color)}
  if(p.chain)for(let j=-10;j<=10;j++){
  let u=j/10
- mesh(top,specFrame,u*.211,.39+.205*u*u,.263-.125*u*u,.029,.024,.024,j%6?'!'+shades[p.chain]:'!#ffffff').rotation.y=j%2*.7
+ mesh(top,specFrame,u*.211,.39+.205*u*u,.252-.12*u*u,.029,.024,.024,j%6?'!'+shades[p.chain]:'!#ffffff').rotation.y=j%2*.7
  }
  for(let [k,j] of [['bracelet',0],['ring',1]])if(p[k]){
  let e=arms[j].elbow
  cyl(e,0,j?-.34:-.25,0,j?.096:.107,j?.021:.061,j?.096:.107,shades[p[k]])
  mesh(e,gemGeo,0,j?-.34:-.25,.1,.026,.025,.024,'!#fffde7')}
  if(p.shirt>=24&&p.shirt<=26){
- let m=mesh(top,printPlate,0,.39,.267,.41,.105,1,ivory);m.material=shirtInk
+ let m=mesh(top,printPlate,0,.39,.252,.41,.105,1,ivory);m.material=shirtInk
  }
  if(p.pants>=28&&p.pants<30)cyl(top,0,-.09,0,.28,.34,.32,clothing[p.pants]).scale.z=.258
 }
@@ -159,6 +159,12 @@ function profileUI(j=1,store=false,merch=false){
  let demo=lookData(me);demo[k]=n
  if(j>=1&&j<=3){demo.chain=demo.bracelet=demo.ring=0}
  portrait(c,demo,k)
+ // 38 · price badge right on the thumbnail card (no need to tap each item)
+ const pr=local.includes(n)?0:price(k,n),ownedNow=local.includes(n)||isOwned(k,n)
+ const badge=document.createElement('span')
+ badge.className='priceTag4'+(pr<=0?' free':ownedNow?' owned':'')
+ badge.textContent=pr<=0?tr('무료','Free'):ownedNow?tr('보유','Owned'):'● '+pr.toLocaleString()
+ b.append(badge)
  }
  if(!$('fitStock').children.length)$('fitStock').textContent=store?tr('SOSA에서 판매','At SOSA'):tr('여분 없음 · 착용한 아이템은 왼쪽에 표시돼.','No spare items. Equipped items are on the left.')
  info(outfit[k]||0);update()
@@ -186,7 +192,7 @@ async function redeem(type){
  }catch{toast(tr('이벤트에서 다시 시도해 줘','Retry in Events'))}finally{bonusBusy=false}
 }
 function eventsPanel(){
- popup(tr('이벤트 · 내 기록','Events & milestones'),`<h3>● ${me.coins.toLocaleString()}　♫ ${me.shows||0} ${tr('회 공연','shows')}</h3>
+ popup(tr('이벤트 · 내 기록','Events & milestones'),`<h3>● ${me.coins.toLocaleString()}　♫ ${me.shows||0} ${tr('회 공연','shows')}</h3>${me.stats29?`<p class=stats29>🔥 ${tr('연속 출석','Streak')} ${me.stats29.streak||1}${tr('일','d')} · ${tr('총','Total')} ${me.stats29.visits||1}${tr('회 방문','visits')}</p>`:''}
  <p>${tr('내 페이스로 연주해 봐. 첫 공연 → 5회 → 20회','At your own pace · 1 → 5 → 20 shows')}</p>
  <p>♫ ${tr('오늘 첫 공연','First gig today')} · +500 ● ${me.firstGigDay===showDay()?'✓':''}</p>
  <button onclick="flowGuide()">⚡ FLOW · ${tr('최고','Best')} ×${me.flowBest||0} · ● ${me.flowCoins||0}</button>

@@ -51,6 +51,10 @@ async function jseq(name){
  return Date.now();
 }
 function nameKey(name){return encodeURIComponent(String(name||'').trim()).replace(/\./g,'%2E')}
+// 21/29 · lightweight anti-spam guard + visit stats helpers
+const rate4=new Map();
+function allow4(tag,k,o){const now=Date.now(),key=tag+'|'+k;let st=rate4.get(key);if(!st){st={times:[],lastBody:'',lastBodyAt:0};rate4.set(key,st)}st.times=st.times.filter(t=>now-t<(o.window||20000));if(st.times.length>=(o.max||5))return false;if(o.body!=null&&o.body===st.lastBody&&now-st.lastBodyAt<(o.dup||10000))return false;st.times.push(now);if(o.body!=null){st.lastBody=o.body;st.lastBodyAt=now}return true}
+function visitStats4(user,now){const day=Math.floor((now+9*3600000)/86400000),visits=(user.visits||0)+1;let streak=user.streak||0;if(user.lastVisitDay===day)streak=Math.max(1,streak);else if(user.lastVisitDay===day-1)streak=Math.max(1,streak+1);else streak=1;const bestStreak=Math.max(user.bestStreak||0,streak);return {day,visits,streak,bestStreak,lastSeen:now}}
 function hex64(k){return typeof k==='string'&&/^[a-f0-9]{64}$/.test(k)}
 function prof(u){try{return JSON.parse(u.profile||'{}')||{}}catch{return {}}}
 async function getUser(k){if(!hex64(k))return null;try{return await jget('users/'+k)}catch(e){if(e.status===401)throw e;return null}}
@@ -116,25 +120,28 @@ const ops={
   if(user){
    const stored=user.name||name;
    if(existing&&existing!==k)return {error:'taken',capacity:30};
-   await jpatch('users/'+k,{login,updatedAt:Date.now()});
+   const now=Date.now(),st=visitStats4(user,now);
+   await jpatch('users/'+k,{login,updatedAt:now,lastSeen:st.lastSeen,visits:st.visits,streak:st.streak,bestStreak:st.bestStreak,lastVisitDay:st.day});
    if(!existing)await jput('names/'+nameKey(stored),k);
    const p=prof(user);
    const latest=user.profile?JSON.stringify({...p,season:6}):null;
-   return {label:stored,latest,returnReady:!p.returnBonus,linkedSave:!!user.backup,gift:{claimed:p.welcomeReceived||0,balance:p.coins||0}};
+   return {label:stored,latest,returnReady:!p.returnBonus,linkedSave:!!user.backup,gift:{claimed:p.welcomeReceived||0,balance:p.coins||0},stats:{visits:st.visits,streak:st.streak,bestStreak:st.bestStreak,lastSeen:st.lastSeen}};
   }
   if(existing)return {error:'taken',capacity:30};
   const all=await jget('users')||{};
   if(Object.keys(all).length>=30)return {error:'full',capacity:30};
-  const person={...(d.data||{}),name,season:6};
-  await jput('users/'+k,{name,login,authorId:hex(8),profile:JSON.stringify(person),createdAt:Date.now(),updatedAt:Date.now()});
+  const person={...(d.data||{}),name,season:6},now=Date.now();
+  const st=visitStats4({},now);
+  await jput('users/'+k,{name,login,authorId:hex(8),profile:JSON.stringify(person),createdAt:now,updatedAt:now,lastSeen:now,visits:1,streak:1,bestStreak:1,lastVisitDay:st.day});
   await jput('names/'+nk,k);
-  return {label:name,latest:null,returnReady:false,linkedSave:false,gift:{claimed:0,balance:0}};
+  return {label:name,latest:null,returnReady:false,linkedSave:false,gift:{claimed:0,balance:0},stats:{visits:1,streak:1,bestStreak:1,lastSeen:now}};
  },
  async save(d,k,login){
   const u=await reqUser(k,login);
   const me={...(d.data||{}),season:6};
-  await jpatch('users/'+k,{profile:JSON.stringify(me),updatedAt:Date.now()});
-  return {ok:true,stamp:Date.now()};
+  const now=Date.now();
+  await jpatch('users/'+k,{profile:JSON.stringify(me),updatedAt:now,lastSeen:now});
+  return {ok:true,stamp:now};
  },
  async load(d,k){
   const u=await getUser(k);
@@ -170,6 +177,7 @@ const ops={
  async add(d,k,login){
   const u=await reqUser(k,login);const board=BOARDS.has(d.board)?d.board:'wall';
   const body=String(d.body||'').trim().slice(0,240);if(!body)return boardRows(board,u);
+  if(!allow4('board',k,{window:15000,max:4,dup:12000,body}))return boardRows(board,u);
   const id=await jseq('board_'+board),parent=Number(d.parent)||0;
   if(parent){const par=await jget('boards/'+board+'/'+parent);if(!par)return boardRows(board,u)}
   await jput('boards/'+board+'/'+id,{id,author:u.name,authorId:u.authorId,body,parent,ts:Date.now()});

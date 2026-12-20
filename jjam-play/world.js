@@ -395,33 +395,33 @@ function body(p,walk=true,gear=walk,root97=null){
  let torso=group(o,0,.83,0),legs=[],arms=[],face=group(torso,0,.89,0),hair=p.hair,col=design?.fit&&design.fit<40?design.color:clothing[p.shirt],sk=skin[p.skin],hat=palette[(p.shirt+3)%12]
  const f=!!p.sex,hc=hairColor(p),basic=p.shirt>=12&&p.shirt<17,fit=customTop&&base83==null&&design.fit===1?5:topCut83(p.shirt),pc=design?.fit===0?design.color:clothing[p.pants],sc=design?.fit===41?design.color:clothing[p.shoe],trim=p.shirt===11?dark:ivory
  const buildX=p.build83===1?.87:p.build83===2?1.135:1,buildZ=p.build83===1?.91:p.build83===2?1.09:1
- let w=f?.27:.308,hem=basic?(f?.071:.008):f?.19:.025
+ let w=f?.256:.292,hem=basic?(f?.071:.008):f?.19:.025
  const low=!!p.low83&&!(f&&[28,29].includes(p.pants))
  const bottom=p.shirt>=48&&p.shirt<56?.214+(p.shirt%3)*.035:fit===2?(f?.12:-.042):Math.min(hem,.14)
  const belt=low?Math.min(-.087,bottom-.116):.093
  cyl(torso,0,.62,0,.132,.23,.125,sk)
  ball(torso,0,.15,0,f?.239:.29,.26,.165,sk)
- ball(torso,0,low?belt-.081:.022,0,f?.314:.32,low?.146:.162,.203,pc)
+ ball(torso,0,low?belt-.081:.022,0,f?.289:.295,low?.142:.158,.186,pc)
  if(low){
  const band=validDye(p.bandTint85)?p.bandTint85:bands83[p.band83]||bands83[0]
- const start=belt+.03,end=bottom+.018,bw=f?.274:.295
- cyl(torso,0,(start+end)/2,0,bw,end-start,.186,'#343344')
- cyl(torso,0,start+.03,0,bw+.004,.061,.193,band)
- for(const edge of [.008,.052])cyl(torso,0,start+edge,0,bw+.006,.003,.195,ivory)
- box(torso,0,start+.03,.194,.044,.022,.006,ivory)
+ const start=belt+.03,end=bottom+.018,bw=f?.258:.278
+ cyl(torso,0,(start+end)/2,0,bw,end-start,.176,'#343344')
+ cyl(torso,0,start+.03,0,bw+.004,.061,.182,band)
+ for(const edge of [.008,.052])cyl(torso,0,start+edge,0,bw+.006,.003,.184,ivory)
+ box(torso,0,start+.03,.185,.044,.022,.006,ivory)
  }
- cyl(torso,0,belt,0,f?.297:.322,.061,.205,dark)
- box(torso,0,belt,.209,.076,.045,.014,gold)
+ cyl(torso,0,belt,0,f?.278:.298,.061,.188,dark)
+ box(torso,0,belt,.191,.074,.045,.014,gold)
  let top=group(torso,0,0,0)
 
- mesh(top,jacketForm,0,(bottom+.57)/2,0,w+.025,.61-bottom,.218,col)
- ball(top,0,.51,0,w+.042,.145,.234,col)
- cyl(top,0,bottom+.015,0,w+.03,.048,.231,fit===1||fit===2?trim:col)
+ mesh(top,jacketForm,0,(bottom+.57)/2,0,w+.032,.61-bottom,.224,col)
+ ball(top,0,.51,0,w+.042,.138,.226,col)
+ cyl(top,0,bottom+.015,0,w+.034,.048,.232,fit===1||fit===2?trim:col)
  cyl(top,0,.638,0,.166,.053,.146,basic||fit===5?col:trim)
  if(fit===2){
  ball(top,0,.596,-.165,.31,.18,.17,col)
  for(const d of [-1,1])link(top,[d*.085,.63,.15],[d*.068,.39,.241],.012,trim)
- box(top,0,bottom+.114,.217,.33,.116,.042,col)
+ box(top,0,bottom+.114,.208,.31,.112,.04,col)
  }
  if(fit===1||fit===3||fit===4){
  for(const d of [-1,1]){
@@ -437,7 +437,7 @@ function body(p,walk=true,gear=walk,root97=null){
  if(p.shirt>=17&&p.shirt<24)couture(top,w,p,col,trim)
  if(p.shirt<40)localPatch(top,p)
  }
- torso.scale.set((f?.79:.825)*buildX,.98,.88*buildZ)
+ torso.scale.set((f?.772:.806)*buildX,.98,.88*buildZ)
  face.position.y=.893
  features83(face,p,hc)
  face.scale.x/=buildX;face.scale.z/=buildZ
@@ -500,21 +500,21 @@ function body(p,walk=true,gear=walk,root97=null){
  link(face,[d*.185,.029,.248],[d*.251,.018,.007],.011,tint)
  if(d===1)box(face,0,.026,.26,.06,.016,.016,tint)
  }
- let leg=group(o,d*.129,.844,0),shin=group(leg,0,-.365,0)
+ let leg=group(o,d*.119,.844,0),shin=group(leg,0,-.365,0)
  const plain=p.pants>=12&&p.pants<17
  const shorts=[2,6,9,18].includes(p.pants),jog=[3,7,19].includes(p.pants),flare=f&&[1,5,22].includes(p.pants),boot=[1,2,6,9,19,21,23,40,42,44,46].includes(p.shoe)
- const wide=[41,43,45,47].includes(p.pants)?.162:plain?(f?.125:.14):flare?.132:jog?.144:f?.151:.157
+ const wide=[41,43,45,47].includes(p.pants)?.148:plain?(f?.115:.129):flare?.122:jog?.133:f?.139:.145
  let cut=boot?.207:p.shoe===11||p.shoe>=21?.26:.296
  const drop85=low?.034-belt:0
  let ankle=p.pants===43?.182:low?.156:boot?.121:jog?.109:plain?.128:flare?.184:.153
  if(shorts)cyl(leg,0,-.182-drop85/2,0,.104,.405-drop85,.107,sk)
- cyl(leg,0,(shorts&&f?-.121:-.18)-drop85/2,0,wide,(shorts&&f?.29:.401)-drop85,.155,pc)
+ {const th=mesh(leg,shorts?tube:taper,0,(shorts&&f?-.121:-.18)-drop85/2,0,wide,(shorts&&f?.29:.401)-drop85,.142,pc);if(!shorts)th.rotation.z=Math.PI}
  if(shorts){
  cyl(shin,0,-.083,0,.094,.19,.101,sk)
  cyl(shin,0,-(.138+cut)/2,0,.101,cut-.12,.109,ivory)
  cyl(shin,0,-.15,0,.102,.024,.112,sc)
  }else{
- let cloth=mesh(shin,plain?tube:taper,0,-(cut-.02)/2,0,boot?.147:ankle,cut+.02,boot?.164:ankle*1.1,pc)
+ let cloth=mesh(shin,plain?tube:taper,0,-(cut-.02)/2,0,boot?.138:ankle,cut+.02,boot?.152:ankle*1.04,pc)
  if(jog||boot)cloth.rotation.z=Math.PI
  cyl(shin,0,-cut+.008,0,ankle+.006,.034,ankle*1.1+.01,jog?dark:pc)
  if(p.pants===11||p.pants>=20&&p.pants<40)box(shin,d*ankle*.89,-cut/2,0,.019,cut-.04,.041,p.pants===11?dark:trim)
@@ -533,24 +533,24 @@ function body(p,walk=true,gear=walk,root97=null){
  sneaker83(p,d,shoeRoot,sx,boot)
  if(!basicShoe&&p.shoe<40)box(shoeRoot,d*sx*.94,-.367,.045,.013,.033,.145,p.shoe>=21?'!#9afaff':ivory).rotation.x=.25
  if(design?.fit===0)labBadge(leg,design);if(design?.fit===41)labBadge(shoeRoot,design);legs.push({leg,shin,foot})
- leg.scale.x=.824*Math.sqrt(buildX);leg.scale.z=.94*Math.sqrt(buildZ)
+ leg.scale.x=.80*Math.sqrt(buildX);leg.scale.z=.93*Math.sqrt(buildZ)
  foot.scale.x=1/Math.sqrt(buildX);foot.scale.z=1/Math.sqrt(buildZ)
- let arm=group(torso,d*(w+.016),.545,0),elbow=group(arm,d*.047,-.31,0),sleeve=customTop?design.sleeve:fit===1?trim:col
- arm.scale.set(.87,1.045,.87);if(fit===4)box(arm,d*.128,-.136,0,.029,.318,.055,dark)
- ball(arm,0,-.01,0,.127,.125,.153,sleeve)
- cyl(arm,.023*d,-.14,0,.13,.318,.151,sleeve)
- cyl(arm,.023*d,-.256,0,.134,.036,.154,basic||fit===2?col:fit===1?col:trim)
- cyl(elbow,0,-.15,0,fit?.111:.078,.317,fit?.126:.082,fit?sleeve:sk)
+ let arm=group(torso,d*(w+.014),.545,0),elbow=group(arm,d*.043,-.31,0),sleeve=customTop?design.sleeve:fit===1?trim:col
+ arm.scale.set(.84,1.045,.84);if(fit===4)box(arm,d*.118,-.136,0,.026,.318,.05,dark)
+ ball(arm,0,-.01,0,.112,.116,.136,sleeve)
+ {const up=mesh(arm,taper,.023*d,-.14,0,.122,.318,.138,sleeve);up.rotation.z=Math.PI}
+ cyl(arm,.023*d,-.256,0,.124,.036,.142,basic||fit===2?col:fit===1?col:trim)
+ {const fo=mesh(elbow,taper,0,-.15,0,fit?.104:.072,.317,fit?.118:.078,fit?sleeve:sk);fo.rotation.z=Math.PI}
  if(fit===6){
- for(const y of [-.07,-.213])cyl(arm,.018*d,y,0,.157,.133,.17,col)
- for(const y of [-.048,-.184])cyl(elbow,0,y,0,.142,.124,.155,col)
+ for(const y of [-.07,-.213])cyl(arm,.018*d,y,0,.143,.133,.154,col)
+ for(const y of [-.048,-.184])cyl(elbow,0,y,0,.13,.124,.14,col)
  }
  if(p.shirt>=40){
  const accent=accent83(p.shirt,trim)
- cyl(arm,.021*d,-.17,0,fit===6?.16:.138,.046,fit===6?.172:.159,accent)
+ cyl(arm,.021*d,-.17,0,fit===6?.146:.126,.046,fit===6?.158:.146,accent)
  }
- if(!basic)cyl(elbow,0,-.264,0,fit?.114:.087,.051,fit?.129:.088,fit?col:dark)
- ball(elbow,0,-.323,0,.089,.101,.099,sk);arms.push({arm,elbow})
+ if(!basic)cyl(elbow,0,-.264,0,fit?.104:.08,.051,fit?.118:.081,fit?col:dark)
+ ball(elbow,0,-.323,0,.081,.093,.09,sk);arms.push({arm,elbow})
  }
  if(!customTop)detail83(top,arms,legs,p,w,col,trim,fit,bottom,pc)
  if(design?.fit===40)labBadge(face,design);else if(design?.fit&&design.fit<40)labBadge(top,design)

@@ -70,7 +70,7 @@ function pawFacade(){
 }
 function petInfo(){
  if(!me.pet)return '<small>'+tr('치앙마이에서 강물이를 만나 봐.','Meet Gangmul in Chiang Mai.')+'</small>'
- return '<button onclick="me.hidePet=!me.hidePet;keep();refreshPet();myInfo()">'+(me.hidePet?tr('펫 보이기','Show pet'):tr('펫 숨기기','Hide pet'))+'</button> <b>🐾 '+esc(me.pet.name)+'</b><div class=pawOutfit>'+pawSet(me.pet.wear).map((n,k)=>'<span>'+pawParts()[k]+' · '+pawItem(k,n)+'</span>').join('')+'</div>'
+ return '<button onclick="me.hidePet=!me.hidePet;keep();refreshPet();myInfo()">'+(me.hidePet?tr('펫 보이기','Show pet'):tr('펫 숨기기','Hide pet'))+'</button> <b>🐾 '+esc(me.pet.name)+'</b>'+(typeof petLevelInfo19==='function'?petLevelInfo19():'')+'<div class=pawOutfit>'+pawSet(me.pet.wear).map((n,k)=>'<span>'+pawParts()[k]+' · '+pawItem(k,n)+'</span>').join('')+'</div>'
 }
 function pawPanel(shop=false,k=0){
  if(shop&&(place===14?Math.hypot(px-23,pz+50)>3.4:place!==2||Math.hypot(px-30,pz-11.3)>3.4))return
@@ -112,6 +112,10 @@ function pawPanel(shop=false,k=0){
  if(shop?!i:!owns(i)||w[k]===i)continue
  let b=document.createElement('button'),c=document.createElement('canvas'),wear=w.slice();wear[k]=i;b.dataset.n=i
  b.textContent=i?pawItem(k,i)+(owns(i)?' ✓':' · '+pawPrice(k,i)):tr('벗기','Remove');b.prepend(c);$('fitStock').append(b)
+ const pCost=owns(i)?0:pawPrice(k,i),pBadge=document.createElement('span')
+ pBadge.className='priceTag4'+(pCost<=0?' owned':'')
+ pBadge.textContent=!i?tr('무료','Free'):owns(i)?tr('보유','Owned'):'● '+pawPrice(k,i)
+ b.append(pBadge)
  portrait(c,{type,wear,angle:k===1?-1.13:-.43},'pawCard')
  b.onpointerenter=()=>info(i);b.onpointerleave=()=>info(n)
  b.onclick=()=>{let now=performance.now(),double=i===prev&&now-stamp<500;prev=i;stamp=now;show(i);if(!shop&&double)$('pawEquip').click()}

@@ -1,5 +1,5 @@
 const $=s=>document.getElementById(s),say=s=>$('msg').textContent=s,names=['Pillow Rhodes','Milk Piano','Rain Bell','Cassette Keys','Cloud Pad','Velvet Bass','Bamboo Pluck','Underwater','Soft Organ','Glass Drops','Sunday Chords','Tokyo Loop','Dusty Break','Kick','Snare','Hat','Clap','808','Rim','Shaker','Wood','Open Hat','Low Tom','Click','High Tom','Vinyl Scratch','Snap','Cowbell','Crash'];
-let ac,master,idx=0,lo=0,hi=1,mode=0,oct=0,buf=[],custom={},tempo=90,running=false,jamming=false,recording=false,origin=0,step=0,layers=[],take=[],recent=[],taps=[],pads=[],timer,markers=[],voices=new Set()
+let ac,master,idx=0,lo=0,hi=1,mode=0,oct=-1,buf=[],custom={},tempo=90,running=false,jamming=false,recording=false,origin=0,step=0,layers=[],take=[],recent=[],taps=[],pads=[],timer,markers=[],voices=new Set()
 const notes='C C# D D# E F F# G G# A A# B'.split(' '),sol='도 도♯ 레 레♯ 미 파 파♯ 솔 솔♯ 라 라♯ 시'.split(' '),seq=[0,4,7,11,7,4,0],freq=261.625565,SR=24000,pi=Math.PI*2
 function create(i,shift=0){
  if(!shift&&buf[i])return buf[i];if(typeof fishBase15!=='undefined'&&i>=fishBase15&&i<fishBase15+fishCount15)return fishTone15(i,shift);if(i>=133)return extraTone(i,shift);if((i>=13&&i<=28)||i>=113&&i<=124)return percussion(i);if(i>=125)return special(i,shift);if(i>=29)return synth(i,shift)

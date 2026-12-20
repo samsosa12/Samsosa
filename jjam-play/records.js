@@ -40,6 +40,7 @@ function spinLP(buffer,title,artist,color){
 async function lpShop(mine=false,before=0){
  if(playing)instrument()
  wake()
+ if(typeof goal==='function')goal('lp')
  let page=lpPanel(`<div class=row><button class="${mine?'':'on'}" onclick="lpShop()">${tr('전체 LP','All LPs')}</button><button class="${mine?'on':''}" onclick="lpShop(true)">${tr('내 LP','My LPs')}</button><button onclick="samples79()">♫ ${tr("샘플","Samples")}</button><button class=accent onclick="lpPick()">＋ ${tr('내 곡 진열','Publish')}</button></div>
  <p><b>DJ MISO</b>　${tr('내가 투어 다닐 때 제일 좋아했던 건 낯선 도시에서 새 음악을 찾는 거였어. 한 장 골라 볼래?','My favorite part of touring was digging for records. Pick one?')}</p><div id=lpBin>···</div>`)
  try{
@@ -132,7 +133,7 @@ async function lpDraft(v,drop=false){
   try{await pin81(res.record)}catch{toast(tr('LP는 저장됐어. 거리 음악 메뉴에서 다시 놓아 줘.','LP saved. Place it again from Street records.'));return musicMenu81()}
   return
  }
- if(res.ok){if(typeof lpRitual18==='function')return lpRitual18({title,artist:me.name,color},()=>lpShop(true));return lpShop(true)}
+ if(res.ok){if(typeof goal==='function')goal('debut');if(typeof lpRitual18==='function')return lpRitual18({title,artist:me.name,color},()=>lpShop(true));return lpShop(true)}
  result.textContent=tr('최대 3장이야. 연속 공개는 10초 뒤에 가능해.','3 LP limit. Wait 10s between posts.')
  }catch{result.textContent=tr('공개 실패 · 연결을 확인해 줘.','Could not publish. Check connection.')}
  finally{btn.disabled=false}

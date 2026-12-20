@@ -161,51 +161,71 @@ window.addEventListener('keydown', e => {
 // ─────────────────────────────────────────────────────────────────────────────
 // 32 · Quest-linked glowing neon arrow + target light-pillar beacon
 // ─────────────────────────────────────────────────────────────────────────────
-const QB32 = { root: null, scene: null, arrow: null, glow: null, beam: null, ring: null, beamMat: null, glowMat: null, ringMat: null, arrowMat: null, arrowGlowMat: null, pos: new T.Vector3() };
+const QB32 = { root: null, scene: null, arrow: null, glow: null, beam: null, ring: null, ringGlow: null, beamMat: null, glowMat: null, ringMat: null, arrowMat: null, arrowGlowMat: null, coreMat: null, diamond: null, diamondHalo: null, diamondMat: null, coreMat2: null, pos: new T.Vector3() };
+// Steering: quest colour is exclusively warm gold + white core (never confused with spray cyan/pink/orange/purple).
+const QGOLD = 0xffd24a, QDEEP = 0xff9d2e, QCORE = 0xfff6c4;
+function qb32GlowTexture() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,246,196,.95)'); gr.addColorStop(0.28, 'rgba(255,210,74,.62)'); gr.addColorStop(0.62, 'rgba(255,157,46,.22)'); gr.addColorStop(1, 'rgba(255,157,46,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  return new T.CanvasTexture(cv);
+}
 function qb32Make() {
   if (QB32.root && QB32.root.parent) QB32.root.removeFromParent();
   const root = new T.Group(); root.name = 'questBeacon32';
-  // Neon arrow (chevron + shaft) lying in the XZ plane, pointing +Z
-  const cyan = new T.MeshBasicMaterial({ color: 0x7afff2, toneMapped: false });
-  const coral = new T.MeshBasicMaterial({ color: 0xff6a8f, toneMapped: false });
-  const white = new T.MeshBasicMaterial({ color: 0xfff3c4, toneMapped: false });
+  const gold = new T.MeshBasicMaterial({ color: QGOLD, toneMapped: false });
+  const deep = new T.MeshBasicMaterial({ color: QDEEP, toneMapped: false });
+  const core = new T.MeshBasicMaterial({ color: QCORE, toneMapped: false });
+  const glowTex = qb32GlowTexture();
+  // 3D double chevron: two stacked chevrons (gold outer, white-hot core) with thickness, hovering above the floor
   const arrow = new T.Group();
-  const shaft = new T.Mesh(cube, white); shaft.scale.set(0.16, 0.055, 0.62); shaft.position.set(0, 0, 0.08); arrow.add(shaft);
-  for (const d of [-1, 1]) {
-    const wing = new T.Mesh(cube, cyan); wing.scale.set(0.16, 0.055, 0.46);
-    wing.position.set(d * 0.2, 0, 0.5); wing.rotation.y = -d * 0.62; arrow.add(wing);
-    const wing2 = new T.Mesh(cube, coral); wing2.scale.set(0.1, 0.05, 0.3);
-    wing2.position.set(d * 0.22, 0.012, 0.52); wing2.rotation.y = -d * 0.62; arrow.add(wing2);
+  function chevron(zOff, scale, matWing, matCore, yOff) {
+    const ch = new T.Group(); ch.position.set(0, yOff, zOff);
+    for (const d of [-1, 1]) {
+      const wing = new T.Mesh(cube, matWing); wing.scale.set(0.19 * scale, 0.085, 0.5 * scale);
+      wing.position.set(d * 0.22 * scale, 0, 0.42 * scale); wing.rotation.y = -d * 0.66; ch.add(wing);
+      const tip = new T.Mesh(cube, matWing); tip.scale.set(0.19 * scale, 0.085, 0.3 * scale);
+      tip.position.set(d * 0.2 * scale, 0, 0.76 * scale); tip.rotation.y = -d * 0.5; ch.add(tip);
+      const stripe = new T.Mesh(cube, matCore); stripe.scale.set(0.07 * scale, 0.093, 0.46 * scale);
+      stripe.position.set(d * 0.22 * scale, 0.002, 0.45 * scale); stripe.rotation.y = -d * 0.66; ch.add(stripe);
+    }
+    const spine = new T.Mesh(cube, matCore); spine.scale.set(0.085 * scale, 0.09, 0.56 * scale); spine.position.set(0, 0.002, 0.12 * scale); ch.add(spine);
+    return ch;
   }
-  // additive halo under the arrow
-  const glowCv = document.createElement('canvas'); glowCv.width = glowCv.height = 128;
-  const gg = glowCv.getContext('2d'); const gr = gg.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gr.addColorStop(0, 'rgba(140,255,246,.85)'); gr.addColorStop(0.45, 'rgba(90,230,255,.32)'); gr.addColorStop(1, 'rgba(90,180,255,0)');
-  gg.fillStyle = gr; gg.fillRect(0, 0, 128, 128);
-  const glowMat = new T.MeshBasicMaterial({ map: new T.CanvasTexture(glowCv), transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
-  const glow = new T.Mesh(new T.PlaneGeometry(2.3, 2.3), glowMat); glow.rotation.x = -Math.PI / 2; glow.position.y = -0.02;
-  const arrowWrap = new T.Group(); arrowWrap.add(glow, arrow);
+  arrow.add(chevron(0.0, 1.0, gold, core, 0));
+  arrow.add(chevron(-0.5, 0.82, deep, gold, 0.02));
+  // soft radial gold glow plane under the arrow
+  const glowMat = new T.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, opacity: 0.8 });
+  const glow = new T.Mesh(new T.PlaneGeometry(2.15, 2.15), glowMat); glow.rotation.x = -Math.PI / 2; glow.position.y = -0.05;
+  // gold glow ring hugging the floor
+  const ringMat = new T.MeshBasicMaterial({ color: QGOLD, transparent: true, opacity: 0.65, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
+  const floorRing = new T.Mesh(new T.RingGeometry(1.02, 1.12, 48), ringMat); floorRing.rotation.x = -Math.PI / 2; floorRing.position.y = -0.04;
+  const arrowWrap = new T.Group(); arrowWrap.add(glow, floorRing, arrow);
   root.add(arrowWrap);
-  // target beacon: gradient light pillar + floor ring
-  const bcv = document.createElement('canvas'); bcv.width = 16; bcv.height = 128;
-  const bg = bcv.getContext('2d'); const bgr = bg.createLinearGradient(0, 128, 0, 0);
-  bgr.addColorStop(0, 'rgba(255,255,255,.85)'); bgr.addColorStop(0.35, 'rgba(140,245,255,.5)'); bgr.addColorStop(1, 'rgba(140,120,255,0)');
-  bg.fillStyle = bgr; bg.fillRect(0, 0, 16, 128);
-  const beamMat = new T.MeshBasicMaterial({ map: new T.CanvasTexture(bcv), transparent: true, opacity: 0.75, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
-  const beam = new T.Mesh(new T.CylinderGeometry(0.42, 0.62, 7.2, 20, 1, true), beamMat);
-  beam.position.y = 3.6;
-  const ringMat = new T.MeshBasicMaterial({ color: 0x79fff2, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
-  const ring = new T.Mesh(new T.RingGeometry(0.62, 0.82, 40), ringMat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06;
-  const target = new T.Group(); target.add(beam, ring);
+  // target marker: subtle pulsing floor ring + small floating diamond (◇) above the NPC/spot
+  const tRingMat = new T.MeshBasicMaterial({ color: QGOLD, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
+  const ring = new T.Mesh(new T.RingGeometry(0.62, 0.8, 48), tRingMat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07;
+  const tGlowMat = new T.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, opacity: 0.5 });
+  const ringGlow = new T.Mesh(new T.PlaneGeometry(2.4, 2.4), tGlowMat); ringGlow.rotation.x = -Math.PI / 2; ringGlow.position.y = 0.045;
+  // floating diamond: outer gold octahedron + white core
+  const diaGeo = new T.OctahedronGeometry(0.19, 0);
+  const diamond = new T.Group();
+  const dOuter = new T.Mesh(diaGeo, gold); dOuter.scale.set(0.9, 1.35, 0.9); diamond.add(dOuter);
+  const dCore = new T.Mesh(new T.OctahedronGeometry(0.115, 0), core); dCore.scale.set(0.9, 1.4, 0.9); diamond.add(dCore);
+  const dHalo = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: QGOLD, transparent: true, opacity: 0.75, depthWrite: false, blending: T.AdditiveBlending }));
+  dHalo.scale.setScalar(1.55); diamond.add(dHalo);
+  const target = new T.Group(); target.add(ringGlow, ring, diamond);
   root.add(target);
   root.visible = false;
   scene.add(root);
-  Object.assign(QB32, { root, scene, arrow: arrowWrap, glow, beam, ring, beamMat, glowMat, ringMat, arrowMat: cyan, arrowGlowMat: coral });
+  Object.assign(QB32, { root, scene, arrow: arrowWrap, glow, ring, ringGlow, beam: null, glowMat, ringMat, arrowMat: gold, arrowGlowMat: deep, coreMat: core, diamond, diamondHalo: dHalo, diamondMat: gold, coreMat2: core, tRingMat, tGlowMat, floorRing });
 }
 function questBeacon32(target, t) {
   if (typeof questPointer !== 'undefined' && questPointer) questPointer.visible = false;
   const ok = target && typeof currentStep === 'function' && currentStep() && me.story && !me.story.hide && !playing && live &&
-    (place === 14 && target.city === 14 || onLand(place) && onLand(target.city));
+    (place === target.city || (place === 14 && target.city === 14));
   if (!QB32.root || QB32.scene !== scene) { if (ok) qb32Make(); }
   if (!QB32.root || QB32.scene !== scene) { if (QB32.root) QB32.root.visible = false; return; }
   if (!ok) { QB32.root.visible = false; return; }
@@ -214,30 +234,28 @@ function questBeacon32(target, t) {
   const gy = typeof ramp === 'function' ? ramp(tx, tz) : 0;
   QB32.root.visible = true;
   const pulse = 0.5 + 0.5 * Math.sin(t * 5.5);
-  // Floating neon arrow: ahead of the character on the floor, or hovering over the NPC when close
-  if (d < 5 && questGiver(target.a)) {
-    QB32.arrow.position.set(px + dx, gy + 2.9 + 0.09 * Math.sin(t * 3), pz + dz);
-    QB32.arrow.rotation.set(0, angle + Math.PI, 0);
-    QB32.arrow.children[1].rotation.x = Math.PI / 2;
-  } else {
-    const ax = px + Math.sin(angle) * 1.75, az = pz + Math.cos(angle) * 1.75;
-    QB32.arrow.position.set(ax, (typeof ramp === 'function' ? ramp(px, pz) : 0) + 0.13 + 0.03 * Math.sin(t * 4), az);
-    QB32.arrow.rotation.set(0, angle, 0);
-    QB32.arrow.children[1].rotation.x = 0;
-  }
-  const sc = 1 + pulse * 0.12; QB32.arrow.scale.setScalar(sc);
-  QB32.glowMat.opacity = 0.55 + pulse * 0.35;
-  // Target beacon pillar
-  const bx = d < 5 && questGiver(target.a) ? QB32.arrow.position.x : tx;
-  const bz = d < 5 && questGiver(target.a) ? QB32.arrow.position.z : tz;
-  const bY = d < 5 && questGiver(target.a) ? gy + 2.25 : gy;
-  QB32.beam.position.set(bx, bY + 3.6, bz);
-  QB32.ring.position.set(bx, bY + 0.07, bz);
-  QB32.beamMat.opacity = 0.42 + 0.3 * pulse;
-  QB32.beam.scale.set(1 + 0.08 * Math.sin(t * 4.2), 1, 1 + 0.08 * Math.sin(t * 4.2));
-  const rs = 1 + 0.16 * ((t * 0.9) % 1);
+  // 1) Floating gold 3D chevron near my feet, always pointing at the target
+  const ax = px + Math.sin(angle) * 1.75, az = pz + Math.cos(angle) * 1.75;
+  const py = typeof ramp === 'function' ? ramp(px, pz) : 0;
+  QB32.arrow.position.set(ax, py + 0.22 + 0.05 * Math.sin(t * 3.1), az);
+  QB32.arrow.rotation.set(-0.16 + 0.05 * Math.sin(t * 2.3), angle, 0, 'YXZ');
+  const sc = 0.92 + pulse * 0.12; QB32.arrow.scale.setScalar(sc);
+  if (QB32.glowMat) QB32.glowMat.opacity = 0.34 + pulse * 0.2;
+  if (QB32.ringMat) QB32.ringMat.opacity = 0.4 + pulse * 0.35;
+  if (QB32.floorRing) QB32.floorRing.rotation.z = t * 0.6;
+  // 2) Target pulse ring + floating ◇ diamond above the NPC / spot (no light pillar)
+  QB32.ring.position.set(tx, gy + 0.07, tz);
+  QB32.tRingMat.opacity = 0.85 * (1 - ((t * 0.85) % 1));
+  const rs = 0.82 + 0.38 * ((t * 0.85) % 1);
   QB32.ring.scale.setScalar(rs);
-  QB32.ringMat.opacity = 0.9 * (1 - ((t * 0.9) % 1));
+  if (QB32.ringGlow) QB32.ringGlow.position.set(tx, gy + 0.045, tz);
+  if (QB32.tGlowMat) QB32.tGlowMat.opacity = 0.35 + pulse * 0.22;
+  if (QB32.diamond) {
+    QB32.diamond.position.set(tx, gy + 2.42 + 0.11 * Math.sin(t * 2.8), tz);
+    QB32.diamond.rotation.y = t * 1.6;
+    QB32.diamond.scale.setScalar(0.94 + 0.1 * pulse);
+    if (QB32.diamondHalo) QB32.diamondHalo.material.opacity = 0.5 + 0.35 * pulse;
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1059,66 +1077,84 @@ function landNeon35() {
   base.userData.neon35 = 1;
   const i = place, theme = NEON35_THEME[i] ?? 0x5de6e0, alt = [theme, 0x4ff5ff, 0xff6d86][i % 3];
   const g = new T.Group(); g.name = 'neonBarricade35'; scene.add(g);
-  const neonM = (c) => new T.MeshBasicMaterial({ color: c, toneMapped: false });
+  const paint = (c) => '#' + new T.Color(c).multiplyScalar(.62).getHexString();
+  // Steering: ONLY grindable rail/fence top bars glow. Everything else is calm, dark street paint.
+  const steel = '#323747', steel2 = '#3b4154', darkSteel = '#242836';
+  // Steering: every decorative fence/barricade/bollard blocks walkers & boards (jump clears it).
+  function solid35(x, z, hw, hd, h) { const a = [x, z, Math.max(hw, hd), h, 'solid']; a.half = [hw, hd]; obstacles.push(a); }
+  const railSolids = [];
   function barricade(x, z, ry, c1 = theme, c2 = 0xfff1c2) {
     const o = group(g, x, 0, z); o.rotation.y = ry;
-    // A-frame legs
+    const alongX = Math.abs(Math.cos(ry)) > .5;
+    solid35(x, z, alongX ? .84 : .34, alongX ? .34 : .84, .94);
     for (const d of [-1, 1]) {
       box(o, d * .62, .45, 0, .1, .9, .5, '#1b1b2b');
       box(o, d * .62, .06, 0, .18, .12, .66, '#101019');
     }
-    // striped warning board
+    // muted warning stripes (no glow)
     box(o, 0, .62, 0, 1.5, .32, .07, '#181826');
-    for (let k = 0; k < 5; k++) box(o, -.56 + k * .28, .62, .04, .14, .26, .03, k % 2 ? c2 : c1);
-    // neon top tube + lamp caps
-    box(o, 0, .85, 0, 1.56, .055, .075, '!' + new T.Color(c1).getHexString());
-    box(o, 0, .36, 0, 1.36, .04, .06, '!' + new T.Color(c1).getHexString());
-    for (const d of [-1, 1]) box(o, d * .78, .85, 0, .08, .13, .11, '!' + new T.Color(c2).getHexString());
-    // glow halo
-    const sm = new T.SpriteMaterial({ map: NEON35_TEX, color: c1, transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending });
-    const sp = new T.Sprite(sm); sp.position.set(0, .78, .08); sp.scale.setScalar(1.9); o.add(sp);
+    for (let k = 0; k < 5; k++) box(o, -.56 + k * .28, .62, .04, .14, .26, .03, k % 2 ? paint(c2) : paint(c1));
+    // dark metal top tube + caps (no emissive)
+    box(o, 0, .85, 0, 1.56, .055, .075, steel2);
+    box(o, 0, .36, 0, 1.36, .04, .06, steel);
+    for (const d of [-1, 1]) box(o, d * .78, .85, 0, .08, .13, .11, steel2);
   }
-  function neonRail(x1, z1, x2, z2, y, c) {
+  function plainRail(x1, z1, x2, z2, y, c, solidH = 0) {
     const len = Math.hypot(x2 - x1, z2 - z1), ry = Math.atan2(x2 - x1, z2 - z1);
-    const m = box(g, (x1 + x2) / 2, y, (z1 + z2) / 2, .06, .045, len, '!' + new T.Color(c).getHexString()); m.rotation.y = ry;
+    const m = box(g, (x1 + x2) / 2, y, (z1 + z2) / 2, .06, .045, len, c || steel); m.rotation.y = ry;
+    if (solidH > 0) { const alongX = Math.abs(Math.cos(ry)) > Math.abs(Math.sin(ry)); solid35((x1 + x2) / 2, (z1 + z2) / 2, alongX ? len / 2 : .12, alongX ? .12 : len / 2, solidH); }
+  }
+  function grindRail(topC = '#c9ff6a', altC = '#5df7ff') {
+    // The only glowing element: a clear high-contrast lime/cyan neon strip on the actual grindable rail
+    for (let n = -15; n <= 1; n += 1) box(g, n, .982, railZ, .97, .032, .055, n % 2 ? '!' + topC : '!' + altC);
+    box(g, -7, .99, railZ - .055, 16.1, .022, .022, '!#f4ffd0');
+    for (const x of [-15.1, 1.1]) {
+      box(g, x, .66, railZ, .08, 1.3, .08, steel2);
+      box(g, x, 1.34, railZ, .13, .12, .13, '!' + topC);
+    }
+    for (const x of [-11, -7, -3]) {
+      const sp = new T.Sprite(new T.SpriteMaterial({ map: NEON35_TEX, color: topC, transparent: true, opacity: .34, depthWrite: false, blending: T.AdditiveBlending }));
+      sp.position.set(x, 1.04, railZ); sp.scale.set(2.1, .55, 1); g.add(sp);
+    }
   }
   if (i < 4 || i === 10) {
-    // mainland promenade guardrail at z ≈ -19.5
-    for (let x = -36; x <= 36; x += 4) neonRail(x - 2, -19.46, x + 2, -19.46, .965, (x / 4) % 2 ? alt : theme);
+    // mainland promenade guardrail (not grindable): calm dark steel
+    for (let x = -36; x <= 36; x += 4) plainRail(x - 2, -19.46, x + 2, -19.46, .965, (x / 4) % 2 ? steel2 : steel);
+    solid35(0, -19.46, 36.2, .14, 1.02);
     for (let x = -36; x <= 36; x += 12) {
-      ball(g, x, 2.88, -19.5, .16, .16, .16, '!' + new T.Color(alt).getHexString());
+      ball(g, x, 2.88, -19.5, .16, .16, .16, '#474d60');
       barricade(x + 3.4, -18.55, 0, theme, 0xfff1c2);
     }
     for (const x of [-20, 20]) barricade(x, -18.55, 0, alt, 0xfff1c2);
   }
   if (courseNames[i]) {
-    // grind rail (railZ) + wall ride (wallZ) get barred neon styling
-    for (let n = -15; n <= 1; n += 2) box(g, n, .985, railZ + .12, .62, .035, .035, '!' + new T.Color(n % 4 ? theme : alt).getHexString());
-    for (const x of [-16.6, -7, 1.4, 5.2, 22.4]) barricade(x, railZ + .85, 0, theme, 0xfff1c2);
+    // Grind rail gets the bright dedicated quest-like neon; the wall-ride trim stays calm.
+    grindRail();
+    for (const x of [-16.6, -7, 1.4, 5.2, 22.4]) barricade(x, railZ + 1.02, 0, theme, 0xfff1c2);
     for (const x of [5.4, 10, 14.6, 19.2]) {
-      box(g, x, 2.5, wallZ + .5, 1.3, .08, .07, '!' + new T.Color(theme).getHexString());
-      box(g, x, .5, wallZ + .5, 1.2, .06, .06, '!' + new T.Color(alt).getHexString());
+      box(g, x, 2.5, wallZ + .5, 1.3, .08, .07, steel2);
+      box(g, x, .5, wallZ + .5, 1.2, .06, .06, steel);
     }
     barricade(-19.8, railZ + .9, Math.PI / 2, alt, 0xfff1c2);
   } else if (i >= 4 && i !== 5) {
-    // Seoul / Australia / Mongolia street edges
+    // Seoul / Australia / Mongolia street edges: muted barricades + dark curb rail
     for (const x of [-30, -18, -6, 6, 18, 30]) barricade(x, 6.6, 0, theme, 0xfff1c2);
     for (const x of [-24, 24]) barricade(x, .1, Math.PI, alt, 0xfff1c2);
-    neonRail(-42, 6.1, 42, 6.1, .2, alt);
+    plainRail(-42, 6.1, 42, 6.1, .2, steel, .38);
   }
   if (i === 5) {
     for (const x of [-24, -12, 12, 24]) barricade(x, 6.3, 0, theme, 0xfff1c2);
   }
   if (i === 10) {
-    // Berlin barrier bollards along z=-18 + queue posts
+    // Berlin bollards + queue posts: dark matte metal (no glow)
     for (let x = -42; x < 43; x += 7) {
-      box(g, x, .62, -18, .5, .08, .5, '!' + new T.Color(x % 14 ? theme : alt).getHexString());
-      box(g, x, .3, -18, .42, .045, .42, '!' + new T.Color(alt).getHexString());
+      box(g, x, .62, -18, .5, .08, .5, steel2);
+      box(g, x, .3, -18, .42, .045, .42, darkSteel);
+      solid35(x, -18, .28, .28, .68);
     }
     for (const x of [-24, -8, 8, 24]) barricade(x, -17.2, 0, theme, 0xfff1c2);
-    for (let x = -35; x <= 35; x += 10) box(g, x, .03, 6.4, 3.2, .03, .08, '!' + new T.Color(theme).getHexString());
+    for (let x = -35; x <= 35; x += 10) box(g, x, .03, 6.4, 3.2, .03, .08, '#2b3040');
   }
-  // bake into the district root as instanced draws
   try { optimize(g, base); } catch (e) { /* leave group as-is */ }
 }
 const NEON35_TEX = (() => {

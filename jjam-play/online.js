@@ -142,7 +142,8 @@ async function refreshFeed(op='read',opts={}){
 function replyTo(i){reply=i;$('reply').textContent='↩ #'+i;$('wordsIn').focus()}
 async function editPost(id){let body=await input97(tr('새 내용','New text'));if(body)refreshFeed('edit',{id,body})}
 async function deletePost(id){if(await ask97(tr('삭제할까?','Delete?')))refreshFeed('delete',{id})}
-async function sendPost(e){e.preventDefault();let body=$('wordsIn').value.trim();if(!body)return;if(await refreshFeed('add',{parent:reply,body})){if(chatMode==='chat'){ownBubble=body;bubbleUntil=performance.now()+7400}$('wordsIn').value='';$('reply').textContent='';reply=0}}
+let postGuard4={last:0,body:'',at:0}
+async function sendPost(e){e.preventDefault();let body=$('wordsIn').value.trim();if(!body)return;const now=Date.now();if(now-postGuard4.last<1800){if($('reply'))$('reply').textContent=tr('잠깐! 도배 방지 · 2초에 1번까지','Slow down · 1 post per 2s');return}if(body===postGuard4.body&&now-postGuard4.at<12000){if($('reply'))$('reply').textContent=tr('같은 글은 잠시 뒤에 다시 보내 줘','Same message · wait a moment');return}postGuard4={last:now,body,at:now};if(await refreshFeed('add',{parent:reply,body})){if(chatMode==='chat'){ownBubble=body;bubbleUntil=performance.now()+7400}$('wordsIn').value='';$('reply').textContent='';reply=0}}
 setInterval(()=>{if($('feed')&&$('modal').open)refreshFeed()},2800)
 
 function stageRig(a){

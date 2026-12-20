@@ -19,7 +19,7 @@ function popup(title,html,css=''){stopListen();freeCursor();if($('modal').open&&
 function closeBox(){if($('deskPane')?.hidden===false&&$('deskBody')?.hidden===true&&$('modal').open){tracks();return}focus84='';leaveDJ();stopListen();if(!live&&!editing&&document.querySelector(".installCard")){titlePanel();return}if(lpOpen())stopLP();if($('deskPane')){releaseKeys();if(recording)finish()}if(editing){editing=false;if($('wearNow')){outfit=null;replaceHero()}else loadCity()}$('modal').close();if(live)persistSong()}
 function keep(){saveMe();$('money').textContent='● '+me.coins;$('profile').textContent=tr('내 정보','Profile');queueSave()}
 function localize(){tab78();icons74();countryNames73();rideUI();
- for(let [k,a,b] of [['directTracks','트랙','Tracks'],['orbitTab','✦ 우주','✦ Orbit'],['mapbtn',place===3?'비행':'지도',place===3?'Fly':'Map'],['travel','이벤트','Events'],['social','방명록','Board'],['edit','편집','Edit'],['track','트랙','Tracks'],['save','저장','Save'],['perform',playing?'접기':'악기 꺼내기',playing?'Pack up':'Play']])$(k).textContent=tr(a,b)
+ for(let [k,a,b] of [['directTracks','트랙','Tracks'],['orbitTab','✦ 우주','✦ Orbit'],['mapbtn',place===3?'비행':'지도',place===3?'Fly':'Map'],['travel','이벤트','Events'],['social','방명록','Board'],['edit','소리 편집','Sound edit'],['track','트랙','Tracks'],['save','저장','Save'],['perform',playing?'접기':'악기 꺼내기',playing?'Pack up':'Play']])$(k).textContent=tr(a,b)
  document.documentElement.lang=en?'en':'ko';$('money').textContent='● '+me.coins;$('profile').textContent=tr('내 정보','Profile')
 }
 let themeWanted=true
@@ -109,6 +109,7 @@ async function enterProfile(s,k,p,n){
  delete person._login;delete person._seq
  slot=s;key=k;me=person;me.name=r.label
  if(r.gift?.claimed&&me.welcomeReceived!==r.gift.claimed){me.welcomeReceived=r.gift.claimed;me.coins=r.gift.balance}
+ if(r.stats)me.stats29=r.stats
  mailBadge()
 
  localStorage[slot+'jamKey']=key;saveMe()
@@ -225,7 +226,7 @@ function guide(){
  ['보드 · 지도','보드 또는 B로 탑승, 점프나 Space를 누르면 숙여서 내리막 가속, 떼면 점프. 0.5초 채우고 떼면 킥플립, 공중에서 다시 누르면 백덤블링. 반대 방향을 누르면 제동해. 공중 좌우 입력으로 회전해. 지도에서 연결된 지역과 우주를 찾아봐. 이벤트에서 퀘스트를 확인해.'],
  ['산책','왼쪽 스틱이나 WASD로 걷고 화면을 밀어 둘러봐. 지도에서 목적지를 누르면 자동 이동해. 방향을 직접 입력하면 멈춰. 가까운 연주자 한 명만 들려.'],
  ['첫 연주','악기 꺼내기 → 초록색 이름으로 소리 선택. PC는 Z X C V B N M , (Q)가 흰 건반이야. 같은 간격으로 네 번 치면 예상 BPM이 떠. JAM은 직접 켜야 해.'],
- ['샘플링','편집 → CHOP에서 파형을 쓸어 원하는 구간을 그리고 양끝을 당겨. KEYS와 MPC는 선택 부분만 음정별로 재생해. 16 CUTS는 그 구간을 나눠. 속도는 음정도 변해.'],
+ ['샘플링','소리 편집 → CHOP에서 파형을 쓸어 원하는 구간을 그리고 양끝을 당겨. 트랙의 ✎ 클립에서도 ✂ 찹(CHOP)과 속도(0.5×~1.5×)를 바로 조절할 수 있어. KEYS와 MPC는 선택 부분만 음정별로 재생해. 16 CUTS는 그 구간을 나눠. 속도는 음정도 변해.'],
  ['녹음','♩는 메트로놈이야. REC를 누르면 네 박을 세고 첫 박에 녹음과 켜 둔 JAM이 시작돼. 트랙에서 시작 마디와 반복 길이를 정해. 최대 128마디야.'],
  ['트랙','트랙을 추가하고 카테고리에서 악기를 골라. 시작 마디와 길이는 즉시 반영돼. 마디 숫자를 누르면 그곳부터 재생해. 최대 128마디.'],
  ['피아노 롤','▣+로 음을 여러 개 선택하고 드래그해. 끝을 끌어 길이를 바꾸고 상단에서 격자 간격을 골라. PC Delete는 마지막으로 선택한 트랙이나 음을 지워.'],
@@ -244,7 +245,7 @@ function guide(){
  ['Board','Board or B to ride. Hold Jump or Space for downhill speed. Release after 0.5s to kickflip, press midair to backflip. Reverse to brake. Steer in the air to spin. See regions in Map, quests in Events.'],
  ['Walk','Stick or WASD to walk. Drag to look around. Pick a point on the map for auto-walk. Steer to cancel. Only the closest busker is audible.'],
  ['Play','Open Play and tap the green name to browse. Z X C V B N M , (Q) play white keys. Tap four even notes for a tempo suggestion. Enable JAM for drums.'],
- ['Sampling','Edit → CHOP. Drag a region or adjust its ends. KEYS and MPC pitch the slice. 16 CUTS splits it. Speed changes pitch too.'],
+ ['Sampling','Sound edit → CHOP. Drag a region or adjust its ends. In a track, ✎ Clip also has ✂ CHOP and Speed (0.5×–1.5×). KEYS and MPC pitch the slice. 16 CUTS splits it. Speed changes pitch too.'],
  ['Record','♩ toggles the metronome. REC counts four beats before recording and JAM. Set the first bar and loop length in Tracks, up to 128 bars.'],
  ['Tracks','Choose a track and a sound. Tap a bar number to play from there. Start and length apply immediately, up to 128 bars.'],
  ['Piano roll','Use ▣+ for multiple notes. Drag to move or drag the right edge to resize. Select snap above. Delete removes the selected track or notes.'],

@@ -1,8 +1,8 @@
 const chapters=[
- ['FIRST INSTRUMENT',0,'Sosa','gift'],
- ['FIRST RIDE',0,'Jay','board mount walk jump flip'],
+ ['FIRST INSTRUMENT',0,'Sosa','gift play key'],
  ['FIRST MELODY',0,'Nina','c e g oct pick'],
  ['FIRST JAM',0,'Nina','jam met sync'],
+ ['FIRST RIDE',0,'Jay','board mount walk jump flip'],
  ['MY FIRST BEAT',0,'Sosa','drums studio chords snap audition save'],
  ['MY FIRST VOICE',0,'Sosa','open vocal tune manual save'],
  ['LEAVE YOUR MARK',2,'Mali','spray'],
@@ -10,11 +10,12 @@ const chapters=[
  ['MY OWN ART',2,'Ploy','art'],
  ['THE CAVE',5,'Echo Cave','cave note'],
  ['MY FIRST CUSTOM',1,'Ren','custom'],
- ['FIRST DJ SET',10,'JAM DJ','decks match mix filter set']
+ ['FIRST DJ SET',10,'JAM DJ','decks match mix filter set'],
+ ['DEBUT LP',0,'SOSA · LP','lp debut']
 ]
 const tasks={
- gift:'Sosa에게 피아노 받기',equip:'인벤토리에서 피아노 장착',play:'악기 꺼내기',key:'건반 한 번 누르기',board:'Jay에게 보드 받기',mount:'보드에 올라타기',walk:'보드로 8m 이동',jump:'점프',flip:'점프 중 한 번 더 눌러 백덤블링 착지',c:'도 · C',e:'미 · E',g:'솔 · G',oct:'옥타브 + 또는 −',pick:'악기 이름을 눌러 다른 소리 선택',jam:'Nina와 같이 연주',met:'메트로놈 켜기',sync:'SYNC에서 BPM 선택',drums:'Sosa에게 드럼 받기',studio:'트랙 열기',chords:'추천 코드 8마디 추가',snap:'음표 선택 후 딱 맞춤',audition:'재생해 보기',save:'제목을 지어 프로젝트 저장',open:'저장한 테이프 열기',vocal:'마이크 녹음 또는 여기를 눌러 보이스 연습 시작',tune:'파형 음정편집에서 자동 보정 후 적용',manual:'음정 블록 변경 후 적용',spray:'Mali와 벽화 그리기',pet:'강물이 옆에서 3초간 4회 연주 후 입양',stroll:'반려동물과 8m 산책',petwear:'PAW CLUB에서 옷 입히기',art:'Ploy 작업실에서 그림 저장',cave:'동굴 안으로 들어가기',note:'동굴 벽에 그림 그리기',custom:'Ren과 그림을 넣은 의상 만들기',decks:'두 곡 불러오기',match:'BPM 동기화',mix:'크로스페이더 움직이기',filter:'필터 조절',set:'DJ SET 녹음 후 저장'}
-const englishTasks='Get piano|Equip piano in Inventory|Play|Press a key|Get board|Ride|Ride 8 m|Jump|Tap Jump twice and land|C|E|G|Change octave|Change sound|Jam with Nina|Turn on MET|Choose BPM in SYNC|Get drums|Open tracks|Add suggested chords|Snap notes|Play song|Save project|Open tape|Record or add practice vocal|Apply auto tune|Edit a note and apply|Paint a wall|Play 4 notes over 3 s and adopt|Walk 8 m|Equip pet clothes|Save artwork|Enter cave|Draw on the cave wall|Design with art|Load both decks|Sync decks|Crossfade|Filter|Record and save DJ set'.split('|')
+ gift:'Sosa에게 피아노 받기',equip:'인벤토리에서 피아노 장착',play:'악기 꺼내기',key:'건반 한 번 누르기',board:'Jay에게 보드 받기',mount:'보드에 올라타기',walk:'보드로 8m 이동',jump:'점프',flip:'점프 중 한 번 더 눌러 백덤블링 착지',c:'도 · C',e:'미 · E',g:'솔 · G',oct:'옥타브 + 또는 −',pick:'악기 이름을 눌러 다른 소리 선택',jam:'Nina와 같이 연주',met:'메트로놈 켜기',sync:'SYNC에서 BPM 선택',drums:'Sosa에게 드럼 받기',studio:'트랙 열기',chords:'추천 코드 8마디 추가',snap:'음표 선택 후 딱 맞춤',audition:'재생해 보기',save:'제목을 지어 프로젝트 저장',open:'저장한 테이프 열기',vocal:'마이크 녹음 또는 여기를 눌러 보이스 연습 시작',tune:'파형 음정편집에서 자동 보정 후 적용',manual:'음정 블록 변경 후 적용',spray:'Mali와 벽화 그리기',pet:'강물이 옆에서 3초간 4회 연주 후 입양',stroll:'반려동물과 8m 산책',petwear:'PAW CLUB에서 옷 입히기',art:'Ploy 작업실에서 그림 저장',cave:'동굴 안으로 들어가기',note:'동굴 벽에 그림 그리기',custom:'Ren과 그림을 넣은 의상 만들기',decks:'두 곡 불러오기',match:'BPM 동기화',mix:'크로스페이더 움직이기',filter:'필터 조절',set:'DJ SET 녹음 후 저장',lp:'LP숍에서 LP 한 장 들어 보기',debut:'내 곡을 LP로 발매하기'}
+const englishTasks='Get piano|Equip piano in Inventory|Play|Press a key|Get board|Ride|Ride 8 m|Jump|Tap Jump twice and land|C|E|G|Change octave|Change sound|Jam with Nina|Turn on MET|Choose BPM in SYNC|Get drums|Open tracks|Add suggested chords|Snap notes|Play song|Save project|Open tape|Record or add practice vocal|Apply auto tune|Edit a note and apply|Paint a wall|Play 4 notes over 3 s and adopt|Walk 8 m|Equip pet clothes|Save artwork|Enter cave|Draw on the cave wall|Design with art|Load both decks|Sync decks|Crossfade|Filter|Record and save DJ set|Listen to an LP at the shop|Publish your track as an LP'.split('|')
 const melodyNotes={c:0,e:4,g:7}
 function questOctave(d){const next=clamp(oct+d,-4,4);if(next!==oct){oct=next;render();goal('oct')}}
 function taskText(k){
@@ -24,7 +25,7 @@ function taskText(k){
  board:tr('Jay에게 '+boardName()+' 받기','Get your '+boardName()+' from Jay'),mount:boardName()+tr(' 타기 · B',' · Ride (B)'),walk:boardName()+tr('로 8m 이동',' · Ride 8m'),
  note:tr('동굴 벽에 그림 그리기','Draw on the cave wall'),tune:tr('자동 보정 후 적용','Auto-correct & apply'),manual:tr('첫 음 +1 반음 후 적용','Raise first note one semitone & apply'),
  vocal:tr('여기를 눌러 보이스 연습 시작','Add practice voice'),pet:me.pet?tr('강물이 옆에서 반려동물과 인사','Greet Gangmul with your pet'):tr('3초 동안 4음 연주 후 입양','Play 4 notes over 3s, then adopt'),
- decks:tr('데모 두 곡 올리기','Load two demos'),match:tr('SYNC로 두 곡 재생','Sync & play'),mix:tr('B 쪽으로 믹스','Fade towards B'),filter:tr('고음 줄이기','Lower the filter'),set:tr('DJ 세트 녹음 시작','Record your DJ set')}
+ decks:tr('데모 두 곡 올리기','Load two demos'),match:tr('SYNC로 두 곡 재생','Sync & play'),mix:tr('B 쪽으로 믹스','Fade towards B'),filter:tr('고음 줄이기','Lower the filter'),set:tr('DJ 세트 녹음 시작','Record your DJ set'),lp:tr('SOSA · LP에서 LP 한 장 들어 보기','Listen to an LP at SOSA · LP'),debut:tr('내 곡을 LP로 발매하기','Publish your track as an LP')}
  if(labels[k])return labels[k]
  if(k in melodyNotes)return tr('흰 건반 '+tasks[k]+' 누르기','Play white key '+k.toUpperCase())
  if(k==='oct')return tr('옥타브 ＋ 또는 − 누르기','Tap octave + or −')
@@ -46,14 +47,14 @@ async function pauseQuest(){
  if(!questActive())return
  const giver=spots.find(questGiver);if(giver&&distance(giver)<=3.4)offeredAt={spot:giver,chapter:me.story.at}
  if(!await ask97(tr('이 퀘스트의 첫 단계로 돌아갈까?','Restart this quest from step one?')))return
- if(me.story.at===1&&ride)rideToggle(true);endLesson(me.story);Object.assign(me.story,{accepted:-1,pause:false,step:0,meters:0});petQuest=0;keep();missionUpdate();journal()
+ if(me.story.at===3&&ride)rideToggle(true);endLesson(me.story);Object.assign(me.story,{accepted:-1,pause:false,step:0,meters:0});petQuest=0;keep();missionUpdate();journal()
 }
 function currentStep(){let s=me.story;return questActive(s)?chapters[s.at]?.[3].split(' ')[s.step||0]:null}
 function normalizeQuest(){
  const s=me.story
  if(s?.at===11&&s.step>4)Object.assign(s,{step:0,accepted:-1});if(s?.at===0&&s.step>0)Object.assign(s,{step:0,accepted:-1,gift:false,piano:false})
 }
-function hasPiano(s=me.story){return !!(s?.at>0&&s.gift&&s.paid?.includes(0))}
+function hasPiano(s=me.story){return !!(s&&s.gift&&(s.piano===true||(s.at>0&&s.paid?.includes(0))))}
 function unlocked(k){if(k==='piano')return hasPiano()&&me.story.piano===true
  return !me.story||!!me.story[k]}
 function goal(k){
@@ -149,18 +150,8 @@ function storyFrame(speed,t){
  approachQuest()
  if(t>nextMission){missionUpdate();nextMission=t+.25}
  const target=targetStory()
+ if(typeof questPointer!=='undefined'&&questPointer)questPointer.visible=false
  if(typeof questBeacon32==='function')questBeacon32(target,t)
- else{
- if(questPointer&&questPointer.parent!==scene)questPointer=null
- if(target&&currentStep()&&!me.story.hide&&!playing&&(place===14&&target.city===14||onLand(place)&&onLand(target.city))){
- let dx=target.a.x+offsetX(target.city)-px,dz=target.a.z-pz,angle=Math.atan2(dx,dz)
- if(!questPointer)questPointer=mesh(scene,cone,0,0,0,.18,.51,.18,'!#ffc273')
- if(target.d<5&&questGiver(target.a)){questPointer.visible=false}
- else if(target.d<5){questPointer.position.set(px+dx,2.92+.08*Math.sin(t*3),pz+dz);questPointer.rotation.set(Math.PI,0,0)}
- else{questPointer.position.set(px+Math.sin(angle)*1.85,ramp(px,pz)+.15,pz+Math.cos(angle)*1.85);questPointer.rotation.set(Math.PI/2,angle,0,'YXZ')}
- if(target.d>=5||!questGiver(target.a))questPointer.visible=true
- }else if(questPointer)questPointer.visible=false
- }
  const k=currentStep(),s=me.story
  if((k==='walk'&&ride||k==='stroll'&&me.pet)&&speed&&!path){s.meters=(s.meters||0)+speed*delta;if(s.meters>=8)goal(k)}
  if(place===9&&currentStep()==='cave'){goal('cave');paintMural()}
@@ -188,6 +179,7 @@ function arriveQuest(a){
  if(k==='note'&&place===9)return paintMural()
  if(k==='studio')return tracks()
  if(k==='pet'&&me.pet)return greetPet()
+ if(k==='lp'||k==='debut')return lpShop()
  if(a.action)return a.action()
  if(['jam','c','pet'].includes(k))return startLesson();if(['tune','manual','vocal','audition','snap','chords'].includes(k))return tracks();if(k==='save')return tapes();missionUpdate()
 }
@@ -246,13 +238,15 @@ function equipPiano(){
 function claimPiano(){
  const t=targetStory()
  if(currentStep()!=='gift'||![0,14].includes(place)||!t||t.d>3.5)return journal()
- me.story.gift=true;me.story.piano=false;goal('gift');replaceHero()
- popup('FIRST INSTRUMENT · ✓','<p>'+tr('기본 피아노를 받았어. 인벤토리에서 직접 장착해 봐.','Your starter piano is in your inventory. Equip it to play.')+'</p><button class=accent onclick="inventory()">'+tr('인벤토리 열기','Open inventory')+'</button>')
+ // 20 · smooth debut flow: receive + equip + open the keyboard in one step
+ me.story.gift=true;me.story.piano=true;goal('gift');replaceHero()
+ closeBox();if(!playing)instrument()
+ toast('🎹 '+tr('피아노 받았어! 건반을 한 번 눌러 봐','You got a piano! Tap a key'))
 }
 function storyTalk(a){
  const k=currentStep()
  if(!k&&questGiver(a)){journal();return true}
- if(a.n==='Sosa'&&k==='gift'){popup('Sosa','<p>'+tr('JJ:AM에 온 걸 환영해! 네 첫 피아노야. 어떤 소리를 들려줄지 기대할게.','Welcome to JJ:AM! Here’s your first piano. Let’s hear your sound.')+'</p><button class=accent onclick="claimPiano()">'+tr('퀘스트 완료 · 피아노 받기','Complete quest · Get piano')+'</button>');return true}
+ if(a.n==='Sosa'&&k==='gift'){popup('Sosa','<p>'+tr('JJ:AM에 온 걸 환영해! 네 첫 피아노야. 바로 건반을 꺼내 줄게. 한 번 눌러서 소리를 들려줘.','Welcome to JJ:AM! Here’s your first piano. I’ll open the keys for you — play a note!')+'</p><button class=accent onclick="claimPiano()">'+tr('피아노 받고 연주하기','Get piano & play')+'</button>');return true}
  if(a.n==='Jay'&&k==='board'){me.story.board=true;goal(k);ding();return true}
  if(a.n==='Sosa'&&k==='drums'){lessonBeat();return true}
  return false
