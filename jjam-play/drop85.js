@@ -211,7 +211,7 @@ function grabAir85(a,steer){
  if(!grabbing)return false
  a.grabTime85=(a.grabTime85||0)+delta
  a.turn=0;a.spinGoal91=null
- if(Math.abs(steer)>.28)spinY+=delta*13.2*clamp(steer,-1,1)
+ if(Math.abs(steer)>.28)spinY+=delta*10.4*clamp(steer,-1,1)
  return true
 }
 function grabPose85(a,k){

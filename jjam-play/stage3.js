@@ -46,11 +46,12 @@ function fx3Update(dt, sceneNow) {
     p.vx *= p.drag; p.vy *= p.drag; p.vz *= p.drag;
     p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
     const u = p.t / p.life;
-    const s = p.size * (1 - u * 0.82);
+    // Reverb-like afterglow: quick pop then soft ease-out fade (no hard 0.1s cutoff)
+    const s = p.size * Math.pow(1 - u, 0.62) * (1 + 0.12 * Math.sin(u * Math.PI));
     dummy.makeScale(s * p.sx, s * p.sy, s * p.sz);
     dummy.setPosition(p.x, p.y, p.z);
     mesh.setMatrixAt(n, dummy);
-    const f = 1 - u * 0.7;
+    const f = Math.pow(1 - u, 1.55);
     col.setRGB(p.color.r * f, p.color.g * f, p.color.b * f);
     mesh.setColorAt(n, col);
     FX3.parts[n++] = p;
@@ -605,13 +606,13 @@ function reactiveWorld18(t) {
 // ─────────────────────────────────────────────────────────────────────────────
 // 13 · Hover board feel: carving sparks, pentatonic rail grind, PERFECT landing, board sound slots
 // ─────────────────────────────────────────────────────────────────────────────
-const BOARD13 = { prevJump: 0, prevHold: null, window: -1, boostUntil: 0, trailAcc: 0, grindIdx: -1, lastSlide: null, prevHeading: 0, steerAcc: 0, sparkAcc: 0, wasAir: false, lastCueAt: 0 };
+const BOARD13 = { prevJump: 0, prevHold: null, window: -1, boostUntil: 0, trailAcc: 0, grindIdx: -1, lastSlide: null, prevHeading: 0, steerAcc: 0, sparkAcc: 0, wasAir: false, lastCueAt: 0, rings: [] };
 function perfectFlash13() {
   let el = $('perfect13');
   if (!el) { el = document.createElement('div'); el.id = 'perfect13'; el.setAttribute('aria-live', 'polite'); document.body.append(el); }
-  el.textContent = 'PERFECT!';
+  el.textContent = '♪ CLEAN';
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
-  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 900);
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 680);
 }
 function playNote13(freq, vol = 0.16, dur = 0.4, type = 'triangle') {
   if (!ac || ac.state !== 'running') return;
@@ -625,6 +626,19 @@ const PENTA = [0, 2, 4, 7, 9];
 function boardFeel13(t, speed) {
   if (typeof ride === 'undefined') return;
   const sc = scene;
+  // landing shockwave rings: ease-out expand + soft fade
+  if (BOARD13.rings.length) {
+    for (let i = BOARD13.rings.length - 1; i >= 0; i--) {
+      const r = BOARD13.rings[i], tt = t - r.t0 - (r.delay || 0);
+      if (tt < 0) { r.mesh.visible = false; continue; }
+      const u = tt / r.life;
+      if (u >= 1) { r.mesh.removeFromParent(); r.mesh.geometry.dispose(); r.mesh.material.dispose(); BOARD13.rings.splice(i, 1); continue; }
+      r.mesh.visible = true;
+      const e = 1 - Math.pow(1 - u, 2.6); // ease-out wave
+      r.mesh.scale.setScalar(.35 + (r.maxS - .35) * e);
+      r.mesh.material.opacity = .92 * Math.pow(1 - u, 1.9);
+    }
+  }
   // --- carving sparks ---
   if (ride && !slide && !path && !playing && jumpY < 0.06 && speed > 4.6) {
     const steer = (stick[0] || 0) + ((keysDown.d || keysDown.arrowright) ? 1 : 0) - ((keysDown.a || keysDown.arrowleft) ? 1 : 0);
@@ -640,7 +654,7 @@ function boardFeel13(t, speed) {
         const c = colors[(Math.random() * colors.length) | 0];
         fx3Spawn(sc, bx + (Math.random() - .5) * .25, by, bz + (Math.random() - .5) * .25,
           (Math.random() - .5) * 2.0 - Math.sin(heading) * 2.2, 0.7 + Math.random() * 1.6, (Math.random() - .5) * 2.0 - Math.cos(heading) * 2.2,
-          0.28 + Math.random() * 0.22, 0.035 + Math.random() * 0.045, c, 6.5, 0.93);
+          0.4 + Math.random() * 0.32, 0.035 + Math.random() * 0.045, c, 5.2, 0.955);
       }
     }
   }
@@ -676,11 +690,19 @@ function boardFeel13(t, speed) {
         BOARD13.boostUntil = t + 0.95;
         playNote13(1046.5, 0.16, 0.5, 'sine'); setTimeout(() => playNote13(1318.5, 0.14, 0.55, 'sine'), 55); setTimeout(() => playNote13(1568, 0.13, 0.6, 'sine'), 110);
         if (typeof toast === 'function') { /* keep quest toast priority; show in dedicated label */ }
-        const y0 = (typeof ramp === 'function' ? ramp(px, pz) : 0) + 0.12;
-        for (let i = 0; i < 16; i++) {
-          const a = Math.random() * Math.PI * 2;
-          fx3Spawn(sc, px + Math.cos(a) * .3, y0, pz + Math.sin(a) * .3, Math.cos(a) * (1.5 + Math.random() * 3), 1 + Math.random() * 2.4, Math.sin(a) * (1.5 + Math.random() * 3),
-            0.45 + Math.random() * .35, .055 + Math.random() * .05, i % 3 === 0 ? 0xff6d86 : i % 3 === 1 ? 0x4ff5ff : 0xb48cff, 4, .94);
+        const y0 = (typeof ramp === 'function' ? ramp(px, pz) : 0) + 0.09;
+        // wide floor shockwave rings (cyan core + gold echo), easing out like reverb
+        for (const [col, delay, maxS, life] of [[0x7dfff2, 0, 5.6, .72], [0xffd24a, .06, 4.2, .62]]) {
+          const ring = new T.Mesh(new T.RingGeometry(.46, .6, 56), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .9, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false }));
+          ring.rotation.x = -Math.PI / 2; ring.position.set(px, y0 - .04, pz); ring.scale.setScalar(.35);
+          scene.add(ring); BOARD13.rings.push({ mesh: ring, t0: t, delay, life, maxS });
+        }
+        // radiating neon sparks with long ease-out tails
+        for (let i = 0; i < 30; i++) {
+          const a = (i / 30) * Math.PI * 2 + Math.random() * .25;
+          const r0 = .22 + Math.random() * .34, sp = 2.6 + Math.random() * 3.8;
+          fx3Spawn(sc, px + Math.cos(a) * r0, y0 + Math.random() * .08, pz + Math.sin(a) * r0, Math.cos(a) * sp, .35 + Math.random() * 1.5, Math.sin(a) * sp,
+            0.62 + Math.random() * .55, .045 + Math.random() * .05, i % 3 === 0 ? 0xffd24a : i % 3 === 1 ? 0x7dfff2 : 0xfff6c4, 2.4, .972);
         }
       }
     }
@@ -694,7 +716,7 @@ function boardFeel13(t, speed) {
       const c = cols[Math.floor(t * 30) % 3];
       const y0 = (typeof ramp === 'function' ? ramp(px, pz) : 0) + 0.14 + jumpY;
       fx3Spawn(sc, px + (Math.random() - .5) * .18, y0, pz + (Math.random() - .5) * .18, -Math.sin(heading) * 1.2, .35, -Math.cos(heading) * 1.2,
-        0.36, 0.075, c, 0.5, .95, .8, 1.9, 2.6);
+        0.62, 0.075, c, 0.4, .972, .8, 1.9, 2.6);
     }
   }
   BOARD13.prevJump = jumpY; BOARD13.prevHold = holdJump;

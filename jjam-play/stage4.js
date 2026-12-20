@@ -6,6 +6,10 @@ const FREE_MODE = true;
 window.FREE_MODE = true;
 
 const S4 = { lastT: 0, lastRadar: 0, lastQuick: 0, boot: false };
+// 41 · ramp momentum + board tilt state (read by world.js move & stage4Frame)
+const RAMP4 = { speed: 0, dx: 0, dz: 0, gm: 0 };
+const TILT4 = { p: 0, r: 0 };
+const SPD4 = { v: 0, last: 0 };
 const tr4 = (a, b) => tr(a, b);
 const clamp4 = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -774,6 +778,12 @@ function buildHud4() {
   const grabBtn = $('grab85'), jetBtn = $('jet84');
   if (grabBtn) grabBtn.dataset.lbl4 = tr4('프리즈', 'Freeze');
   if (jetBtn) jetBtn.dataset.lbl4 = tr4('제트팩', 'Jet');
+  // 41 · mini speedometer (ride only, hidden on foot)
+  if (!$('speed4')) {
+    const sp = document.createElement('div'); sp.id = 'speed4';
+    sp.innerHTML = '<b id=speedVal4>00</b><small>km/h</small>';
+    document.body.append(sp);
+  }
   // 15s replay button inside ≡ menu capture group (photo/video stay there too)
   const cap = $('capture83');
   if (cap && !$('replay4')) {
@@ -971,12 +981,51 @@ function stage4Frame(t, speed) {
     if (PET19.boardAcc >= 9) { PET19.boardAcc = 0; petAddXp19(1, 'board'); }
   }
   syncHud4(t);
+  boardTilt4(t, dt);
+  updateSpeed4(t, speed);
   // auto-start rolling replay once audio is unlocked on a healthy device
   if (live && REP4.auto && !REP4.rec && !REP4.starting && !HEAT4.on && !document.hidden && ac && ac.state === 'running' && Date.now() - REP4.lastStart > 4000 && !rec83) {
     startReplay4();
   }
   // keep pet accessories visible when heat guard is on
   if (HEAT4.on && hero?.shadow) hero.shadow.visible = false;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 41 · Ramp physics visuals: tilt body/board to ramp slope + mini speedometer
+// ─────────────────────────────────────────────────────────────────────────────
+function boardTilt4(t, dt) {
+  const o = (typeof hero !== 'undefined' && hero?.o) || null;
+  if (!o || place === 3 || playing || !ride || slide) {
+    TILT4.p += (0 - TILT4.p) * Math.min(1, dt * 8);
+    TILT4.r += (0 - TILT4.r) * Math.min(1, dt * 8);
+    return;
+  }
+  const air = jumpY > .12 || upV > .5;
+  let tp = 0, tr = 0;
+  if (!air) {
+    const gh = (ramp(px + .35, pz) - ramp(px - .35, pz)) / .7;
+    const gz = (ramp(px, pz + .35) - ramp(px, pz - .35)) / .7;
+    const fx = Math.sin(heading), fz = Math.cos(heading), rx = Math.cos(heading), rz = -Math.sin(heading);
+    const slopeF = gh * fx + gz * fz, slopeR = gh * rx + gz * rz;
+    tp = clamp4(-Math.atan(slopeF) * .92, -.58, .58); // uphill => lean back (nose up), downhill => lean forward
+    tr = clamp4(Math.atan(slopeR) * .82, -.5, .5);   // bank into side slope
+  }
+  const k = 1 - Math.exp(-dt * 9);
+  TILT4.p += (tp - TILT4.p) * k; TILT4.r += (tr - TILT4.r) * k;
+  o.rotation.x = TILT4.p; o.rotation.z = TILT4.r;
+}
+function updateSpeed4(t, speed) {
+  const el = $('speed4'); if (!el) return;
+  const show = live && typeof ride !== 'undefined' && ride && !playing && !document.body.classList.contains('view') && !document.body.classList.contains('intro') && !document.body.classList.contains('spraying') && !$('modal')?.open && !spray48;
+  el.classList.toggle('show', !!show);
+  if (!show) { SPD4.v = 0; SPD4.last = 0; return; }
+  const kmh = Math.max(0, (Number.isFinite(speed) ? speed : 0) * 3.6);
+  const dt = Math.min(.1, t - (SPD4.last || t));
+  SPD4.v += (kmh - SPD4.v) * (1 - Math.exp(-(dt || .05) * 10)); SPD4.last = t;
+  const val = $('speedVal4'); if (val) val.textContent = String(Math.round(SPD4.v)).padStart(2, '0');
+  const boost = (typeof BOARD13 !== 'undefined' && t < BOARD13.boostUntil) || (typeof grade84 !== 'undefined' && grade84 > 1.4) || (RAMP4.speed > 7 && (RAMP4.gm || 0) > .05);
+  el.classList.toggle('hot4', !!boost);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

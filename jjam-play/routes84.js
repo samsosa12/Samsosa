@@ -79,9 +79,10 @@ function step84(nx,nz){
  return [x,z]
 }
 function gradeSpeed84(dt,slope){
- const target=clamp(slope/.28,-1,1)
- grade84=clamp(grade84+dt*(target*(target>0&&holdJump!==null?15:8)-grade84*(Math.abs(target)<.04?1.8:.64)),-4,holdJump!==null?13:9)
- return Math.max(3,boardSpeed+grade84)
+ // 41 · ramp momentum: steeper slopes count up to ~±1.25 (previously >=0.58 was zeroed out)
+ const target=clamp(slope/.32,-1.55,1.55)
+ grade84=clamp(grade84+dt*(target*(target>0&&holdJump!==null?15:8.2)-grade84*(Math.abs(target)<.04?1.8:.64)),-5.6,holdJump!==null?13:9.5)
+ return Math.max(slope<-.15?1.1:3,boardSpeed+grade84)
 }
 function nextRail84(s){
  const r=s.track78,p=r.s===0?r.a:r.b

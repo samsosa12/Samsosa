@@ -1090,8 +1090,21 @@ function move(dt){
  if(cast84)return 0
  if(slide)return slideMove(dt,u,v)
  if(pushOff){if(place===14||area84()||wallPush80[0]){u=wallPush80[0]*pushOff/8;v=wallPush80[1]*pushOff/8}else v=pushOff/8+v*clamp(1-noHook*3,0,1);pushOff*=Math.exp(-dt*3);if(noHook<=0||Math.abs(pushOff)<.1)pushOff=0}
- if(Math.hypot(x,z)>.14||pushOff){if(path)say('');path=null}
- else if(path){
+ let coastGrav=false
+ // 41 · ramp slide-back: after stalling uphill, gravity carries you back down (facing preserved) unless you push downhill
+ if(ride&&!jumpY&&!upV&&!braking48&&place!==3&&RAMP4.slideBack){
+  const sgh=(ramp(px+.4,pz)-ramp(px-.4,pz))/.8,sgz=(ramp(px,pz+.4)-ramp(px,pz-.4))/.8,sgm=Math.hypot(sgh,sgz)
+  if(sgm>.05){
+   const ddx=-sgh/sgm,ddz=-sgz/sgm,inp=Math.hypot(u,v)
+   const dotIn=Math.hypot(x,z)>.14?(u*ddx+v*ddz)/Math.max(.001,inp):-1
+   if(Math.hypot(x,z)>.14&&dotIn>.35)RAMP4.slideBack=false
+   else if(Math.hypot(x,z)>.14&&dotIn<-.35){RAMP4.forceCoast=true;u=ddx;v=ddz;RAMP4.dx=ddx;RAMP4.dz=ddz;RAMP4.gm=sgm}
+   else{RAMP4.forceCoast=true;u=ddx;v=ddz;RAMP4.dx=ddx;RAMP4.dz=ddz;RAMP4.gm=sgm}
+  } else RAMP4.slideBack=false
+ }
+ const forcedCoast=RAMP4.forceCoast;RAMP4.forceCoast=false
+ if(!forcedCoast&&(Math.hypot(x,z)>.14||pushOff)){if(path)say('');path=null}
+ else if(path&&!forcedCoast){
  if(path.via&&Math.abs(pz-4)<.25){path.via=false;path.road=true}
  if(path.road&&Math.abs(px-path.x)<.3)path.road=false
  u=path.x-px;v=(path.via||path.road?4:path.z)-pz;
@@ -1106,7 +1119,14 @@ function move(dt){
  }
  let h=guideDistance=Math.hypot(u,v);if(!path.detour&&h<.18){if(path.flow){heading=Math.PI/2;yaw=-Math.PI/2;pitch=.19;path=null;lineTip();return 0}
  if(path.shop){heading=0;if(path.startYaw===yaw&&path.startPitch===pitch){yaw=Math.PI;pitch=-.075}}path=null;say('');return 0}u/=h;v/=h}
- else {grade84=0;boardSpeed=0;braking48=0;coast48=null;return 0}
+ else {
+  // 41 · quarter-pipe gravity: with no input, roll downhill naturally (or roll out & decay on flat)
+  const gh=(ramp(px+.4,pz)-ramp(px-.4,pz))/.8,gz2=(ramp(px,pz+.4)-ramp(px,pz-.4))/.8,gm=Math.hypot(gh,gz2)
+  if(ride&&!jumpY&&!upV&&!braking48&&place!==3&&gm>.05){u=-gh/gm;v=-gz2/gm;coastGrav=true;RAMP4.dx=u;RAMP4.dz=v;RAMP4.gm=gm}
+  else if(ride&&!jumpY&&!upV&&!braking48&&place!==3&&(RAMP4.speed||0)>.45&&(RAMP4.dx||RAMP4.dz)){u=RAMP4.dx;v=RAMP4.dz;coastGrav=true;RAMP4.gm=0}
+  else {grade84=0;boardSpeed=0;braking48=0;coast48=null;RAMP4.speed=0;RAMP4.slideBack=false;return 0}
+  if(forcedCoast){u=RAMP4.dx;v=RAMP4.dz;coastGrav=true}
+ }
  if(['seat','toprock','kickstep','headspin'].includes(gesture))gesture=''
  const manual=ride&&!path&&!jumpY&&!upV&&!pushOff
  if(!manual){coast48=null;braking48=0}
@@ -1116,14 +1136,34 @@ function move(dt){
  braking48=Math.max(0,braking48-dt);boardSpeed=Math.max(0,boardSpeed-dt*29)
  u=coast48.x;v=coast48.z
  if(!boardSpeed){if(!braking48)coast48=null;return 0}
+ }else if(coastGrav){
+ if(manual)coast48={x:u/length,z:v/length}
+ // gravity pulls down the slope; momentum builds on the way down and carries out on flat
+ const gm=Math.max(RAMP4.gm||0,(ramp(px,pz)-ramp(px+.28*u,pz+.28*v))/.28)
+ if(gm>.05)RAMP4.speed=clamp((RAMP4.speed||0)+Math.min(17,gm*11.5)*dt,0,14)
+ else RAMP4.speed=Math.max(0,(RAMP4.speed||0)-dt*4.6)
+ boardSpeed=Math.max(.001,RAMP4.speed)
  }else{
  if(manual)coast48={x:u/length,z:v/length}
  boardSpeed=ride?Math.min(11,Math.max(4.4,boardSpeed)+dt*9.4):running88()?6.9:4.1
+ RAMP4.speed=0
  }
  let slope=ramp(px,pz)-ramp(px+.28*u,pz+.28*v)
  let sp=(boardSpeed+(ride&&!jumpY&&!braking48?(slope>0&&slope<.53&&holdJump!==null?clamp(slope*22,0,6):clamp(slope*12,0,4)):0))/Math.max(1,Math.hypot(u,v)),nx=px+u*dt*sp,nz=clampZ(pz+v*dt*sp)
  if(area84()||place===14||onLand(place)){
- const vel=jet84?9:swim84()?3.2:ski84?15:ride&&!jumpY&&!braking48?gradeSpeed84(dt,Math.abs(slope)<.58?slope:0):boardSpeed
+ let vel=boardSpeed
+ if(jet84)vel=9;else if(swim84())vel=3.2;else if(ski84)vel=15
+ else if(ride&&!jumpY&&!braking48){
+  if(coastGrav){grade84*=Math.max(0,1-dt*4);vel=clamp(Math.max(0,boardSpeed)+Math.max(0,grade84)*.25,0,13.5)}
+  else{
+   const gVel=gradeSpeed84(dt,clamp(slope,-1.25,1.25))
+   const rgh=(ramp(px+.4,pz)-ramp(px-.4,pz))/.8,rgz=(ramp(px,pz+.4)-ramp(px,pz-.4))/.8,rgm=Math.hypot(rgh,rgz)
+   // uphill stall: gravity wins → slide back down the ramp while still facing uphill
+   if(rgm>.06&&slope<-.1&&gVel<=.22&&place!==3){
+    RAMP4.slideBack=true;RAMP4.forceCoast=true;RAMP4.speed=0;boardSpeed=.001;grade84=0;vel=0
+   } else vel=Math.min(14.5,gVel)
+  }
+ }
  sp=vel/Math.max(1,Math.hypot(u,v));nx=px+u*dt*sp;nz=clampZ(pz+v*dt*sp)
  }
  if(!pushOff&&ride&&runLine.air&&runLine.air.turn&&Math.abs(x)>.6&&z<-.5){
@@ -1167,7 +1207,7 @@ function move(dt){
  let pushed=false
  if(!path&&!slide)for(let a of players)if(Math.hypot(nx-a.x,nz-a.z)<.93){pushed=true;let ang=Math.atan2(nz-a.z,nx-a.x);nx=a.x+Math.cos(ang)*.94;nz=a.z+Math.sin(ang)*.94}
  if(pushed)[nx,nz]=streetMove(nx,nz)
- let ox=px+0,oz=pz+0,velocity=Math.hypot(nx-px,nz-pz)/Math.max(dt,.001);px=nx;pz=nz;if(area84())level84=endH;flowPass(ox,oz);heading=slide?(place===14?heading:slide.dir*Math.PI/2):document.pointerLockElement===stage?yaw+Math.PI:Math.atan2(u,v);return velocity
+ let ox=px+0,oz=pz+0,velocity=Math.hypot(nx-px,nz-pz)/Math.max(dt,.001);px=nx;pz=nz;if(area84())level84=endH;flowPass(ox,oz);heading=slide?(place===14?heading:slide.dir*Math.PI/2):document.pointerLockElement===stage?yaw+Math.PI:(coastGrav?heading:Math.atan2(u,v));return velocity
 }
 let tagIndex=0
 function tag(x,y,z,n,col='#fff1c8',bubble='',badge=''){

@@ -164,10 +164,11 @@ function flipAngle(){
  const f=runLine.air?.flip
  if(!ride||!f)return 0
  let u=Math.min(1,f.elapsed/f.duration)
- return Math.PI*2*(u-.055*Math.sin(2*Math.PI*u))
+ return Math.PI*2*(f.turns||1)*(u-.055*Math.sin(2*Math.PI*u))
 }
 function flipPose(a,yaw,angle){
- const level=angle===0||angle>=Math.PI*2
+ const total=Math.PI*2*((a===hero&&runLine.air?.flip?.turns)||1)
+ const level=angle===0||angle>=total-.001
  a.shadow.visible=level&&!a.deck?.visible&&!a.breaking
  if(level)return
  const rot=new T.Quaternion().setFromAxisAngle(new v3(Math.cos(yaw),0,-Math.sin(yaw)),-angle)
@@ -175,7 +176,7 @@ function flipPose(a,yaw,angle){
  a.o.position.add(new v3(0,-.73,0).applyQuaternion(rot)).y+=.73
  a.legs.forEach(({leg,shin})=>{leg.rotation.x=-1.08;shin.rotation.x=1.44})
 }
-let holdJump=null,holdStart=0,charge48=-1
+let holdJump=null,holdStart=0,charge48=-1,jumpCharge4=1
 function jumpPress(e){
  if(cast84)return
  if(jet84||swim84()){thrust84=true;if(e)e.currentTarget.setPointerCapture(e.pointerId);return}
@@ -189,8 +190,11 @@ function jumpPress(e){
 function jumpRelease(e){thrust84=false;
  if(repeat83===(e?.pointerId??'space'))repeat83=null
  if(holdJump!==(e?.pointerId??'space'))return
- const kick=performance.now()-holdStart>=500&&!jumpY&&!upV&&!slide
- holdJump=null;if(ride&&!playing&&!$('modal').open){leap();if(kick&&runLine.air){runLine.air.kick=0;upV+=.75}}
+ const holdMs=performance.now()-holdStart
+ // Steering: knee-bend charging — tap = low quick ollie (~0.45×), hold ~0.5s = full-height maximum jump (1.0×)
+ const ratio=clamp(.45+.55*Math.min(1,holdMs/500),.45,1)
+ const kick=holdMs>=500&&!jumpY&&!upV&&!slide
+ holdJump=null;if(ride&&!playing&&!$('modal').open){jumpCharge4=ratio;leap();if(kick&&runLine.air){runLine.air.kick=0;upV+=.75}}
 }
 window.addEventListener('blur',()=>holdJump=null)
 function flightLeft91(){
@@ -200,13 +204,15 @@ function flightLeft91(){
 function leap(){
  if(ride&&runLine.air&&!playing&&!slide&&(jumpY||upV)){
  let air=runLine.air,remain=(upV+Math.sqrt(upV*upV+34*jumpY))/17
- if((!air.flip||air.flip.elapsed>=air.flip.duration)&&remain>(air.flip ? .35 : .23)){
- if(!air.flip&&upV>0){upV+=1.35;remain=(upV+Math.sqrt(upV*upV+34*jumpY))/17}
- const railTime=(upV+Math.sqrt(Math.max(0,upV*upV+34*(jumpY-.65))))/17
- air.grip85=0;air.rotations85=(air.rotations85||0)+1;air.flip={elapsed:0,duration:Math.min(repeat83!=null?.53:.56,remain-.055,Math.max(.19,railTime-.04))};clickBeat(ac.currentTime,true)}
+ // Steering: rotation scales with air height/time — low flat jump = light half flip, high ramp air = 1~2 turns (no chained 720°)
+ if(!air.flip&&remain>.23){
+ if(upV>0){upV+=1.35;remain=(upV+Math.sqrt(upV*upV+34*jumpY))/17}
+ const peak=jumpY+upV*upV/34
+ const turns=peak<2.7?.5:peak<3.5?1:peak<4.8?1.5:2
+ air.grip85=0;air.rotations85=(air.rotations85||0)+1;air.flip={elapsed:0,turns,duration:clamp(remain*.88,.24,1.35)};clickBeat(ac.currentTime,true)}
  return
  }
- if(slide){unhook(true);return}if(!jumpY&&!upV&&place!==3&&((area84()||place===14||onLand(place))||place===11)&&!playing){if(place!==11)flowAir();upV=ride?7.35+boardSpeed*.13:5.2;takeoff93();gesture='';if(ride)goal('jump');clickBeat(ac.currentTime,false)}}
+ if(slide){unhook(true);return}if(!jumpY&&!upV&&place!==3&&((area84()||place===14||onLand(place))||place===11)&&!playing){if(place!==11)flowAir();const cr=clamp(jumpCharge4||1,.45,1);jumpCharge4=1;upV=ride?(7.35+boardSpeed*.13)*cr:5.2*Math.max(.72,cr);takeoff93();gesture='';if(ride)goal('jump');clickBeat(ac.currentTime,false)}}
 function poseMenu(){
  popup(tr('포즈','Pose'),(canPin81()?'<button onclick="musicMenu81()">♫ '+tr('음악 놓기','Place music')+'</button> ':'')+['wave','dance','heart','stretch','cheer','toprock','kickstep','headspin',''].map((p,i)=>'<button onclick="gesture=\''+p+'\';ding();closeBox()">'+['✌','♫','♡','☀','🙌','Toprock','Kick Step','Headspin','×'][i]+'</button>').join(' '))
 }
@@ -240,9 +246,13 @@ function poseBody(a,r,g,h,rot,t,id){
  // Align both soles with the deck even on the tucked pose.
  const crouch=a===hero?holdJump!==null&&(!jumpY||slide?.kind==="rail"):a.remoteCrouch
  if(a===hero&&braking48>0&&!h){a.torso.rotation.z=-.36;a.torso.rotation.x=-.14;arm.rotation.z=s*1.22}
- if(crouch){leg.rotation.x=-.86;shin.rotation.x=1.62;leg.rotation.z=s*.43;a.torso.position.y=.43;a.torso.rotation.x=.68;arm.rotation.z=s*.34;arm.rotation.x=-.62}
+ if(crouch){
+  // proportional knee bend: light crouch on a tap, full crouch when charged
+  const ck=a===hero&&!jumpY?clamp(.35+.65*(charge48/100),.35,1):1
+  leg.rotation.x=-.24-.62*ck;shin.rotation.x=.64+.98*ck;leg.rotation.z=s*(.32+.11*ck);a.torso.position.y=.7-.27*ck;a.torso.rotation.x=.22+.46*ck;arm.rotation.z=s*(.98-.64*ck);arm.rotation.x=-.62*ck
+ }
  const bent=h>.16&&!(a===hero&&runLine.air?.drop84)||crouch
- leg.position.y=crouch?.55:bent?.62:.749
+ leg.position.y=crouch?(.749-.199*(a===hero&&!jumpY?clamp(.35+.65*(charge48/100),.35,1):1)):bent?.62:.749
  leg.position.z=-s*.042-(bent?.03:0)
  const kick=a===hero?runLine.air?.kick:a.remoteKick
  if(kick!=null&&kick<.32){
@@ -326,32 +336,29 @@ function advanceWorld(t){
  if(a){
  if(a.flip){
  const f=a.flip,left=flightLeft91()
- if(repeat83!=null&&f.elapsed<f.duration){
-  const turns=Math.max(1,Math.round((left+delta)/.54))
-  if(f.left91==null||left>1)f.left91=turns
-  const gap=f.duration-f.elapsed
-  if(left<=.004)f.elapsed=f.duration
-  else if(f.left91>1&&left>.35)f.elapsed+=delta
-  else f.elapsed+=gap*delta/(left+delta)
- }else f.elapsed+=delta
- if(repeat83!=null&&f.elapsed>=f.duration&&left>.35)leap()
+ // single 360° flip: steady heavier spin, finishes by landing if needed, never chains a second flip
+ if(left<=.004)f.elapsed=f.duration
+ else if(f.elapsed<f.duration){
+  const remainFrames=Math.max(delta,left)
+  f.elapsed=Math.min(f.duration,f.elapsed+delta*Math.min(1.35,Math.max(.55,f.duration/(f.duration+remainFrames*.25))))
+ }
  }
  if(a.kick!=null)a.kick+=delta
  a.peak=Math.max(a.peak,jumpY+ramp(px,pz))
  let steer=stick[0]+(keysDown.d||keysDown.arrowright?1:0)-(keysDown.a||keysDown.arrowleft?1:0)
  if(!grabAir85(a,steer)&&!a.turn&&Math.abs(steer)>.62&&(upV>1||a.jetDrop88))a.turn=Math.sign(steer)
  if(a.turn){
+ // Steering: spin scales with air height/time — low jump = half spin, high ramp = up to 1~2 turns, heavier rate
  const step=Math.PI*2,remaining=flightLeft91()
  let angle=Math.abs(spinY)
- if(a.spinGoal91==null)a.spinGoal91=(Math.floor(angle/step)+1)*step
- if(angle>=a.spinGoal91&&Math.abs(steer)>.62&&remaining>.26)a.spinGoal91+=step
+ if(a.spinGoal91==null){const peak=jumpY+upV*upV/34;a.spinGoal91=step*(peak<2.7?.5:peak<3.5?1:peak<4.8?1.5:2)}
  const gap=a.spinGoal91-angle
  if(a.lastSpin91!==a.spinGoal91||remaining>.94){
   a.lastSpin91=a.spinGoal91
-  a.finish91=remaining+delta<.74
+  a.finish91=remaining+delta<.82
  }
  const held=Math.abs(steer)>.62
- const increment=held&&a.finish91?gap*delta/(remaining+delta):delta*Math.max(step/.46,gap/Math.max(.05,remaining))
+ const increment=held&&a.finish91?gap*delta/(remaining+delta):delta*Math.max(step/.58,gap/Math.max(.05,remaining))
  spinY=a.turn*(remaining<=.004?a.spinGoal91:Math.min(a.spinGoal91,angle+increment))
  }
  }
