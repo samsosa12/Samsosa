@@ -2,7 +2,7 @@ const away84=i=>i===15||i===16,area84=()=>away84(place)
 let terrain84=null,level84,gateLock84=false,grade84=0
 places[15]='RIO';places[16]='PATTAYA'
 skies[15]=['#28aabb','#ffedae','#469e92'];skies[16]=['#281e4d','#ffb97b','#d28d65']
-function travel84(){
+function travel84Legacy(){
  if(loading78||recording||recorder||running||playing||spray48)return toast(tr('먼저 작업을 종료해 줘','Finish your session first'))
  popup('JJ:AM  /  WORLD',[14,15,16,0].map((i,j)=>'<button class="dest84" onclick="trip84('+i+')"><b>'+['JJAM WORLD','RIO','PATTAYA',tr('테마월드','Theme World')][j]+'</b><small>'+tr(['중앙 광장','옥상 · 다운힐','해변 도로 · 낚시','마지막 도시'],['Main plaza','Rooftop · downhill','Beach road · fishing','Last city'])[j]+'</small></button>').join('')+'<p>'+tr('서쪽 터널 03 리우 · 04 파타야　/　제트팩은 점프를 길게 눌러 상승, 떼면 하강','West 03 Rio · 04 Pattaya / Jetpack: hold jump to climb, release to descend')+'</p>')
 }

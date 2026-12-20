@@ -200,7 +200,7 @@ function settings(){popup(tr('설정','Settings'),installButton()+backupButton()
 function hideHUD(){closeBox();document.body.classList.add('view');$('stage').addEventListener('click',()=>document.body.classList.remove('view'),{once:true})}
 function guide(){
  let a=tr([
- ['메인과 테마월드','노을 아이콘으로 메인 광장과 테마월드를 오가. 각 월드의 마지막 위치로 돌아와. 퀘스트에서 찾아가기를 누르면 필요한 나라로 안내해.'],
+ ['열린 3개 지역','메인맵 버튼이나 지도(M)에서 메인 광장 · 베를린 · 치앙마이 사이를 바로 오가. 다른 지역은 준비 중이야. 퀘스트에서 찾아가기를 누르면 필요한 곳으로 안내해.'],
  ['샘플 보관함','LP숍에서 제작자가 허용한 곡을 저장하고 테이프 → 내 샘플에서 들어 봐. 트랙에 넣거나 건반으로 연주할 수 있어. 다시 진열하면 원작자와 곡명이 표시돼.'],
  ['건반 음이름','Z X C V B N M , 는 도 레 미 파 솔 라 시 도. 검은 건반은 S D G H J. B♯는 다음 도, E♯는 파와 같은 소리야.'],
  ['버튼과 채팅','설정 → 조작 버튼 위치에서 끌어 배치하고 저장해. 가로 · 세로 별도. 말풍선으로 이번 접속 중 받은 대화 100개를 다시 보고 ✎로 입력해. −로 접어. 통합 사운드의 전체 소리는 내 기기에서만 바뀌어.'],
@@ -219,7 +219,7 @@ function guide(){
  ['공연','직접 여러 번 연주하면 관객이 다가와 팁을 줘. 손을 멈추면 공연이 끝나. 내 정보에서 쪽지를 읽고 상점에서 스킨을 사 봐. 동물들과 연주하는 강물이도 찾아봐.'],
  ['저장과 친구','이 링크를 나누면 같은 도시에 있는 친구와 만날 수 있어. 내장 악기 연주가 공유돼. 테이프는 기기 저장이야. 다른 기기에선 내 정보의 복구 코드로 외형과 소장품을 불러와.']
  ],[
- ['Worlds','Use the sunset button to switch between the main plaza and Theme World. Quest navigation takes you to the right country.'],
+ ['3 open areas','Use Main map or Map (M) to jump between the plaza, Berlin and Chiang Mai. More districts are coming soon. Quest navigation takes you to the right place.'],
  ['Sample library','Save permitted LPs. In Tapes → Samples you can preview, play or add them to a track. Publishing a remix credits the original artist.'],
  ['Piano','Z X C V B N M , play C D E F G A B C. S D G H J play sharps. B♯ is the next C and E♯ is F.'],
  ['Controls','Settings → Controls layout. Drag and save separately for portrait and landscape. Bubble opens up to 100 recent messages from this session. ✎ writes, − collapses. Master affects local listening only.'],
