@@ -164,7 +164,7 @@
 <script>
 'use strict';
 /* =====================================================================
-   JJ:AM · SOLO PROTO — pure solo main map + MPC earphone music creature
+   JJ:AM · SOLO PROTO — pure solo main map + 신스-젤리 (Synth-Jelly) music creature
    Features: Piano (1 octave Web Audio synth + chest MPC pad lights),
              Board (hover piano board, charge jump, air flip, grind),
              Jetpack (neon boosters, hold jump to ascend / release to descend)
@@ -575,238 +575,438 @@ function makeEarbud(color) {
   return g;
 }
 
+/* =====================================================================
+   CHARACTER — 신스-젤리 (Synth-Jelly)
+   Froster lavender-cyan pear jelly (LatheGeometry) · dual cassette reel
+   tapes + tape loop · cyan/pink neon oscillator waveform tubes · studio
+   monitor speaker rabbit ears (woofer pump + LED) · cyan dot eyes + tiny
+   "w" mouth · jelly flipper arms · ruler-tick ankles + ribbed rotary
+   knob feet · jetpack boosters on the back.
+   ===================================================================== */
+function makeSynthWave(parent, colorHex, yCenter, zPos, ctrl) {
+  const XS = 0.30, YS = 0.105;
+  const cps = ctrl.map(([x, y]) => new THREE.Vector3(x * XS, yCenter + y * YS, zPos));
+  const curve = new THREE.CatmullRomCurve3(cps, false, 'catmullrom', 0.22);
+  const TUB = 80;
+  const defs = [
+    { r: 0.0105, rad: 7, op: 1.0, add: false },
+    { r: 0.027, rad: 6, op: 0.30, add: true }
+  ];
+  const baseCol = new THREE.Color(colorHex);
+  const w = { parts: [], matCore: null, matGlow: null, baseCol };
+  defs.forEach((d, di) => {
+    const geo = new THREE.TubeGeometry(curve, TUB, d.r, d.rad, false);
+    const mat = new THREE.MeshBasicMaterial({
+      color: baseCol.clone(), transparent: true, opacity: d.op,
+      blending: d.add ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: false, fog: false, toneMapped: false
+    });
+    if (di === 0) w.matCore = mat; else w.matGlow = mat;
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.renderOrder = 6; mesh.frustumCulled = false;
+    parent.add(mesh);
+    const pos = geo.attributes.position;
+    const n = pos.count, ring = Math.round(n / (TUB + 1));
+    const cRel = new Float32Array(n), offY = new Float32Array(n), uArr = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const u = Math.floor(i / ring) / TUB;
+      const c = curve.getPointAt(u);
+      cRel[i] = c.y - yCenter;
+      offY[i] = pos.getY(i) - c.y;
+      uArr[i] = u;
+    }
+    w.parts.push({ pos, n, cRel, offY, u: uArr, yc: yCenter });
+  });
+  return w;
+}
+function updateSynthWave(w, amp, flash, t, phase) {
+  for (let g = 0; g < w.parts.length; g++) {
+    const p = w.parts[g];
+    const arr = p.pos.array;
+    for (let i = 0; i < p.n; i++) {
+      const u = p.u[i];
+      arr[i * 3 + 1] = p.yc + p.cRel[i] * amp + p.offY[i] + 0.0055 * amp * Math.sin(u * 23 + t * 8.5 + phase);
+    }
+    p.pos.needsUpdate = true;
+  }
+  const gl = 1 + flash * 0.55 + 0.08 * Math.sin(t * 3.2 + phase);
+  w.matCore.color.copy(w.baseCol).multiplyScalar(Math.min(gl, 1.35));
+  w.matGlow.color.copy(w.baseCol).multiplyScalar(1 + flash * 0.6);
+  w.matCore.opacity = 0.96 + flash * 0.04;
+  w.matGlow.opacity = 0.26 + flash * 0.30 + 0.05 * Math.sin(t * 2.7 + phase);
+}
+
 function buildMusicCreature() {
   const root = new THREE.Group();
-  const rig = { root, legL: null, legR: null, footL: null, footR: null, armL: null, armR: null, torso: null, head: null, pads: [], headGlowMat: null, jet: null, flames: [], jetLight: null };
+  const rig = {
+    root, body: null, torso: null, jellyMat: null, eyeMat: null,
+    legL: null, legR: null, footL: null, footR: null, knobL: null, knobR: null,
+    armL: null, armR: null,
+    earL: null, earR: null, earBaseL: null, earBaseR: null, earLeds: [], woofers: [],
+    reels: [], waves: [], pads: [], eyes: [],
+    coreLight: null, coreHalo: null,
+    jet: null, flames: [], jetLight: null
+  };
 
-  const charcoal = mat('#36383e', 0.62, 0.08);
-  const darkSlate = mat('#222428', 0.55, 0.12);
-  const cream = mat('#e7e3d8', 0.58, 0.04);
-  const coral = mat('#e27a63', 0.58, 0.05);
-  const cableMat = mat('#282a2f', 0.52, 0.12);
-  const cyanGlow = glow('#63e6ff', 1.1);
-  rig.headGlowMat = cyanGlow;
+  // ================= 1. PEAR-SHAPED FROSTED JELLY BODY =================
+  const bodyBaseY = 0.42, bodyH = 1.20, ZS = 0.94;
+  const prof2 = [
+    [0.250, 0.000], [0.335, 0.040], [0.395, 0.095], [0.440, 0.190],
+    [0.465, 0.300], [0.470, 0.430], [0.455, 0.560], [0.430, 0.690],
+    [0.400, 0.810], [0.368, 0.920], [0.340, 1.010], [0.305, 1.075],
+    [0.252, 1.125], [0.178, 1.168], [0.095, 1.192], [0.000, 1.200]
+  ].map((p) => new THREE.Vector2(p[0], p[1]));
+  const prof = new THREE.SplineCurve(prof2).getPoints(44);
+  prof[prof.length - 1].set(0, bodyH);
+  const radiusAt = (y) => {
+    for (let i = 0; i < prof.length - 1; i++) {
+      const a = prof[i], b = prof[i + 1];
+      if (y >= a.y && y <= b.y) { const t = (y - a.y) / Math.max(1e-5, b.y - a.y); return a.x + (b.x - a.x) * t; }
+    }
+    return y < 0 ? prof[0].x : prof[prof.length - 1].x;
+  };
 
-  // --- 1 & 2. SUBWOOFER FEET + THIN CABLE LEGS (in pivots at the hip so they swing) ---
-  const hipY = 0.72;
-  [-1, 1].forEach((side) => {
-    const pivot = new THREE.Group();
-    pivot.position.set(side * 0.13, hipY, 0);
-    root.add(pivot);
+  const jelly = new THREE.Group();
+  jelly.position.y = bodyBaseY;
+  root.add(jelly);
+  rig.torso = jelly; rig.body = jelly;
 
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(side * 0.04, -0.24, 0.03),
-      new THREE.Vector3(side * 0.08, -0.45, 0.03)
-    ]);
-    const leg = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.028, 10, false), cableMat);
-    leg.castShadow = true;
-    pivot.add(leg);
-
-    // strain-relief rings
-    [[0.01, -0.05], [0.075, -0.40]].forEach(([lx, ly]) => {
-      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.055, 12), charcoal);
-      cuff.position.set(side * lx, ly, 0.02);
-      cuff.rotation.z = side * -0.14;
-      pivot.add(cuff);
-    });
-
-    // subwoofer foot pod
-    const foot = new THREE.Group();
-    foot.position.set(side * 0.08, 0.15 - hipY, 0.03);
-    const pod = new THREE.Mesh(new THREE.SphereGeometry(0.155, 18, 14), charcoal);
-    pod.scale.set(1.05, 0.92, 1.25); pod.castShadow = true; foot.add(pod);
-    const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.16, 0.045, 18), darkSlate);
-    baseRing.position.y = -0.115; foot.add(baseRing);
-    const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.015, 8, 20), darkSlate);
-    bezel.position.set(0, -0.01, 0.175); foot.add(bezel);
-    const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.085, 0.035, 18), darkSlate);
-    cone.rotation.x = Math.PI / 2; cone.position.set(0, -0.01, 0.16); foot.add(cone);
-    const dustCap = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 10), charcoal);
-    dustCap.position.set(0, -0.01, 0.165); foot.add(dustCap);
-    const sideBezel = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.012, 8, 16), darkSlate);
-    sideBezel.rotation.y = Math.PI / 2; sideBezel.position.set(side * 0.155, -0.01, 0.01); foot.add(sideBezel);
-    pivot.add(foot);
-
-    if (side < 0) { rig.legL = pivot; rig.footL = foot; } else { rig.legR = pivot; rig.footR = foot; }
+  // frosted translucent lavender-cyan jelly (per brief: opacity 0.68~0.76, roughness 0.25, emissive 0x3b3570)
+  const jellyMat = new THREE.MeshStandardMaterial({
+    color: 0xb2bff9, roughness: 0.25, metalness: 0.05,
+    emissive: 0x3b3570, emissiveIntensity: 0.85,
+    transparent: true, opacity: 0.72, depthWrite: false, side: THREE.FrontSide
+  });
+  rig.jellyMat = jellyMat;
+  const limbMat = new THREE.MeshStandardMaterial({
+    color: 0xa596dd, roughness: 0.30, metalness: 0.05,
+    emissive: 0x39326a, emissiveIntensity: 0.8,
+    transparent: true, opacity: 0.78, depthWrite: false, side: THREE.FrontSide
   });
 
-  // --- 3. MPC BEAT-PAD TORSO ---
-  const torso = new THREE.Group();
-  torso.position.y = 0.96;
-  root.add(torso);
-  rig.torso = torso;
+  const shell = new THREE.Mesh(new THREE.LatheGeometry(prof, 60), jellyMat);
+  shell.scale.z = ZS;
+  shell.renderOrder = 3;
+  jelly.add(shell);
 
-  const shell = makeRoundedBox(0.52, 0.56, 0.34, 0.08, charcoal, 0.03);
-  torso.add(shell);
-  const faceplate = makeRoundedBox(0.41, 0.44, 0.04, 0.05, cream, 0.012);
-  faceplate.position.z = 0.165;
-  torso.add(faceplate);
-
-  // 5 rotary knobs
-  for (let i = 0; i < 5; i++) {
-    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.025, 0.028, 12), darkSlate);
-    knob.rotation.x = Math.PI / 2;
-    knob.position.set(-0.14 + i * 0.07, 0.165, 0.19);
-    torso.add(knob);
-  }
-
-  // 4x4 pastel glowing MPC drum pads (tracked for note flashes)
-  const padColors = [
-    '#ff9eb5', '#ffd88a', '#9bf0b8', '#90d8ff',
-    '#ff9eb5', '#ffd88a', '#9bf0b8', '#90d8ff',
-    '#d3a4ff', '#ff9eb5', '#ffd88a', '#9bf0b8',
-    '#d3a4ff', '#ff9eb5', '#ffd88a', '#555861'
-  ];
-  for (let r = 0; r < 4; r++) {
-    for (let c = 0; c < 4; c++) {
-      const idx = r * 4 + c;
-      const col = padColors[idx];
-      let pMat, base;
-      if (idx === 15) {
-        pMat = mat(col, 0.5);
-        pMat.emissive = new THREE.Color('#ffd88a');
-        pMat.emissiveIntensity = 0; base = 0;
-      } else {
-        pMat = glow(col, 0.45); base = 0.45;
-      }
-      const pad = makeRoundedBox(0.076, 0.068, 0.022, 0.012, pMat, 0.005);
-      pad.position.set(-0.13 + c * 0.086, 0.075 - r * 0.078, 0.185);
-      torso.add(pad);
-      rig.pads.push({ mesh: pad, mat: pMat, base, flash: 0 });
+  // inner core liner: cyan(top) → violet → pink(bottom) gradient seen through the jelly
+  const linerGeo = new THREE.LatheGeometry(prof, 44);
+  {
+    const p = linerGeo.attributes.position, colArr = new Float32Array(p.count * 3);
+    const cTop = new THREE.Color(0x6fdcff), cMid = new THREE.Color(0x8490ff), cBot = new THREE.Color(0xc48cff), cc = new THREE.Color();
+    for (let i = 0; i < p.count; i++) {
+      const t = clamp(p.getY(i) / bodyH, 0, 1);
+      if (t > 0.55) cc.copy(cMid).lerp(cTop, (t - 0.55) / 0.45);
+      else cc.copy(cBot).lerp(cMid, t / 0.55);
+      colArr[i * 3] = cc.r; colArr[i * 3 + 1] = cc.g; colArr[i * 3 + 2] = cc.b;
     }
+    linerGeo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
   }
+  const liner = new THREE.Mesh(linerGeo, new THREE.MeshBasicMaterial({
+    vertexColors: true, side: THREE.BackSide, transparent: true, opacity: 0.30, depthWrite: false, fog: false
+  }));
+  liner.scale.set(0.90, 0.985, 0.90 * ZS);
+  liner.position.y = 0.01;
+  liner.renderOrder = 1;
+  jelly.add(liner);
 
-  // --- 4. THIN CABLE ARMS + 3.5MM JACK CLAW HANDS (pivots at the shoulders) ---
+  // subtle inner ribs (adds volume/depth)
+  const ribMat = new THREE.MeshBasicMaterial({ color: 0x9fdcff, transparent: true, opacity: 0.20, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  [-2.35, -0.95, 0.95, 2.35].forEach((ang) => {
+    const pts = [];
+    for (let i = 0; i <= 10; i++) {
+      const y = 0.10 + (i / 10) * 0.96;
+      const r = Math.max(0.02, radiusAt(y) * 0.955 - 0.012);
+      pts.push(new THREE.Vector3(Math.sin(ang) * r, y, Math.cos(ang) * r * ZS));
+    }
+    const rib = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.0065, 6, false), ribMat);
+    rib.renderOrder = 2;
+    jelly.add(rib);
+  });
+
+  // soft core glow + inner point light
+  const coreHalo = addHalo(jelly, 0, 0.56, 0.02, 0x8f7dff, 0.95, 0.24);
+  coreHalo.scale.set(0.95, 1.38, 1);
+  coreHalo.renderOrder = 1;
+  rig.coreHalo = coreHalo;
+  const coreLight = new THREE.PointLight(0x8f7dff, 0.7, 2.4, 2);
+  coreLight.position.set(0, 0.55, 0.10);
+  jelly.add(coreLight);
+  rig.coreLight = coreLight;
+
+  // ================= 2. FACE (cyan dot eyes + tiny "w" mouth) =================
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0xbff8ff, emissive: 0x6feaff, emissiveIntensity: 1.5, roughness: 0.2 });
+  rig.eyeMat = eyeMat;
+  const eyeY = 1.03, eyeR = radiusAt(eyeY);
+  [-1, 1].forEach((side) => {
+    const ex = side * 0.112;
+    const ez = Math.sqrt(Math.max(0.01, eyeR * eyeR - ex * ex)) * ZS;
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.046, 18, 14), eyeMat);
+    eye.position.set(ex, eyeY, ez - 0.010);
+    eye.scale.set(0.95, 1.02, 0.62);
+    jelly.add(eye);
+    const halo = addHalo(jelly, ex, eyeY, ez + 0.03, 0x3fd8ff, 0.34, 0.34);
+    halo.renderOrder = 7;
+    rig.eyes.push({ mesh: eye, halo, baseHalo: 0.34 });
+  });
+  const mouthMat = mat('#6a6598', 0.5, 0.05);
+  const my = 0.975, mr = radiusAt(my);
+  [-1, 1].forEach((side) => {
+    const mx = side * 0.024;
+    const mz = Math.sqrt(Math.max(0.01, mr * mr - mx * mx)) * ZS + 0.012;
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0075, 6, 12, Math.PI), mouthMat);
+    arc.position.set(mx, my, mz); arc.rotation.z = Math.PI;
+    jelly.add(arc);
+  });
+
+  // ================= 3. REEL TAPES (2 reels + tape loop) =================
+  const silverMat = new THREE.MeshStandardMaterial({ color: 0xdbe0f4, roughness: 0.22, metalness: 0.6, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide });
+  const clearMat = new THREE.MeshStandardMaterial({ color: 0xc4cbf0, roughness: 0.12, metalness: 0.3, transparent: true, opacity: 0.30, depthWrite: false, side: THREE.DoubleSide });
+  const tapeMat = new THREE.MeshStandardMaterial({ color: 0x7c5649, roughness: 0.62, metalness: 0.08, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide });
+  const tapeDkMat = new THREE.MeshStandardMaterial({ color: 0x5c3f39, roughness: 0.70, metalness: 0.05, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide });
+  const hubMat = new THREE.MeshStandardMaterial({ color: 0xd3d6e4, roughness: 0.35, metalness: 0.45, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide });
+  const holeMat = new THREE.MeshBasicMaterial({ color: 0x1c1a27, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide });
+
+  function addReel(x, y, z) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    const add = (geom, material, zz, rot) => {
+      const m = new THREE.Mesh(geom, material);
+      m.position.z = zz;
+      if (rot) m.rotation.z = rot;
+      m.renderOrder = 5;
+      g.add(m);
+      return m;
+    };
+    // clear plastic flange discs (front & back)
+    add(new THREE.CircleGeometry(0.150, 44), clearMat, 0.013);
+    add(new THREE.CircleGeometry(0.150, 44), clearMat, -0.013);
+    // silver rims
+    add(new THREE.TorusGeometry(0.150, 0.0068, 8, 48), silverMat, 0.015);
+    add(new THREE.TorusGeometry(0.150, 0.0068, 8, 48), silverMat, -0.015);
+    add(new THREE.TorusGeometry(0.118, 0.0045, 6, 44), silverMat, 0.016);
+    add(new THREE.TorusGeometry(0.062, 0.0055, 6, 32), silverMat, 0.019);
+    // wound magnetic tape (front & back)
+    add(new THREE.RingGeometry(0.060, 0.114, 48), tapeMat, 0.006);
+    add(new THREE.RingGeometry(0.060, 0.114, 48), tapeMat, -0.006);
+    add(new THREE.RingGeometry(0.090, 0.114, 48), tapeDkMat, 0.009);
+    add(new THREE.RingGeometry(0.060, 0.082, 48), tapeDkMat, 0.008);
+    // hub plate with 3 reel holes + center spindle (both faces)
+    add(new THREE.CircleGeometry(0.060, 30), hubMat, 0.020);
+    add(new THREE.CircleGeometry(0.060, 30), hubMat, -0.020);
+    [Math.PI / 2, Math.PI * 7 / 6, Math.PI * 11 / 6].forEach((a) => {
+      const h = add(new THREE.CircleGeometry(0.0155, 16), holeMat, 0.0215, a);
+      h.position.x = Math.cos(a) * 0.031; h.position.y = Math.sin(a) * 0.031;
+      h.scale.set(1.32, 0.92, 1);
+      const hb = add(new THREE.CircleGeometry(0.0155, 16), holeMat, -0.0215, a);
+      hb.position.x = Math.cos(a) * 0.031; hb.position.y = Math.sin(a) * 0.031;
+      hb.scale.set(1.32, 0.92, 1);
+    });
+    add(new THREE.CircleGeometry(0.0105, 14), holeMat, 0.0215);
+    add(new THREE.CircleGeometry(0.0105, 14), holeMat, -0.0215);
+    add(new THREE.TorusGeometry(0.014, 0.0035, 6, 20), silverMat, 0.0225);
+    jelly.add(g);
+    return g;
+  }
+  rig.reels.push({ grp: addReel(0.150, 0.635, 0.150), k: 1.0 });
+  rig.reels.push({ grp: addReel(-0.125, 0.445, 0.150), k: 0.82 });
+
+  const tapeLoop = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.165, 0.492, 0.152),
+    new THREE.Vector3(0.095, 0.420, 0.156),
+    new THREE.Vector3(0.030, 0.350, 0.158),
+    new THREE.Vector3(-0.030, 0.275, 0.158),
+    new THREE.Vector3(-0.105, 0.240, 0.158),
+    new THREE.Vector3(-0.190, 0.250, 0.158),
+    new THREE.Vector3(-0.255, 0.300, 0.158),
+    new THREE.Vector3(-0.285, 0.380, 0.158),
+    new THREE.Vector3(-0.270, 0.460, 0.158),
+    new THREE.Vector3(-0.215, 0.540, 0.156),
+    new THREE.Vector3(-0.110, 0.600, 0.152),
+    new THREE.Vector3(0.000, 0.635, 0.150)
+  ]);
+  const tapeLoopMat = new THREE.MeshStandardMaterial({ color: 0x6a4b4f, roughness: 0.55, metalness: 0.1, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide });
+  const tapeLoopMesh = new THREE.Mesh(new THREE.TubeGeometry(tapeLoop, 64, 0.0085, 6, false), tapeLoopMat);
+  tapeLoopMesh.renderOrder = 5;
+  jelly.add(tapeLoopMesh);
+
+  // ================= 4. NEON OSCILLATOR WAVEFORMS (cyan top / pink bottom) =================
+  const cyanCtrl = [
+    [-1.00, 0.02], [-0.88, 0.06], [-0.78, -0.04], [-0.68, 0.07], [-0.58, -0.05],
+    [-0.48, 0.04], [-0.40, 0.22], [-0.33, 0.85], [-0.26, 0.18], [-0.20, 0.55],
+    [-0.13, -0.18], [-0.07, 0.95], [-0.01, 0.05], [0.05, -0.60], [0.11, 0.30],
+    [0.17, -0.30], [0.24, 0.15], [0.33, -0.10], [0.42, 0.08], [0.52, -0.06],
+    [0.62, 0.06], [0.72, -0.04], [0.85, 0.04], [1.00, -0.02]
+  ];
+  const pinkCtrl = [
+    [-1.00, 0.00], [-0.88, -0.05], [-0.78, 0.06], [-0.68, -0.05], [-0.58, 0.06],
+    [-0.48, -0.04], [-0.38, 0.06], [-0.28, -0.03], [-0.20, 0.08], [-0.13, 0.55],
+    [-0.07, 0.92], [-0.01, -0.48], [0.05, 0.88], [0.11, -0.70], [0.17, 0.72],
+    [0.23, -0.42], [0.30, 0.32], [0.38, -0.22], [0.46, 0.24], [0.55, -0.10],
+    [0.66, 0.08], [0.78, -0.06], [0.90, 0.05], [1.00, -0.02]
+  ];
+  rig.waves.push(makeSynthWave(jelly, 0x3feeff, 0.715, 0.265, cyanCtrl));
+  rig.waves.push(makeSynthWave(jelly, 0xff5fd0, 0.475, 0.265, pinkCtrl));
+
+  // ================= 5. STUDIO MONITOR SPEAKER EARS =================
+  const earShellMat = mat('#9a98b6', 0.38, 0.20);
+  const earBaffleMat = mat('#7c7a95', 0.48, 0.12);
+  const earRubberMat = mat('#3a3a46', 0.72, 0.05);
+  const earConeMat = mat('#2a2a34', 0.50, 0.15);
+  const earDomeMat = mat('#3b3b47', 0.28, 0.40);
+  const earCapMat = mat('#1e1e26', 0.38, 0.15);
+  const earPlateMat = mat('#2c2c36', 0.45, 0.20);
+  const earPortMat = mat('#1d1d26', 0.60, 0.10);
+  const earScrewMat = mat('#55546b', 0.40, 0.50);
+
+  function buildEar(side) {
+    const pivot = new THREE.Group();
+    const box = makeRoundedBox(0.30, 0.44, 0.20, 0.075, earShellMat, 0.028);
+    box.position.y = 0.205;
+    pivot.add(box);
+    const baffle = makeRoundedBox(0.245, 0.385, 0.03, 0.055, earBaffleMat, 0.012);
+    baffle.position.set(0, 0.205, 0.094);
+    pivot.add(baffle);
+
+    // woofer (lower) — pumped on the beat
+    const woofer = new THREE.Group();
+    woofer.position.set(0, 0.125, 0.108);
+    const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.084, 0.012, 8, 30), earRubberMat); bezel.position.z = 0.004; woofer.add(bezel);
+    const surround = new THREE.Mesh(new THREE.TorusGeometry(0.074, 0.0095, 6, 26), earRubberMat); surround.position.z = 0.010; woofer.add(surround);
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.074, 0.036, 24), earConeMat);
+    cone.rotation.x = Math.PI / 2; cone.position.z = 0.006; woofer.add(cone);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.032, 16, 12), earCapMat);
+    cap.scale.set(1, 1, 0.55); cap.position.z = 0.022; woofer.add(cap);
+    pivot.add(woofer);
+    rig.woofers.push({ grp: woofer });
+
+    // tweeter dome (upper)
+    const tplate = new THREE.Mesh(new THREE.CylinderGeometry(0.060, 0.060, 0.012, 24), earPlateMat);
+    tplate.rotation.x = Math.PI / 2; tplate.position.set(0, 0.335, 0.106); pivot.add(tplate);
+    const tdom = new THREE.Mesh(new THREE.SphereGeometry(0.046, 18, 12), earDomeMat);
+    tdom.scale.set(1, 1, 0.55); tdom.position.set(0, 0.335, 0.112); pivot.add(tdom);
+    const tring = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.008, 8, 24), earRubberMat);
+    tring.position.set(0, 0.335, 0.116); pivot.add(tring);
+
+    // cyan power LED (inner-top corner) + bass port hole (outer-top corner)
+    const ledMat = glow('#9af4ff', 2.2);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 10), ledMat);
+    led.position.set(-side * 0.085, 0.385, 0.112); pivot.add(led);
+    rig.earLeds.push(ledMat);
+    const port = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.008, 16), earPortMat);
+    port.rotation.x = Math.PI / 2; port.position.set(side * 0.085, 0.385, 0.108); pivot.add(port);
+    // corner screws
+    [[-0.102, 0.375], [0.102, 0.375], [-0.102, 0.035], [0.102, 0.035]].forEach(([sx, sy]) => {
+      const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.006, 10), earScrewMat);
+      sc.rotation.x = Math.PI / 2; sc.position.set(sx, sy, 0.110); pivot.add(sc);
+    });
+    // back detail: recessed panel + port + brand strip (so the rear view isn't a blank slab)
+    const backPanel = makeRoundedBox(0.185, 0.30, 0.024, 0.04, earBaffleMat, 0.010);
+    backPanel.position.set(0, 0.215, -0.096); pivot.add(backPanel);
+    const backPort = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.010, 8, 22), earRubberMat);
+    backPort.position.set(0, 0.125, -0.106); pivot.add(backPort);
+    const backHole = new THREE.Mesh(new THREE.CircleGeometry(0.030, 18), earPortMat);
+    backHole.position.set(0, 0.125, -0.108); backHole.rotation.y = Math.PI; pivot.add(backHole);
+    const label = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.022, 0.006), earScrewMat);
+    label.position.set(0, 0.325, -0.109); pivot.add(label);
+    return pivot;
+  }
+  [-1, 1].forEach((side) => {
+    const ear = buildEar(side);
+    ear.position.set(side * 0.172, 1.118, 0.012);
+    ear.scale.setScalar(1.14);
+    const bz = -side * 0.24, bx = -0.06, by = side * 0.17;
+    ear.rotation.set(bx, by, bz);
+    jelly.add(ear);
+    if (side < 0) { rig.earL = ear; rig.earBaseL = { x: bx, z: bz }; }
+    else { rig.earR = ear; rig.earBaseR = { x: bx, z: bz }; }
+  });
+
+  // ================= 6. JELLY FLIPPER ARMS =================
+  const armGeo = new THREE.SphereGeometry(1, 20, 16);
   [-1, 1].forEach((side) => {
     const pivot = new THREE.Group();
-    pivot.position.set(side * 0.25, 1.12, 0);
+    pivot.position.set(side * 0.335, 1.21, 0.02);
     root.add(pivot);
-
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(side * 0.16, -0.16, 0.05),
-      new THREE.Vector3(side * 0.23, -0.40, 0.11)
-    ]);
-    const arm = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.026, 10, false), cableMat);
-    arm.castShadow = true;
+    const arm = new THREE.Mesh(armGeo, limbMat);
+    arm.scale.set(0.098, 0.235, 0.108);
+    arm.position.set(side * 0.050, -0.155, 0.012);
+    arm.renderOrder = 4;
     pivot.add(arm);
-
-    const hand = new THREE.Group();
-    hand.position.set(side * 0.23, -0.40, 0.11);
-    hand.rotation.set(0.25, 0, side * 0.28);
-    const hub = makeRoundedBox(0.11, 0.10, 0.06, 0.025, charcoal, 0.01);
-    hub.position.y = -0.04; hand.add(hub);
-    const fingerSpecs = [
-      { x: -0.032, z: 0.01, rz: -0.22, col: '#69c2b8', s: 0.85 },
-      { x: 0.0,    z: 0.015, rz: 0.0,  col: '#e3c87c', s: 1.05 },
-      { x: 0.032,  z: 0.0,  rz: 0.22,  col: '#e27a63', s: 0.9 }
-    ];
-    fingerSpecs.forEach((f) => {
-      const j = makeAudioJack(f.s, f.col);
-      j.position.set(f.x, -0.075, f.z);
-      j.rotation.z = f.rz;
-      hand.add(j);
-    });
-    pivot.add(hand);
+    pivot.rotation.z = side * 0.36;
     if (side < 0) rig.armL = pivot; else rig.armR = pivot;
   });
 
-  // --- 5. FLOATING SPEAKER/CRT HEAD ---
-  const head = new THREE.Group();
-  head.position.set(0, 1.54, 0.02);
-  rig.head = head;
-
-  const hShell = makeRoundedBox(0.58, 0.44, 0.36, 0.11, charcoal, 0.035);
-  head.add(hShell);
-  const bezel = makeRoundedBox(0.50, 0.36, 0.06, 0.085, cream, 0.02);
-  bezel.position.z = 0.165; head.add(bezel);
-  const screen = makeRoundedBox(0.41, 0.27, 0.03, 0.06, darkSlate, 0.01);
-  screen.position.z = 0.19; head.add(screen);
-
+  // ================= 7. JELLY LEGS + ANKLE TICKS + ROTARY-KNOB FEET =================
+  const hipY = 0.50;
+  const tickMat = mat('#35304c', 0.55, 0.1);
+  const knobBodyMat = mat('#3b3c47', 0.50, 0.30);
+  const knobDark = mat('#282932', 0.55, 0.25);
+  const knobTop = mat('#565873', 0.42, 0.35);
+  const ptrMat = mat('#b6b9d2', 0.40, 0.20);
+  const legGeo = new THREE.CylinderGeometry(0.105, 0.088, 0.34, 24);
   [-1, 1].forEach((side) => {
-    const eye = makeRoundedBox(0.055, 0.105, 0.015, 0.025, cyanGlow, 0.004);
-    eye.position.set(side * 0.095, 0.02, 0.205); head.add(eye);
-  });
-  for (let i = 0; i < 7; i++) {
-    const bh = [0.018, 0.038, 0.024, 0.048, 0.024, 0.038, 0.018][i];
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.014, bh, 0.012), cyanGlow);
-    bar.position.set(-0.06 + i * 0.02, -0.072, 0.205); head.add(bar);
-  }
-  [-1, 1].forEach((side) => {
-    const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.055, 18), darkSlate);
-    ear.rotation.z = Math.PI / 2; ear.position.set(side * 0.295, 0, -0.01); head.add(ear);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.012, 8, 18), charcoal);
-    ring.rotation.y = Math.PI / 2; ring.position.set(side * 0.32, 0, -0.01); head.add(ring);
-  });
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.20, hipY, 0.0);
+    root.add(pivot);
 
-  // --- 6. EARPHONE-CORD HAIR (hugging the head closely: crown → sides/back → jaw length) ---
-  const strandCount = 24;
-  for (let i = 0; i < strandCount; i++) {
-    const t = i / (strandCount - 1);
-    const ang = -0.12 * Math.PI + t * 1.24 * Math.PI; // sides + back, face stays clear
-    const layer = i % 3;
-    const ringR = 0.07 + layer * 0.045;
-    const sx = Math.cos(ang) * ringR;
-    const sz = -Math.sin(ang) * ringR * 0.8 - 0.03;
+    const leg = new THREE.Mesh(legGeo, limbMat);
+    leg.position.y = -0.155;
+    leg.renderOrder = 4;
+    pivot.add(leg);
 
-    // superellipse contour hugging the head box (rounded-rect like the shell)
-    const hx = 0.34 + layer * 0.014;   // clears the side headphone discs just slightly
-    const hz = 0.192 + layer * 0.012;  // close to the back of the head
-    const dx = Math.cos(ang), dz = -Math.sin(ang);
-    const nExp = 4;
-    const rho = 1 / Math.pow(Math.pow(Math.abs(dx) / hx, nExp) + Math.pow(Math.abs(dz) / hz, nExp), 1 / nExp);
-    const cxp = dx * rho, czp = dz * rho;
-    const dropY = -0.05 - layer * 0.05 - ((i * 7) % 3) * 0.015;
+    // ankle ruler tick marks
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * TAU;
+      const h = i % 4 === 0 ? 0.040 : 0.022;
+      const tk = new THREE.Mesh(new THREE.BoxGeometry(0.009, h, 0.009), tickMat);
+      tk.position.set(Math.sin(a) * 0.096, -0.283 + h / 2, Math.cos(a) * 0.096);
+      tk.rotation.y = a;
+      pivot.add(tk);
+    }
 
-    const p0 = new THREE.Vector3(sx, 0.20, sz);
-    const p1 = new THREE.Vector3(cxp * 0.72, 0.246 + (i % 2) * 0.02 + layer * 0.006, czp * 0.72);
-    const p2 = new THREE.Vector3(cxp * 0.985, 0.09 + layer * 0.03, czp * 0.985);
-    const p3 = new THREE.Vector3(cxp * 1.01, dropY, czp * 1.01);
+    // ribbed dark-gray rotary knob foot
+    const foot = new THREE.Group();
+    foot.position.set(0, 0.10 - hipY, 0.0);
+    const spin = new THREE.Group();
+    foot.add(spin);
+    const kMain = new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.140, 0.175, 32), knobBodyMat);
+    spin.add(kMain);
+    const kBase = new THREE.Mesh(new THREE.CylinderGeometry(0.142, 0.148, 0.022, 32), knobDark);
+    kBase.position.y = -0.084; spin.add(kBase);
+    const kTop = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.128, 0.024, 32), knobTop);
+    kTop.position.y = 0.090; spin.add(kTop);
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * TAU;
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.150, 0.018), knobDark);
+      rib.position.set(Math.sin(a) * 0.134, -0.006, Math.cos(a) * 0.134);
+      rib.rotation.y = a;
+      spin.add(rib);
+    }
+    const ptrSide = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.046, 0.012), ptrMat);
+    ptrSide.position.set(0, 0.01, 0.138); spin.add(ptrSide);
+    const ptrTop = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.007, 0.046), ptrMat);
+    ptrTop.position.set(0, 0.104, 0.062); spin.add(ptrTop);
+    pivot.add(foot);
 
-    const curve = new THREE.CatmullRomCurve3([p0, p1, p2, p3]);
-    const isCoral = i % 3 === 1;
-    const cord = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 18, 0.013, 8, false),
-      isCoral ? coral : cream
-    );
-    cord.castShadow = true;
-    head.add(cord);
-
-    const tipObj = i % 2 === 0 ? makeEarbud(isCoral ? '#e27a63' : '#ece8df') : makeAudioJack(0.62, isCoral ? '#e27a63' : '#e7e3d8');
-    tipObj.position.copy(p3);
-    tipObj.rotation.z = -Math.cos(ang) * 0.3;
-    tipObj.rotation.x = -Math.sin(ang) * 0.22;
-    head.add(tipObj);
-  }
-
-  // --- 7. BACK PANEL DETAIL ---
-  const backPlate = makeRoundedBox(0.38, 0.36, 0.035, 0.04, darkSlate, 0.01);
-  backPlate.position.z = -0.165; torso.add(backPlate);
-  ['#63e6ff', '#9bf0b8', '#ffd88a'].forEach((col, bi) => {
-    const bar = makeRoundedBox(0.24 - bi * 0.04, 0.035, 0.02, 0.008, glow(col, 0.85), 0.004);
-    bar.position.set(0, 0.08 - bi * 0.065, -0.182); torso.add(bar);
-  });
-  [-0.08, 0.08].forEach((bx) => {
-    const port = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.02, 12), mat('#e3c16f', 0.3, 0.8));
-    port.rotation.x = Math.PI / 2; port.position.set(bx, -0.11, -0.182); torso.add(port);
+    if (side < 0) { rig.legL = pivot; rig.footL = foot; rig.knobL = spin; }
+    else { rig.legR = pivot; rig.footR = foot; rig.knobR = spin; }
   });
 
-  root.add(head);
-
-  // --- 8. JETPACK BOOSTERS (hidden until 🚀 is on) ---
+  // ================= 8. JETPACK BOOSTERS (hidden until 🚀 is on) =================
   const jet = new THREE.Group();
-  jet.position.set(0, -0.01, -0.205);
-  torso.add(jet);
+  jet.position.set(0, 0.54, -0.47);
+  jelly.add(jet);
+  const saddle = makeRoundedBox(0.30, 0.15, 0.07, 0.03, mat('#242631', 0.5, 0.4), 0.014);
+  saddle.position.set(0, 0.10, 0.055);
+  jet.add(saddle);
   const podMat = mat('#2c2e38', 0.45, 0.55);
   const goldMat = mat('#e3c16f', 0.3, 0.8);
   [-1, 1].forEach((s) => {
     const pg = new THREE.Group();
-    pg.position.set(s * 0.225, 0.02, -0.02);
+    pg.position.set(s * 0.235, 0.02, -0.02);
     pg.rotation.z = s * 0.26;
     pg.rotation.x = 0.14;
     jet.add(pg);
-    // mount bracket to the back plate
     const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.09), mat('#262832', 0.5, 0.4));
     bracket.position.set(-s * 0.075, 0.04, 0.03); pg.add(bracket);
     const bc = s === -1 ? '#63e6ff' : '#ff6bd6';
@@ -827,13 +1027,16 @@ function buildMusicCreature() {
     const sp = addHalo(pg, 0, -0.24, 0, bc, 0.5, 0.55);
     rig.flames.push({ flame, fInner, sp });
   });
-  rig.jetLight = new THREE.PointLight(0x63e6ff, 0, 6, 2);
-  rig.jetLight.position.set(0, -0.15, -0.28);
+  rig.jetLight = new THREE.PointLight(0x63e6ff, 0, 5, 2);
+  rig.jetLight.position.set(0, -0.22, -0.34);
   jet.add(rig.jetLight);
   jet.visible = false;
   rig.jet = jet;
 
-  root.traverse((o) => { if (o.isMesh && !o.material.transparent && o.material !== cyanGlow) o.castShadow = true; });
+  // piano note flash slots (pianoPress writes rig.pads[n].flash — channels drive the waveforms)
+  for (let i = 0; i < 16; i++) rig.pads.push({ flash: 0, mesh: null, mat: null, base: 0 });
+
+  root.traverse((o) => { if (o.isMesh && !o.material.transparent && o.material !== eyeMat) o.castShadow = true; });
   return rig;
 }
 
@@ -1078,6 +1281,7 @@ let flipping = false, flipTime = 0, flipAngle = 0, flippedThisAir = false;
 let grinding = null;
 let squash = 0, squashV = 0;
 let walkPhase = 0, headFlash = 0, boardBlend = 0, boardPop = 0;
+let noteWave = [0, 0];
 let jetThrustNow = false, jetSparkAcc = 0, skidAcc = 0;
 let timeGlobal = 0;
 let camYaw = 0, camPitch = 0.24, yawEase = false, yawGoal = 0, camZoom = 1;
@@ -1182,7 +1386,7 @@ function setPiano(on) {
   if (on) {
     charging = false; charge = 0;
     yawEase = true; yawGoal = state.heading;
-    hint('건반을 눌러 연주해 보세요 · 가슴 MPC 패드가 반응해요', 3200);
+    hint('건반을 눌러 연주해 보세요 · 가슴 파형과 릴 테이프가 반응해요', 3200);
   } else {
     releaseAllNotes();
     yawEase = true; yawGoal = state.heading + Math.PI;
@@ -1568,15 +1772,16 @@ function update(dt) {
   }
   flipPivot.rotation.x = flipAngle;
 
-  // ---- character animation ----
+  // ---- character animation (신스-젤리: speaker ears · reels · waveforms · knob feet) ----
   const spNow = Math.hypot(state.vx, state.vz);
+  const spNorm = clamp(spNow / maxSpeed, 0, 1);
   boardBlend = damp(boardBlend, boardOn ? 1 : 0, 10, dt);
   boardPop = damp(boardPop, boardOn ? 1 : 0, 16, dt);
-  const swing = clamp(spNow / maxSpeed, 0, 1) * (1 - boardBlend) * (state.grounded ? 1 : 0.22);
+  const swing = spNorm * (1 - boardBlend) * (state.grounded ? 1 : 0.22);
   if (spNow > 0.25) walkPhase += dt * (6.2 + spNow * 0.9) * (boardOn ? 0.35 : 1);
   const s = Math.sin(walkPhase);
 
-  // legs / feet
+  // legs & rotary-knob feet
   const legSwing = s * 0.62 * swing;
   rig.legL.rotation.x = legSwing - 0.20 * boardBlend;
   rig.legR.rotation.x = -legSwing + 0.20 * boardBlend;
@@ -1584,21 +1789,17 @@ function update(dt) {
   rig.legR.rotation.z = 0.10 * boardBlend;
   rig.footL.rotation.x = -rig.legL.rotation.x * 0.72;
   rig.footR.rotation.x = -rig.legR.rotation.x * 0.72;
+  const knobSpin = (spNow * 2.2 + 4 * boardBlend) * dt;
+  rig.knobL.rotation.y -= knobSpin;
+  rig.knobR.rotation.y += knobSpin;
 
-  // arms (cross swing opposite to legs; open out on the board)
+  // jelly flipper arms (cross swing opposite to legs; open out on the board)
   const armSwing = s * 0.5 * swing;
   const armSway = Math.sin(timeGlobal * 2.1) * (0.05 + 0.05 * boardBlend);
   rig.armL.rotation.x = -armSwing - 0.22 * boardBlend - charge * 0.3;
   rig.armR.rotation.x = armSwing - 0.22 * boardBlend - charge * 0.3;
-  rig.armL.rotation.z = -0.30 * boardBlend - armSway;
-  rig.armR.rotation.z = 0.30 * boardBlend + armSway;
-
-  // floating head bounce
-  rig.head.position.y = 1.54 + Math.sin(timeGlobal * 2.0) * 0.018 + Math.abs(s) * 0.036 * swing
-    + (state.grounded ? 0 : clamp(state.vy * 0.008, -0.045, 0.05)) - charge * 0.055;
-  rig.head.position.z = 0.02 + Math.sin(timeGlobal * 1.3) * 0.006;
-  rig.head.rotation.z = Math.sin(timeGlobal * 1.1) * 0.025 + Math.sin(walkPhase) * 0.05 * swing;
-  rig.head.rotation.x = 0.02 * Math.sin(timeGlobal * 0.9) + charge * 0.1 - (state.grounded ? 0 : clamp(state.vy * 0.006, -0.08, 0.08));
+  rig.armL.rotation.z = -0.36 - 0.30 * boardBlend - armSway;
+  rig.armR.rotation.z = 0.36 + 0.30 * boardBlend + armSway;
 
   // body squash & lean
   squashV += (-190 * squash - 15 * squashV) * dt;
@@ -1609,28 +1810,87 @@ function update(dt) {
   body.scale.set(sxz, sy, sxz);
   body.position.y = Math.abs(s) * 0.045 * swing;
   const steer = touchMode && stickPid !== null ? stickKX : ix;
-  const leanX = 0.06 * clamp(spNow / maxSpeed, 0, 1) + 0.10 * boardBlend + charge * 0.24
+  const leanX = 0.06 * spNorm + 0.10 * boardBlend + charge * 0.24
     - (state.grounded ? 0 : clamp(state.vy * 0.006, -0.10, 0.10));
   body.rotation.x = damp(body.rotation.x, leanX, 12, dt);
   body.rotation.z = damp(body.rotation.z, -steer * 0.15 * boardBlend - Math.sin(walkPhase) * 0.04 * swing + Math.sin(timeGlobal * 1.4) * 0.012, 12, dt);
 
-  // pads (idle shimmer + piano note flash, held notes stay lit)
+  // note flashes (piano notes → waveform channels, ears, woofers, reels)
   headFlash = Math.max(0, headFlash - dt * 2.6);
   for (const n in heldNotes) {
     if (heldNotes[n].size > 0) {
       const pad = rig.pads[+n];
       if (pad) pad.flash = Math.max(pad.flash, 0.9);
       headFlash = Math.max(headFlash, 0.5);
+      const wch = +n < 7 ? 0 : 1;
+      noteWave[wch] = Math.max(noteWave[wch], 0.85);
     }
   }
-  rig.headGlowMat.emissiveIntensity = 1.1 + headFlash * 1.5 + (pianoOpen ? 0.16 : 0);
+  let fCyan = 0, fPink = 0;
   for (let i = 0; i < rig.pads.length; i++) {
     const p = rig.pads[i];
     p.flash = Math.max(0, p.flash - dt * 2.8);
-    const idle = i < 15 ? 0.10 * Math.sin(timeGlobal * 1.7 + i * 0.65) : 0;
-    p.mat.emissiveIntensity = p.base + idle + p.flash * 3.4 + (pianoOpen && i < 13 ? 0.12 : 0);
-    p.mesh.scale.setScalar(1 + p.flash * 0.42);
+    if (i < 7) fCyan = Math.max(fCyan, p.flash);
+    else if (i < 13) fPink = Math.max(fPink, p.flash);
   }
+  noteWave[0] = Math.max(0, noteWave[0] - dt * 2.4);
+  noteWave[1] = Math.max(0, noteWave[1] - dt * 2.4);
+  fCyan = Math.max(fCyan, noteWave[0]); fPink = Math.max(fPink, noteWave[1]);
+  const fTotal = Math.max(fCyan, fPink);
+  const airKick = state.grounded ? 0 : clamp(state.vy * 0.01, -0.14, 0.14);
+  const beat = 0.5 + 0.5 * Math.sin(timeGlobal * (pianoOpen ? 7.4 : 3.6));
+  const vib = jetThrustNow ? 0.5 + 0.5 * Math.sin(timeGlobal * 31) : 0;
+
+  // cyan dot eyes (glow + blink + halo)
+  rig.eyeMat.emissiveIntensity = 0.78 + headFlash * 1.05 + (pianoOpen ? 0.2 : 0) + 0.14 * Math.sin(timeGlobal * 2.1);
+  const bcyc = (timeGlobal % 4.7) / 4.7;
+  const blink = bcyc > 0.965 ? Math.sin((bcyc - 0.965) / 0.035 * Math.PI) : 0;
+  for (let i = 0; i < rig.eyes.length; i++) {
+    const e = rig.eyes[i];
+    e.mesh.scale.set(0.95 * (1 + headFlash * 0.10), 1.02 * (1 - blink * 0.85) * (1 + headFlash * 0.08), 0.62);
+    e.halo.material.opacity = 0.34 + headFlash * 0.45 + 0.07 * Math.sin(timeGlobal * 3.1 + i);
+    const hs = e.baseHalo * (1 + headFlash * 0.45) * (1 - blink * 0.35);
+    e.halo.scale.set(hs, hs, 1);
+  }
+  for (let i = 0; i < rig.earLeds.length; i++) rig.earLeds[i].emissiveIntensity = 2.0 + beat * 0.9 + fTotal * 1.2;
+
+  // studio-monitor speaker ears: wiggle on move/jump/jet/piano, woofers pump on the beat
+  const earWig = Math.sin(timeGlobal * 2.3) * 0.028 + s * 0.085 * swing
+    + (pianoOpen ? Math.sin(timeGlobal * 10.5) * 0.05 * fTotal : 0) + charge * 0.09 + vib * 0.05;
+  const earTilt = -spNorm * 0.10 * (1 - boardBlend * 0.4) + boardBlend * 0.06 - airKick * 1.5 - charge * 0.06;
+  const earSplay = Math.abs(airKick) * 0.40 + vib * 0.06;
+  rig.earL.rotation.z = rig.earBaseL.z + earWig + earSplay;
+  rig.earR.rotation.z = rig.earBaseR.z + earWig - earSplay;
+  rig.earL.rotation.x = damp(rig.earL.rotation.x, rig.earBaseL.x + earTilt, 14, dt);
+  rig.earR.rotation.x = damp(rig.earR.rotation.x, rig.earBaseR.x + earTilt, 14, dt);
+  for (let i = 0; i < rig.woofers.length; i++) {
+    const w = rig.woofers[i];
+    const pump = beat * 0.28 + fTotal * 0.85 + vib * 0.45;
+    w.grp.scale.set(1 + pump * 0.06, 1 + pump * 0.06, 1 + pump * 0.52);
+  }
+
+  // reel tapes spin: slow idle, faster with speed / board / jet / playing
+  const reelSpd = 0.55 + spNorm * 4.2 + boardBlend * 3.2 + (jetThrustNow ? 2.2 : 0) + fTotal * 5.0;
+  for (let i = 0; i < rig.reels.length; i++) {
+    const rr = rig.reels[i];
+    rr.grp.rotation.z -= reelSpd * rr.k * dt;
+  }
+
+  // neon oscillator waveforms: amplitude pulse + glow on notes / motion
+  const waveSpeed = spNorm * 0.10 + boardBlend * 0.08 + vib * 0.12;
+  const ampCyan = 0.80 + 0.07 * Math.sin(timeGlobal * 1.8) + 0.04 * Math.sin(timeGlobal * 4.3)
+    + waveSpeed + fCyan * 0.52 + (pianoOpen ? 0.07 : 0);
+  const ampPink = 0.80 + 0.07 * Math.sin(timeGlobal * 1.8 + 1.9) + 0.04 * Math.sin(timeGlobal * 4.3 + 1)
+    + waveSpeed + fPink * 0.52 + (pianoOpen ? 0.07 : 0);
+  rig._waveAmp = [ampCyan, ampPink]; rig._waveGlow = [fCyan, fPink];
+  updateSynthWave(rig.waves[0], ampCyan, fCyan, timeGlobal, 0.0);
+  updateSynthWave(rig.waves[1], ampPink, fPink, timeGlobal, 2.1);
+  rig.coreLight.intensity = 0.55 + 0.14 * Math.sin(timeGlobal * 2.2) + fTotal * 1.5 + vib * 0.5;
+  if (!rig._coreCol) rig._coreCol = new THREE.Color();
+  rig._coreCol.set(fPink > fCyan ? 0xff7bd6 : 0x6fe6ff);
+  rig.coreLight.color.lerp(rig._coreCol, 1 - Math.exp(-dt * 8));
+  rig.coreHalo.material.opacity = 0.22 + 0.05 * Math.sin(timeGlobal * 1.6) + fTotal * 0.24;
+  rig.jellyMat.emissiveIntensity = 0.85 + fTotal * 0.22 + 0.05 * Math.sin(timeGlobal * 1.9);
 
   // board placement & pose
   const showBoard = boardOn || boardPop > 0.04;
@@ -1687,7 +1947,7 @@ function update(dt) {
       f.sp.material.opacity = 0.32 + 0.5 * thrustAmt * flick;
       f.sp.scale.setScalar(0.34 + 0.5 * thrustAmt);
     }
-    rig.jetLight.intensity = 6 + 16 * thrustAmt * (0.85 + 0.15 * Math.sin(timeGlobal * 40));
+    rig.jetLight.intensity = 1.6 + 4.2 * thrustAmt * (0.85 + 0.15 * Math.sin(timeGlobal * 40));
     if (jetThrustNow) {
       jetSparkAcc += dt;
       if (jetSparkAcc > 0.038) {
@@ -1794,6 +2054,17 @@ window.__proto = {
       jumpLabel: $('jumpLabel').textContent, jumpArrow: $('jumpArrow').textContent,
       camYaw: +camYaw.toFixed(2), cam: { y: +camera.position.y.toFixed(2), focusY: +camFocus.y.toFixed(2), dist: +camera.position.distanceTo(camFocus).toFixed(2), pitch: +camPitch.toFixed(2), aspect: +camera.aspect.toFixed(3) }, padsFlashing: rig.pads.filter((p) => p.flash > 0.08).length,
       padFlash: rig.pads.map((p) => +p.flash.toFixed(2)),
+      jelly: { opacity: rig.jellyMat.opacity, transparent: rig.jellyMat.transparent, depthWrite: rig.jellyMat.depthWrite, roughness: rig.jellyMat.roughness, emissive: '#' + rig.jellyMat.emissive.getHexString(), emissiveIntensity: +rig.jellyMat.emissiveIntensity.toFixed(2), sideFront: rig.jellyMat.side === THREE.FrontSide },
+      reelRot: rig.reels.map((r) => +r.grp.rotation.z.toFixed(3)),
+      waveAmp: rig._waveAmp ? rig._waveAmp.map((v) => +v.toFixed(2)) : null,
+      waveGlow: rig._waveGlow ? rig._waveGlow.map((v) => +v.toFixed(2)) : null,
+      waveCoreColors: rig.waves.map((w) => '#' + w.matCore.color.getHexString()),
+      earRot: [+rig.earL.rotation.z.toFixed(3), +rig.earR.rotation.z.toFixed(3)],
+      earTilt: +rig.earL.rotation.x.toFixed(3),
+      wooferZ: [+rig.woofers[0].grp.scale.z.toFixed(2), +rig.woofers[1].grp.scale.z.toFixed(2)],
+      eyeGlow: +rig.eyeMat.emissiveIntensity.toFixed(2),
+      coreLight: +rig.coreLight.intensity.toFixed(2),
+      knobRot: +rig.knobL.rotation.y.toFixed(3),
       audio: ac ? ac.state : 'none', voices: Object.keys(voices).length,
       ui: { stick: box('stick'), jump: box('jumpBtn'), features: box('features'), brand: box('brand'), piano: box('piano'), keys: box('keys'), pcHint: box('pcHint') }
     };
