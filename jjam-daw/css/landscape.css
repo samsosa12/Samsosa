@@ -1,0 +1,230 @@
+/* JJ:AM DAW — landscape.css : dedicated landscape-phone split studio + desktop layouts */
+
+/* ================= LANDSCAPE PHONE (844×390 etc.) ================= */
+@media (orientation: landscape) and (max-height: 540px) {
+  /* topbar → single compact row */
+  .topbar { flex-direction: row; align-items: center; gap: 10px; padding: calc(3px + var(--safe-t)) 10px 3px; height: calc(42px + var(--safe-t)); }
+  .tb-row1 { height: auto; flex: 0 0 auto; gap: 6px; }
+  .tb-row2 { flex-direction: row; align-items: center; flex: 1; min-width: 0; gap: 8px; }
+  .master-mini { display: none; }
+  .proj-chip { max-width: 122px; height: 26px; }
+  .proj-chip i { display: none; }
+  .t-btn { height: 30px; min-width: 30px; padding: 0 6px; border-radius: 8px; }
+  .t-btn.play { width: 40px; }
+  .bpm-box { height: 30px; } .bpm-box button { width: 20px; }
+  .bpm-val b { font-size: 12.5px; }
+  .pos-box { height: 30px; padding: 0 6px; font-size: 10.5px; }
+  .pos-box b { font-size: 11.5px; }
+  .solo-badge { align-self: center; }
+  .brand-t b { font-size: 14px; }
+
+  .nav { height: 36px; padding-bottom: 0; }
+  .nav button { flex-direction: row; gap: 6px; font-size: 10.5px; }
+  .nav button.on::before { left: 18%; right: 18%; }
+
+  /* ---- piano : 2-pane ---- */
+  .piano-wrap { flex-direction: row; gap: 8px; padding: 6px 8px 8px; }
+  .piano-side { width: 254px; flex: 0 0 254px; gap: 4px; overflow: hidden; }
+  .piano-side .keysrow { justify-content: flex-start; gap: 3px; overflow: visible; flex-wrap: wrap; row-gap: 3px; }
+  .kchip { flex: 1 1 14%; min-width: 24px; height: 21px; font-size: 9.5px; }
+  .cpad { min-height: 0; height: 42px; padding: 4px 5px 3px 7px; }
+  .cpad b { font-size: 12px; }
+  .cpad span { display: none; }
+  .chord-grid { gap: 4px; }
+  .piano-stage { gap: 4px; }
+  .kb-bar { gap: 5px; }
+  .kb-hint { display: none; }
+  .keyboard { min-height: 100px; }
+  .wkey .klabel { padding-bottom: 0; font-size: 9px; bottom: 2px; position: absolute; }
+
+  /* ---- mpc : 2-pane ---- */
+  .mpc-wrap { flex-direction: row; gap: 8px; padding: 6px 8px 8px; }
+  .mpc-main { flex: 1.12; min-width: 0; gap: 5px; }
+  .mpc-side { width: 332px; flex: 0 0 332px; overflow-y: auto; gap: 5px; }
+  .padgrid { min-height: 0; gap: 6px; }
+  .mpad { padding: 5px 7px; border-radius: 12px; }
+  .mpad b { font-size: 11px; }
+  .pe-ctl { gap: 2px 10px; }
+  .mpc-padedit { padding: 5px 8px 6px; }
+  .shead, .srow { grid-template-columns: 78px repeat(16, minmax(0, 1fr)); }
+  .srow { height: 17.5px; }
+
+  /* ---- tracks ---- */
+  .subtabs { padding: 4px 8px 0; gap: 4px; }
+  .subtabs button { padding: 5px 4px; font-size: 10.5px; border-radius: 8px; }
+  #sub-arrange { padding: 5px 6px 6px; gap: 4px; }
+  .arr-toolbar .btn-accent { padding: 5px 8px; font-size: 10.5px; }
+  .arr-toolbar .btn-ghost, .arr-toolbar .toggle-chip { padding: 4px 7px; font-size: 10px; }
+  .arr-body { gap: 5px; }
+  .arr-right { flex: 0 0 366px; width: 366px; }
+  .arr-bottom { display: none; }
+  .arr-right .insp { padding: 5px 6px; gap: 5px; }
+  .arr-right .insp-row { gap: 4px; }
+  .arr-right .insp-name { flex: 1 1 54px; font-size: 11px; padding: 4px 5px; }
+  .arr-right .sw { width: 13px; height: 13px; }
+  .arr-right .swatches { gap: 2px; }
+  .arr-right .insp-acts .icon-btn { width: 24px; height: 24px; }
+  .arr-right .insp-acts .btn-ghost { padding: 4px 6px; font-size: 10px; }
+  .arr-right .insp-sl { flex: 1 1 26px; min-width: 24px; }
+  .arr-right .insp-val { min-width: 32px; font-size: 8.5px; }
+  .arr-right .ms { width: 22px; height: 19px; }
+  .arr-right .btn-ghost.sm { padding: 4px 6px; font-size: 10px; }
+  .arr-right .insp-badge { font-size: 9px; padding: 3px 5px; }
+  .arr-right .chip-select.sm { max-width: 86px; }
+  .add-drawer { padding: 5px 7px; gap: 4px; }
+  .add-card { padding: 5px 6px; flex-direction: row; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .add-card span { display: none; }
+  .add-card svg { margin: 0; }
+
+  /* roll embedded in the right pane (narrow) — stacked & compact */
+  #arrRollHost { flex: 1; min-height: 0; }
+  #arrRollHost .roll-panel { padding: 3px 4px 4px; gap: 3px; }
+  #arrRollHost .roll-panel .roll-head { display: none; }
+  #arrRollHost .roll-tools { gap: 3px; row-gap: 3px; flex-wrap: wrap; overflow: visible; }
+  #arrRollHost .roll-tools .seg button { padding: 3px 5px; font-size: 9.5px; }
+  #arrRollHost .roll-tools .chip.sm { padding: 2px 5px; font-size: 9px; }
+  #arrRollHost .roll-tools .zoomrow .icon-btn { width: 22px; height: 22px; font-size: 11px; }
+  #arrRollHost .roll-tools .zoomrow span { min-width: 24px; font-size: 8.5px; }
+  #arrRollHost .roll-tools .toggle-chip { padding: 3px 5px; font-size: 9px; }
+  #arrRollHost .roll-main { min-height: 70px; }
+  #arrRollHost .roll-keys { flex-basis: 38px; }
+  #arrRollHost .roll-notebar { min-height: 20px; font-size: 9px; }
+  #arrRollHost .roll-notebar .muted { font-size: 9px; }
+  .roll-clipops button { padding: 3px 5px; font-size: 9.5px; }
+  .roll-head > .btn-ghost.sm { padding: 3px 6px; font-size: 9.5px; }
+  .roll-notebar { min-height: 22px; font-size: 9px; }
+  .roll-keys { flex-basis: 44px; }
+
+  /* ---- mixer : strips | fx pane | fixed master ---- */
+  .mixer-body { grid-template-columns: minmax(0, 1fr) 228px 62px; grid-template-rows: minmax(0, 1fr); grid-template-areas: "strips fx master"; padding: 5px 6px 6px; gap: 5px; }
+  .mstrip { flex: 1 0 60px; min-width: 60px; max-width: 96px; }
+  .ms-faderrow { min-height: 40px; }
+  .eq-curve { height: 38px; }
+  .fxp-body { gap: 5px; padding: 5px 6px 6px; }
+  .fx-title { font-size: 8.5px; }
+  .fxk { padding: 2px 3px 1px; }
+
+  /* ---- mic : 2-pane ---- */
+  .mic-wrap { flex-direction: row; gap: 8px; padding: 5px 8px 6px; }
+  .mic-main { flex: 1; min-width: 0; }
+  .mic-display { flex: 1; height: auto; min-height: 110px; }
+  .mic-wave-wrap { height: 74px; flex: 0 0 auto; }
+  .mic-side { width: 356px; flex: 0 0 356px; gap: 5px; }
+  .mic-rec-btn { height: 38px; font-size: 12px; }
+  .mic-hint { display: none; }
+  .mic-clipctl { padding: 5px 8px; gap: 3px; }
+  .mc-row { grid-template-columns: 44px minmax(0, 1fr) 40px; }
+  .mc-btns button { padding: 4px 4px; font-size: 9.5px; }
+
+  /* ---- XY FX : 2-pane ---- */
+  .xy-wrap { flex-direction: row; gap: 10px; padding: 6px 10px 8px; overflow: hidden; }
+  .xy-left { width: 318px; flex: 0 0 318px; gap: 5px; }
+  .xy-modes { gap: 4px; }
+  .xy-mode { padding: 4px 2px; }
+  .xy-pad { flex: 1; aspect-ratio: auto; min-height: 0; max-height: none; width: 100%; margin: 0; border-radius: 16px; }
+  .xy-right { flex: 1; min-width: 0; overflow-y: auto; gap: 6px; }
+  .xy-desc { padding: 7px 9px; font-size: 10.5px; }
+
+  /* ---- screens ---- */
+  .screen-wrap { padding: 5px 10px 6px; }
+  .screen-body { gap: 6px; }
+  .gbody li { font-size: 10.5px; }
+  .lib-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ================= DESKTOP / TABLET LANDSCAPE ================= */
+@media (min-width: 900px) and (min-height: 600px) {
+  .topbar { padding: 9px 18px 8px; gap: 6px; }
+  .tb-row1 { height: 32px; }
+  .tb-row2 { flex-direction: row; align-items: center; gap: 10px; }
+  .transport { gap: 8px; }
+  .proj-chip { max-width: 220px; font-size: 12.5px; }
+  .solo-badge { align-self: center; }
+  .nav button { flex-direction: row; gap: 8px; font-size: 12px; }
+  .nav button.on::before { left: 30%; right: 30%; }
+
+  /* piano : side + stage */
+  .piano-wrap { flex-direction: row; gap: 14px; padding: 14px 18px 16px; max-width: 1340px; margin: 0 auto; width: 100%; }
+  .piano-side { width: 376px; flex: 0 0 376px; gap: 8px; }
+  .piano-side .keysrow { gap: 4px; }
+  .kchip { height: 28px; font-size: 11px; }
+  .chord-grid { gap: 8px; }
+  .cpad { min-height: 56px; padding: 8px 8px 7px 11px; }
+  .cpad b { font-size: 15px; }
+  .cpad span { font-size: 9px; }
+  .kb-hint { font-size: 11px; }
+  .keyboard { min-height: 200px; max-height: 560px; }
+  .wkey .klabel { font-size: 12px; padding-bottom: 12px; }
+  .bkey { height: 62%; }
+
+  /* mpc : pads + side */
+  .mpc-wrap { flex-direction: row; gap: 14px; padding: 14px 18px 16px; max-width: 1280px; margin: 0 auto; width: 100%; }
+  .mpc-main { flex: 1 1 600px; max-width: 640px; }
+  .padgrid { min-height: 0; gap: 9px; }
+  .mpad { padding: 10px 12px; }
+  .mpad b { font-size: 15px; }
+  .mpad .pl { font-size: 10px; }
+  .mpc-side { width: 384px; flex: 0 0 384px; gap: 8px; }
+  .mpc-padedit { padding: 9px 12px 10px; }
+  .pe-ctl { gap: 5px 18px; }
+  .pe-row { font-size: 10.5px; grid-template-columns: 32px minmax(0, 1fr) 56px; }
+  .pe-row b { font-size: 10.5px; }
+  .step-top { font-size: 12px; }
+  .shead, .srow { grid-template-columns: 112px repeat(16, minmax(0, 1fr)); }
+  .srow { height: 27px; }
+  .srow-label { font-size: 10px; }
+  .srow-play { width: 18px; height: 18px; font-size: 8px; }
+
+  /* tracks */
+  .subtabs { padding: 8px 18px 0; gap: 6px; max-width: 1340px; margin: 0 auto; width: 100%; }
+  .subtabs button { padding: 8px 6px; font-size: 12.5px; }
+  #sub-arrange { padding: 8px 14px 10px; gap: 6px; }
+  .arr-toolbar { max-width: 1312px; margin: 0 auto; width: 100%; }
+  .arr-body { max-width: 1312px; margin: 0 auto; width: 100%; }
+  .arr-right { flex: 0 0 470px; width: 470px; }
+  .arr-bottom { display: none; }
+  .arr-right .insp { padding: 8px 9px; gap: 7px; }
+  .arr-right .insp-name { flex: 1 1 80px; font-size: 12px; }
+  .arr-right .sw { width: 16px; height: 16px; }
+  .add-drawer { max-width: 1312px; margin: 0 auto; width: 100%; }
+  .add-card { padding: 10px; }
+  .add-card b { font-size: 12px; }
+  .add-card span { font-size: 9.5px; }
+  .add-cards { max-width: 720px; }
+
+  /* mixer : strips | fx | fixed master */
+  .mixer-body { grid-template-columns: minmax(0, 1fr) 300px 74px; grid-template-rows: minmax(0, 1fr); grid-template-areas: "strips fx master"; padding: 10px 14px; gap: 8px; }
+  .mstrip { flex: 1 0 76px; min-width: 76px; max-width: 110px; gap: 6px; padding-bottom: 8px; }
+  .ms-name { font-size: 12px; }
+  .ms-ms .ms { width: 30px; height: 22px; }
+  .ms-db { font-size: 10px; }
+  .ms-fxbtn { height: 24px; font-size: 9.5px; }
+  .eq-curve { height: 56px; }
+  .fxp-body { padding: 8px 10px 10px; gap: 8px; }
+  .fxk label { font-size: 8.5px; }
+  .fxk b { font-size: 9.5px; }
+  .fx-title { font-size: 10px; }
+
+  /* mic */
+  .mic-wrap { flex-direction: row; gap: 14px; padding: 12px 18px; max-width: 1280px; margin: 0 auto; width: 100%; }
+  .mic-main { flex: 1; }
+  .mic-display { height: 240px; }
+  .mic-wave-wrap { height: 150px; }
+  .mic-side { width: 388px; flex: 0 0 388px; }
+  .mic-rec-btn { height: 52px; font-size: 14px; }
+  .mc-row { font-size: 10.5px; }
+
+  /* xy */
+  .xy-wrap { flex-direction: row; gap: 16px; padding: 14px 18px; max-width: 1180px; margin: 0 auto; width: 100%; overflow: hidden; }
+  .xy-left { width: 440px; flex: 0 0 440px; gap: 10px; }
+  .xy-pad { flex: 1; aspect-ratio: auto; max-height: 460px; width: 100%; margin: 0; }
+  .xy-right { flex: 1; gap: 10px; }
+  .xy-desc { font-size: 12.5px; padding: 12px 14px; }
+
+  /* screens */
+  .screen-wrap { max-width: 1120px; margin: 0 auto; width: 100%; padding: 12px 18px; }
+  .screen-head h2 { font-size: 18px; }
+  .gbody li { font-size: 12px; }
+  .lib-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lc-btns button { font-size: 11px; padding: 8px 6px; }
+}

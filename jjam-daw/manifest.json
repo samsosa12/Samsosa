@@ -1,0 +1,19 @@
+{
+  "name": "JJ:AM DAW — Mobile Music Studio",
+  "short_name": "JJ:AM DAW",
+  "description": "Mobile-first creative music studio: piano with scale lock & chord/arp strip, 16-pad MPC with note repeat & step sequencer, piano roll, mic-to-pad auto-slice, sampler, XY performance FX, mixing & mastering, WAV export.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#06070c",
+  "theme_color": "#0a0c13",
+  "lang": "ko",
+  "categories": ["music", "productivity", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
