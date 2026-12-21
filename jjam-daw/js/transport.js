@@ -211,6 +211,8 @@
 
     /* ---------- live recording ---------- */
     _armRec(track, mode, beat) {
+      // one history snapshot per recording take (all notes captured inside are batched)
+      if (window.Undo) { Undo.mark(); Undo.suspend++; }
       this.recording = true;
       this.recMode = mode;
       this.recTrackId = track.id;
@@ -289,6 +291,7 @@
       }
       this.recording = false; this.recMode = null;
       this.touchAfterRec = true;
+      if (window.Undo && Undo.suspend > 0) Undo.suspend--;
       Store.touch();
       this._emit();
     },

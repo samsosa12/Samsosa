@@ -241,3 +241,120 @@
   .lib-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lc-btns button { font-size: 11px; padding: 8px 6px; }
 }
+
+/* ================= iOS Safari FOCUS AUTO-ZOOM GUARD =================
+   iOS Safari zooms the whole page when a focused <input>/<select> renders
+   text smaller than 16px. On touch devices keep ≥16px text and recover the
+   compact studio look with tighter padding/line-height instead of tiny type. */
+@media (pointer: coarse), (hover: none) {
+  input, select, textarea { font-size: 16px !important; }
+  .txt { font-size: 16px; padding: 4px 9px; min-height: 36px; line-height: 1.25; }
+  .insp-name, .arr-right .insp-name { font-size: 16px; padding: 3px 6px; min-height: 30px; line-height: 1.2; }
+  .chip-select, .chip-select.sm, .arr-right .chip-select.sm,
+  .arr-right .insp-preset, .arr-right .insp-kit {
+    font-size: 16px; padding: 2px 6px; min-height: 30px; line-height: 1.2; max-width: 150px;
+  }
+  .arr-right .chip-select.sm { max-width: 124px; }
+  .ctlrow .chip-select { max-width: 168px; }
+}
+
+/* ================= EMBED / IN-GAME INSTRUMENT DOCK =================
+   ?mode=instrument / ?embed=piano|mpc : only a compact bottom sheet (slim strip + piano/MPC)
+   over a transparent top so the host 3D game stays visible. ?embed=tracks : tracks studio tab. */
+.embed-bar { display: flex; align-items: center; gap: 6px; padding: 5px 8px; height: 38px; box-sizing: border-box;
+  background: rgba(9, 11, 18, .97); border: 1px solid var(--line2); border-bottom: none; border-radius: 16px 16px 0 0;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); position: relative; z-index: 30; flex: 0 0 auto; }
+[hidden].embed-bar { display: none !important; }
+.eb-seg { display: flex; background: #0c0f18; border: 1px solid var(--line); border-radius: 9px; padding: 2px; gap: 2px; flex: 0 0 auto; }
+.eb-seg button { background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 800; padding: 4px 7px; border-radius: 7px; display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+.eb-seg button i { font-style: normal; font-size: 11px; }
+.eb-seg button.on { background: var(--card2); color: #fff; box-shadow: inset 0 0 0 1px var(--line2); }
+.eb-ctl { display: flex; align-items: center; gap: 5px; margin-left: auto; min-width: 0; }
+.eb-title { font-size: 11px; font-weight: 800; color: var(--cyan); white-space: nowrap; }
+.eb-oct { display: flex; align-items: center; gap: 2px; background: #0c0f18; border: 1px solid var(--line); border-radius: 8px; padding: 1px 2px; }
+.eb-oct button { width: 26px; height: 26px; background: none; border: none; color: var(--text); font-size: 16px; font-weight: 800; padding: 0; line-height: 1; }
+.eb-oct span { font-family: var(--mono); font-size: 10px; min-width: 52px; text-align: center; color: var(--text); white-space: nowrap; }
+.eb-btn { height: 28px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--text);
+  font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; flex: 0 0 auto; }
+.eb-btn.sm { padding: 0 8px; }
+.eb-btn.on { background: rgba(34, 211, 238, .16); border-color: var(--cyan); color: #bff4ff; }
+.eb-btn.rec i { width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+.eb-btn.rec.on { background: linear-gradient(135deg, #ff4d5e, #ff7a5e); color: #2a0508; border-color: transparent; }
+.eb-btn.rec.on i { background: #2a0508; border-radius: 1px; }
+.eb-btn.close { width: 30px; padding: 0; color: var(--muted); }
+.eb-select { background: #0c0f18; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 0 4px; height: 30px; max-width: 118px; min-width: 0; font-weight: 700; }
+.embed-bar.track-bar .eb-rec { display: none; }
+
+/* transparent host passthrough: only the bottom dock is drawn */
+html.embed-instrument, html.embed-instrument body { background: transparent !important; }
+html.embed-instrument body::before { display: none; }
+body.embed-instrument #app { display: flex; flex-direction: column; justify-content: flex-end; height: 100vh; height: 100dvh; padding-bottom: env(safe-area-inset-bottom, 0px); }
+body.embed-instrument .topbar, body.embed-instrument .nav { display: none !important; }
+body.embed-instrument #embedBar { display: flex; }
+body.embed-instrument #main { flex: 0 0 auto; height: 46dvh; min-height: 0; background: rgba(9, 11, 18, .97); border-left: 1px solid var(--line2); border-right: 1px solid var(--line2); }
+body.embed-instrument #main .view { background: transparent; }
+body.embed-instrument #view-piano .piano-wrap { padding: 5px 6px 6px; }
+body.embed-instrument #view-piano .piano-side, body.embed-instrument #view-piano .kb-bar { display: none !important; }
+body.embed-instrument #view-piano .piano-stage { gap: 0; min-height: 0; }
+body.embed-instrument #keyboard { min-height: 0; border-radius: 11px; box-shadow: inset 0 0 0 1px var(--line2); }
+body.embed-instrument .wkey { padding-bottom: 6px; }
+body.embed-instrument .wkey.root::after { bottom: 20px; }
+body.embed-instrument #view-mpc .mpc-wrap { padding: 5px 6px 6px; }
+body.embed-instrument #view-mpc .mpc-side, body.embed-instrument #view-mpc .mpc-modebar { display: none !important; }
+body.embed-instrument #view-mpc .padgrid { min-height: 0; gap: 5px; }
+body.embed-instrument #view-mpc .mpad { border-radius: 11px; padding: 4px 6px; }
+body.embed-instrument #view-mpc .mpad b { font-size: 11px; }
+body.embed-instrument #view-mpc .mpad .pl { font-size: 8px; }
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .embed-bar { height: 32px; padding: 3px 8px; }
+  .eb-btn { height: 26px; }
+  .eb-oct button { height: 22px; }
+  body.embed-instrument #main { height: 62dvh; }
+  body.embed-instrument #view-mpc .mpc-main { max-width: 520px; margin: 0 auto; width: 100%; }
+  body.embed-instrument #view-piano .piano-wrap { padding: 4px 8px 5px; }
+}
+
+/* tracks tab embedded for the game (?embed=tracks): no bottom nav, slim bar on top */
+body.embed-tracks #app { grid-template-rows: auto auto minmax(0, 1fr); }
+body.embed-tracks .nav { display: none; }
+body.embed-tracks #embedBar { border-radius: 0; border-left: none; border-right: none; border-top: none; }
+
+/* ================= TOPBAR: UNDO/REDO + METRONOME ================= */
+.tb-ic.on { color: var(--cyan); border-color: rgba(34, 211, 238, .45); background: rgba(34, 211, 238, .12); }
+.tb-ic:disabled { opacity: .3; }
+.t-btn.metro.on { color: var(--cyan); border-color: rgba(34, 211, 238, .5); background: rgba(34, 211, 238, .14); box-shadow: 0 0 12px rgba(34, 211, 238, .2); }
+@media (max-width: 430px) and (orientation: portrait) {
+  .transport { gap: 4px; }
+  .t-btn { min-width: 32px; height: 34px; padding: 0 5px; }
+  .t-btn.play { width: 42px; }
+  .t-btn.rec { gap: 3px; font-size: 10px; padding: 0 5px; }
+  .bpm-box { height: 34px; }
+  .bpm-box button { width: 19px; font-size: 15px; }
+  .bpm-val { min-width: 28px; }
+  .pos-box { height: 34px; padding: 0 4px; font-size: 10px; gap: 0; }
+  .pos-box b { font-size: 11.5px; }
+  .tb-row1 { gap: 6px; }
+  .tb-ic { width: 28px; height: 28px; }
+  .proj-chip { max-width: 128px; padding: 0 8px; font-size: 11px; }
+  .brand-t i { display: none; }
+}
+
+/* ================= ROLL / STEP EXTRA CONTROLS ================= */
+.zoomrow.octrow { gap: 3px; }
+.zoomrow.octrow .btn-ghost.sm { padding: 2px 6px; font-size: 9.5px; height: 22px; line-height: 1; }
+.step-top { flex-wrap: nowrap; }
+.step-top #stepCopyNext, .step-top #stepClear { padding: 4px 6px; font-size: 10px; flex: 0 0 auto; }
+.step-legend { min-width: 0; }
+@media (orientation: landscape) and (max-height: 540px) {
+  .step-top #stepCopyNext, .step-top #stepClear { padding: 3px 5px; font-size: 9.5px; }
+  #rollOctDn, #rollOctUp { padding: 2px 5px; height: 20px; font-size: 9px; }
+}
+@media (max-width: 430px) and (orientation: portrait) {
+  body.embed-instrument .eb-seg button i { display: none; }
+  body.embed-instrument .eb-seg button { padding: 4px 8px; }
+  body.embed-instrument .eb-select { max-width: 132px; }
+}
+@media (max-width: 430px) and (orientation: portrait) {
+  .step-legend { display: none; }
+}

@@ -87,8 +87,10 @@
       const c = e.target.closest('[data-kit]');
       if (!c) return;
       const kid = c.dataset.kit;
+      const t0 = track();
+      if (t0 && t0.kit !== kid && window.Undo) Undo.mark();
       Store.ui.kit = kid;
-      const t = track();
+      const t = t0;
       if (t) { t.kit = kid; Store.touch(); }
       Store.saveUi(); M.render();
       Engine.preview(previewTrack(), 36 + 0, .85, null); // kick preview
@@ -142,10 +144,41 @@
     });
     el('stepBarPrev').addEventListener('click', () => { Store.ui.stepBar = Math.max(0, (Store.ui.stepBar || 0) - 1); Store.saveUi(); M.renderStep(); });
     el('stepBarNext').addEventListener('click', () => { Store.ui.stepBar = Math.min(Store.project.bars - 1, (Store.ui.stepBar || 0) + 1); Store.saveUi(); M.renderStep(); });
+    el('stepCopyNext').addEventListener('click', () => {
+      const t = track(); if (!t) { U.toast('드럼 트랙이 없어요'); return; }
+      const bars = Store.project.bars || 8, bar = Store.ui.stepBar || 0;
+      if (bar >= bars - 1) { U.toast('마지막 마디예요 — 다음 마디가 없어요'); return; }
+      const b0 = bar * 4, b1 = b0 + 4, b2 = b1 + 4;
+      const src = [];
+      for (const c of t.clips) {
+        if (c.type === 'audio' || c.mute) continue;
+        for (const n of c.notes) { const b = c.start + n.start; if (b >= b0 - 1e-6 && b < b1 - 1e-6) src.push({ rel: b - b0, pitch: n.pitch, dur: n.dur, vel: n.vel }); }
+      }
+      if (!src.length) { U.toast('이 마디에 복사할 스텝이 없어요'); return; }
+      if (window.Undo) Undo.mark();
+      const batch = fn => { if (window.Undo) Undo.suspend++; try { fn(); } finally { if (window.Undo && Undo.suspend > 0) Undo.suspend--; } };
+      batch(() => {
+        for (const c of t.clips) {
+          if (c.type === 'audio') continue;
+          c.notes = c.notes.filter(n => { const b = c.start + n.start; return !(b >= b1 - 1e-6 && b < b2 - 1e-6); });
+        }
+        for (const s of src) {
+          const beat = b1 + s.rel;
+          const clip = Store.ensureClipAt(t, beat, 4);
+          Store.addNote(t, clip.id, beat, s.pitch, s.dur == null ? 0.25 : s.dur, s.vel == null ? 0.8 : s.vel);
+        }
+        Store.touch();
+      });
+      Store.ui.stepBar = bar + 1; Store.saveUi();
+      M.render();
+      if (window.Arrange) Arrange.redrawClips();
+      U.toast(`마디 ${bar + 1} → ${bar + 2} 스텝 복사 완료`);
+    });
     el('stepClear').addEventListener('click', () => {
       const t = track(); if (!t) return;
       const bar = Store.ui.stepBar || 0;
       const b0 = bar * 4, b1 = b0 + 4;
+      if (window.Undo) Undo.mark();
       let removed = 0;
       for (const c of t.clips) {
         if (c.type === 'audio') continue;
@@ -188,6 +221,7 @@
     ];
     el('peReset').addEventListener('click', () => {
       const t = ensureTrack();
+      if (window.Undo) Undo.mark();
       t.padEdits[M._selPad] = { pitch: 0, gain: 0, decay: 1, pan: 0 };
       Store.touch(); M.renderPadEdit();
     });
@@ -344,6 +378,17 @@
     if (!M.ptr.size && M._tick) { clearInterval(M._tick); M._tick = null; }
   };
 
+  /** Release all held pads (view switch / app background / pointer lost). */
+  M.releaseAll = function () {
+    for (const ent of M.ptr.values()) {
+      if (ent && ent.el) ent.el.classList.remove('down');
+      if (ent) ent.repeat = null;
+    }
+    M.ptr.clear();
+    if (M._tick) { clearInterval(M._tick); M._tick = null; }
+    M._stepPaint = null;
+  };
+
   M._auditionPad = function (pad) {
     M._selPad = pad;
     M._triggerPad(pad, 0.85, null);
@@ -400,6 +445,7 @@
     const pad = +cell.dataset.pad, step = +cell.dataset.step;
     const bar = Store.ui.stepBar || 0;
     const beat = bar * 4 + step * 0.25;
+    if (window.Undo) Undo.mark();
     let t = track();
     if (!t) t = ensureTrack();
     // find clip covering beat, otherwise create one for the bar

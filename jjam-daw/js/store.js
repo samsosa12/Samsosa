@@ -129,27 +129,70 @@
   }
 
   function clampNum(v, a, b, d) { v = +v; if (!isFinite(v)) return d; return Math.max(a, Math.min(b, v)); }
+  function numArr(v, len, a, b) {
+    const src = Array.isArray(v) ? v : [];
+    const out = [];
+    for (let i = 0; i < len; i++) out.push(clampNum(src[i], a, b, 0));
+    return out;
+  }
   function migrate(project) {
-    if (!project) return buildDemoProject();
+    if (!project || typeof project !== 'object' || Array.isArray(project)) return buildDemoProject();
     if (project.v == null) project.v = 2;
     project.bpm = clampNum(project.bpm, 40, 220, 90);
-    project.bars = [4, 8, 16, 32].includes(project.bars) ? project.bars : (project.bars || 8);
+    project.bars = [4, 8, 16, 32].includes(project.bars) ? project.bars : (clampNum(project.bars, 4, 32, 8) | 0);
     project.swing = clampNum(project.swing, 0, 0.6, 0);
     if (project.loop == null) project.loop = true;
-    project.master = Object.assign(defaultMaster(), project.master || {});
-    project.master.eq = (project.master.eq || [0, 0, 0]).slice(0, 3);
-    project.master.comp = Object.assign(defaultMaster().comp, project.master.comp || {});
-    project.tracks = (project.tracks || []).map(t => {
-      t.fx = Object.assign(defaultFx(), t.fx || {});
-      t.fx.eq = (t.fx.eq || [0, 0, 0, 0]).slice(0, 4);
-      t.fx.comp = Object.assign(defaultFx().comp, t.fx.comp || {});
-      if (t.volDb == null) t.volDb = t.vol != null ? (20 * Math.log10(Math.max(0.01, t.vol))) : -4;
-      t.pan = t.pan || 0; t.mute = !!t.mute; t.solo = !!t.solo;
-      t.clips = (t.clips || []).map(c => { if (!c.notes && c.type !== 'audio') c.notes = []; return c; });
-      if (t.type === 'drum' && !t.padEdits) t.padEdits = {};
+    project.name = (typeof project.name === 'string' && project.name.trim()) ? project.name.slice(0, 30) : '제목 없음';
+    if (typeof project.id !== 'string' || !project.id) project.id = U.uid('p');
+    if (!project.master || typeof project.master !== 'object' || Array.isArray(project.master)) project.master = {};
+    project.master = Object.assign(defaultMaster(), project.master);
+    project.master.eq = numArr(project.master.eq, 3, -12, 12);
+    project.master.comp = Object.assign(defaultMaster().comp, (project.master.comp && typeof project.master.comp === 'object') ? project.master.comp : {});
+    const rawTracks = Array.isArray(project.tracks) ? project.tracks : [];
+    project.tracks = rawTracks.filter(t => t && typeof t === 'object' && !Array.isArray(t)).map(t => {
+      if (typeof t.id !== 'string' || !t.id) t.id = U.uid('t');
+      if (typeof t.name !== 'string' || !t.name) t.name = t.type === 'drum' ? '드럼' : t.type === 'audio' ? '보컬' : t.type === 'sampler' ? '샘플러' : '신스';
+      if (!['drum', 'synth', 'sampler', 'audio'].includes(t.type)) t.type = 'synth';
+      t.fx = Object.assign(defaultFx(), (t.fx && typeof t.fx === 'object') ? t.fx : {});
+      t.fx.eq = numArr(t.fx.eq, 4, -12, 12);
+      t.fx.comp = Object.assign(defaultFx().comp, (t.fx.comp && typeof t.fx.comp === 'object') ? t.fx.comp : {});
+      if (t.volDb == null || !isFinite(+t.volDb)) t.volDb = t.vol != null ? (20 * Math.log10(Math.max(0.01, +t.vol || 1))) : -4;
+      t.volDb = clampNum(t.volDb, -60, 12, -4);
+      t.pan = clampNum(t.pan, -1, 1, 0); t.mute = !!t.mute; t.solo = !!t.solo;
+      t.color = typeof t.color === 'string' ? t.color : COLORS[0];
+      if (t.type === 'drum' && (!t.padEdits || typeof t.padEdits !== 'object')) t.padEdits = {};
+      t.clips = (Array.isArray(t.clips) ? t.clips : []).filter(c => c && typeof c === 'object' && !Array.isArray(c)).map(c => {
+        if (typeof c.id !== 'string' || !c.id) c.id = U.uid('c');
+        c.start = clampNum(c.start, 0, 1024, 0);
+        if (c.type !== 'audio') { c.type = undefined; delete c.type; c.length = clampNum(c.length, 0.25, 128, 4); if (!Array.isArray(c.notes)) c.notes = []; c.notes = c.notes.filter(n => n && typeof n === 'object' && isFinite(+n.pitch) && isFinite(+n.start)); }
+        else { c.inPoint = clampNum(c.inPoint, 0, 3600, 0); if (c.outPoint != null) c.outPoint = clampNum(c.outPoint, 0, 3600, c.inPoint + 1); }
+        return c;
+      });
       return t;
     });
     return project;
+  }
+  function sanitizeUi(raw) {
+    const u = Object.assign(defaultUi(), (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {});
+    u.snap = [0, 0.125, 0.25, 0.5, 1].includes(+u.snap) ? +u.snap : 0.25;
+    u.ppb = clampNum(u.ppb, 16, 168, 44);
+    u.arrPx = clampNum(u.arrPx, 16, 96, 36);
+    u.octave = clampNum(u.octave, 1, 5, 4);
+    u.keyRoot = clampNum(u.keyRoot, 0, 11, 0) | 0;
+    u.padMode = u.padMode === 'scale' ? 'scale' : 'chord';
+    u.arpRate = clampNum(u.arpRate, 0.0625, 1, 0.25);
+    u.stepBar = clampNum(u.stepBar, 0, 31, 0) | 0;
+    u.xyX = clampNum(u.xyX, 0, 1, 0.5); u.xyY = clampNum(u.xyY, 0, 1, 0.5);
+    ['scaleLock', 'arp', 'strum', 'autoQuantize', 'noteRepeat', 'sustain', 'fxOpen', 'xyLatch', 'xyAutoRec'].forEach(k => { u[k] = !!u[k]; });
+    if (typeof u.scale !== 'string') u.scale = 'minor';
+    if (typeof u.preset !== 'string') u.preset = 'grand';
+    if (typeof u.kit !== 'string') u.kit = 'boombap';
+    if (!['chord', 'scale'].includes(u.padMode)) u.padMode = 'chord';
+    if (!['1/4', '1/8', '1/16', '1/32'].includes(u.repeatRate)) u.repeatRate = '1/8';
+    if (!['arrange', 'roll', 'mixer', 'mic'].includes(u.subview)) u.subview = 'arrange';
+    if (!['filter', 'tape', 'stutter', 'wash'].includes(u.xyMode)) u.xyMode = 'filter';
+    u.view = 'piano'; u.fxOpen = false;
+    return u;
   }
 
   /* ---------- IndexedDB ---------- */
@@ -225,11 +268,16 @@
     _saveTimer: null, _uiTimer: null,
 
     /* ---- persistence ---- */
+    _saveOk: true,
     persistNow() {
       clearTimeout(this._saveTimer);
-      try { localStorage.setItem(LS.project, JSON.stringify(this.project)); } catch (e) {}
-      try { localStorage.setItem(LS.ui, JSON.stringify(this.ui)); } catch (e) {}
-      if (this.onPersisted) this.onPersisted();
+      let ok = true;
+      try { localStorage.setItem(LS.project, JSON.stringify(this.project)); } catch (e) { ok = false; }
+      try { localStorage.setItem(LS.ui, JSON.stringify(this.ui)); } catch (e) { ok = false; }
+      this._saveOk = ok;
+      if (ok) { if (this.onPersisted) this.onPersisted(); }
+      else if (this.onSaveError) this.onSaveError();
+      return ok;
     },
     touch(immediate) {
       if (!this.project) return;
@@ -243,14 +291,14 @@
     },
     saveUi() {
       clearTimeout(this._uiTimer);
-      this._uiTimer = setTimeout(() => { try { localStorage.setItem(LS.ui, JSON.stringify(this.ui)); } catch (e) {} }, 150);
+      this._uiTimer = setTimeout(() => { try { localStorage.setItem(LS.ui, JSON.stringify(this.ui)); } catch (e) { if (this.onSaveError) this.onSaveError(); } }, 150);
     },
     load() {
       let p = null, u = null;
-      try { p = JSON.parse(localStorage.getItem(LS.project) || 'null'); } catch (e) {}
-      try { u = JSON.parse(localStorage.getItem(LS.ui) || 'null'); } catch (e) {}
-      this.project = p ? migrate(p) : buildDemoProject();
-      this.ui = Object.assign(defaultUi(), u || {});
+      try { p = JSON.parse(localStorage.getItem(LS.project) || 'null'); } catch (e) { p = null; }
+      try { u = JSON.parse(localStorage.getItem(LS.ui) || 'null'); } catch (e) { u = null; }
+      try { this.project = p ? migrate(p) : buildDemoProject(); } catch (e) { this.project = buildDemoProject(); }
+      this.ui = sanitizeUi(u);
       if (this.ui.armedTrackId && !this.project.tracks.some(t => t.id === this.ui.armedTrackId)) this.ui.armedTrackId = null;
       if (this.ui.mpcDrumId && !this.project.tracks.some(t => t.id === this.ui.mpcDrumId && t.type === 'drum')) this.ui.mpcDrumId = null;
       if (this.ui.micTrackId && !this.project.tracks.some(t => t.id === this.ui.micTrackId && t.type === 'audio')) this.ui.micTrackId = null;
@@ -290,22 +338,48 @@
       data.bufferRev = makeAudioBuffer(chs, data.sampleRate);
       return data.bufferRev;
     },
-    removeAudioRecord(id) { audioCache.delete(id); idbDel(id).catch(() => {}); },
+    /** Library loops are deterministic: regenerate any missing `loop_<id>_<bpm>` audio (e.g. after JSON restore on a new device). */
+    async ensureMissingLoops() {
+      if (!window.Loops || !this.project) return 0;
+      const need = new Map();
+      for (const t of this.project.tracks) for (const c of t.clips || []) {
+        if (c.type === 'audio' && c.audioId && !audioCache.has(c.audioId)) {
+          const m = /^loop_(.+)_(\d+)$/.exec(c.audioId);
+          if (m && Loops.def(m[1])) need.set(c.audioId, [m[1], +m[2]]);
+        }
+      }
+      let n = 0;
+      for (const [aid, [lid, bpm]] of need) { try { await Loops.render(lid, bpm); n++; } catch (_) {} }
+      return n;
+    },
+    async removeAudioRecord(id) { audioCache.delete(id); idbDel(id).catch(() => {}); },
 
     /* ---- project library ---- */
-    _lib() { try { return JSON.parse(localStorage.getItem(LS.lib) || '[]'); } catch (e) { return []; } },
+    _lib() {
+      try {
+        const a = JSON.parse(localStorage.getItem(LS.lib) || '[]');
+        return Array.isArray(a) ? a.filter(x => x && typeof x === 'object' && x.id && x.data) : [];
+      } catch (e) { return []; }
+    },
     library() { return this._lib(); },
-    saveToLibrary(name) {
+    addLibraryItem(item) {
       const lib = this._lib();
+      const i = lib.findIndex(x => x.id === item.id);
+      if (i >= 0) lib[i] = item; else lib.unshift(item);
+      let ok = true;
+      try { localStorage.setItem(LS.lib, JSON.stringify(lib)); } catch (e) { ok = false; }
+      if (!ok && this.onSaveError) this.onSaveError();
+      return ok;
+    },
+    saveToLibrary(name) {
       this.project.name = name || this.project.name || '제목 없음';
       const item = {
         id: this.project.id, name: this.project.name, updatedAt: U.nowIso(),
         bpm: this.project.bpm, bars: this.project.bars, trackCount: this.project.tracks.length,
         data: JSON.parse(JSON.stringify(this.project)),
       };
-      const i = lib.findIndex(x => x.id === item.id);
-      if (i >= 0) lib[i] = item; else lib.unshift(item);
-      try { localStorage.setItem(LS.lib, JSON.stringify(lib)); } catch (e) {}
+      const saved = this.addLibraryItem(item);
+      item.saved = saved;
       this.touch(true);
       return item;
     },
@@ -313,12 +387,15 @@
       const lib = this._lib();
       const item = lib.find(x => x.id === id);
       if (!item) return false;
-      this.setProject(migrate(JSON.parse(JSON.stringify(item.data))));
+      try { this.setProject(migrate(JSON.parse(JSON.stringify(item.data)))); } catch (e) { return false; }
+      if (window.Undo) Undo.reset();
       return true;
     },
     deleteLibraryItem(id) {
       const lib = this._lib().filter(x => x.id !== id);
-      try { localStorage.setItem(LS.lib, JSON.stringify(lib)); } catch (e) {}
+      let ok = true;
+      try { localStorage.setItem(LS.lib, JSON.stringify(lib)); } catch (e) { ok = false; }
+      return ok;
     },
     setProject(p) {
       this.project = migrate(p);
@@ -326,8 +403,22 @@
       this.ui.mpcDrumId = null; this.ui.micClipId = null; this.ui.micTrackId = null;
       this.touch(true);
     },
+    /** Full project JSON backup (tracks, clips, notes, kit/preset, mix FX, master rack, XY automation, tempo...). */
+    exportProjectJSON() { return JSON.stringify(this.project); },
+    /** Restore a project from a JSON string or object (backup / Firebase / game storage). Returns true on success. */
+    importProjectJSON(data) {
+      let obj = data;
+      try { if (typeof data === 'string') obj = JSON.parse(data); } catch (e) { return false; }
+      if (!obj || typeof obj !== 'object' || Array.isArray(obj) || !Array.isArray(obj.tracks)) return false;
+      try { this.setProject(migrate(obj)); } catch (e) { return false; }
+      if (window.Undo) Undo.reset();
+      // restore deterministic library-loop audio that isn't in this browser's IndexedDB yet
+      if (this.ensureMissingLoops) this.ensureMissingLoops().then(n => { if (n && window.App && App.refreshVisible) App.refreshVisible(); });
+      return true;
+    },
     newProject(kind) {
       this.setProject(kind === 'demo' ? buildDemoProject() : buildEmptyProject('새 프로젝트'));
+      if (window.Undo) Undo.reset();
     },
 
     /* ---- track helpers ---- */
@@ -351,6 +442,7 @@
       return t;
     },
     addTrack(type, opts) {
+      if (window.Undo) Undo.mark();
       opts = opts || {};
       const t = this.newTrack(type, opts);
       if (!opts.name && type === 'synth') t.name = (Engine.PRESETS[opts.preset || 'grand'] || {}).short || '신스';
@@ -363,6 +455,7 @@
     removeTrack(id) {
       const i = this.project.tracks.findIndex(t => t.id === id);
       if (i < 0) return;
+      if (window.Undo) Undo.mark();
       this.project.tracks.splice(i, 1);
       if (this.ui.armedTrackId === id) this.ui.armedTrackId = null;
       if (this.ui.mpcDrumId === id) this.ui.mpcDrumId = null;
@@ -374,6 +467,7 @@
     moveTrack(id, dir) {
       const arr = this.project.tracks, i = arr.findIndex(t => t.id === id), j = i + dir;
       if (i < 0 || j < 0 || j >= arr.length) return false;
+      if (window.Undo) Undo.mark();
       [arr[i], arr[j]] = [arr[j], arr[i]];
       this.touch();
       return true;
@@ -434,6 +528,7 @@
       return clip.length;
     },
     addClip(track, start, length, opts) {
+      if (window.Undo) Undo.mark();
       opts = opts || {};
       start = Math.max(0, U.snapBeat(start == null ? 0 : start, 1));
       const barsNeeded = Math.ceil((start + (length || 4)) / 4);
@@ -455,6 +550,7 @@
       return this.addClip(track, barStart, len, { name: track.type === 'drum' ? '비트' : '' });
     },
     addNote(track, clipId, absBeat, pitch, dur, vel) {
+      if (window.Undo) Undo.mark();
       const clip = track.clips.find(c => c.id === clipId);
       if (!clip) return null;
       const rel = Math.max(0, absBeat - clip.start);
@@ -469,7 +565,7 @@
     },
     removeNote(clip, noteId) {
       const i = clip.notes.findIndex(n => n.id === noteId);
-      if (i >= 0) { clip.notes.splice(i, 1); this.touch(); return true; }
+      if (i >= 0) { if (window.Undo) Undo.mark(); clip.notes.splice(i, 1); this.touch(); return true; }
       return false;
     },
     fitClip(clip) {
@@ -481,6 +577,7 @@
     deleteClip(clipId) {
       const f = this.findClip(clipId);
       if (!f) return;
+      if (window.Undo) Undo.mark();
       f.track.clips = f.track.clips.filter(c => c.id !== clipId);
       if (this.ui.selectedClipId === clipId) this.ui.selectedClipId = null;
       if (this.ui.lastRollClipId === clipId) this.ui.lastRollClipId = null;
@@ -489,6 +586,7 @@
     duplicateClip(clipId) {
       const f = this.findClip(clipId);
       if (!f) return null;
+      if (window.Undo) Undo.mark();
       const src = f.clip;
       const copy = JSON.parse(JSON.stringify(src));
       copy.id = U.uid('c');
@@ -507,6 +605,7 @@
       const c = f.clip;
       if (c.type === 'audio') return null;
       if (beat <= c.start + 0.05 || beat >= c.start + c.length - 0.05) return null;
+      if (window.Undo) Undo.mark();
       const rel = beat - c.start;
       const right = { id: U.uid('c'), start: beat, length: c.length - rel, notes: [], name: c.name || '' };
       const leftNotes = [];
@@ -529,6 +628,7 @@
     reverseClip(clipId) {
       const f = this.findClip(clipId);
       if (!f) return;
+      if (window.Undo) Undo.mark();
       const c = f.clip;
       if (c.type === 'audio') {
         c.reverse = !c.reverse;
@@ -555,6 +655,7 @@
     },
     quantizeClip(clip, step) {
       if (!clip || clip.type === 'audio' || !step) return 0;
+      if (window.Undo) Undo.mark();
       const n = this.quantizeNotes(clip.notes, step);
       clip.notes.sort((a, b) => a.start - b.start);
       if (n) this.touch();
@@ -562,6 +663,7 @@
     },
     quantizeTrack(track, step) {
       if (!track || !step) return 0;
+      if (window.Undo) Undo.mark();
       let n = 0;
       for (const c of track.clips) { if (c.type !== 'audio') n += this.quantizeNotes(c.notes, step); }
       if (n) this.touch();

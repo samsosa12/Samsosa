@@ -117,7 +117,10 @@
         v = Math.round(v * 100000) / 100000;
         const changed = v !== val;
         val = v; paint();
-        if (changed && fireInput && o.onInput) o.onInput(val, api);
+        if (changed && fireInput && o.onInput) {
+          if (window.Undo && o.history !== false) Undo.markCoalesced(o.historyKey || ('sl:' + (o.label || 'slider')), 650);
+          o.onInput(val, api);
+        }
         if (fireChange && o.onChange) o.onChange(val, api);
       }
       function fromEvent(e) {

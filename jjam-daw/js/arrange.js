@@ -264,8 +264,8 @@
       const t = Store.track(ms.dataset.track);
       if (!t) return;
       e.stopPropagation();
-      if (ms.dataset.act === 'mute') { t.mute = !t.mute; Store.touch(); A.render(); if (window.Mixer) Mixer.render(); if (window.App) App.updateTransport(); return; }
-      if (ms.dataset.act === 'solo') { t.solo = !t.solo; Store.touch(); A.render(); if (window.Mixer) Mixer.render(); if (window.App) App.updateTransport(); return; }
+      if (ms.dataset.act === 'mute') { if (window.Undo) Undo.mark(); t.mute = !t.mute; Store.touch(); A.render(); if (window.Mixer) Mixer.render(); if (window.App) App.updateTransport(); return; }
+      if (ms.dataset.act === 'solo') { if (window.Undo) Undo.mark(); t.solo = !t.solo; Store.touch(); A.render(); if (window.Mixer) Mixer.render(); if (window.App) App.updateTransport(); return; }
       if (ms.dataset.act === 'sel') { A.selectTrack(t.id); return; }
     }
   };
@@ -341,6 +341,7 @@
     // even if the pointer moved, a snap-back to the original position counts as a tap
     const changed = d.mode === 'move' ? (d.newStart != null && d.newStart !== d.origStart) : (d.newLen != null && d.newLen !== d.origLen);
     if (d.moved && changed) {
+      if (window.Undo) Undo.mark();
       if (d.mode === 'move' && d.newStart != null) {
         d.clip.start = d.newStart;
         const end = d.clip.start + Store.clipDurBeats(d.clip);
@@ -424,24 +425,24 @@
     if (!host) return;
     host.addEventListener('input', e => {
       const t = Store.armed(); if (!t) return;
-      if (e.target.matches('.insp-name')) { t.name = e.target.value.slice(0, 24) || '트랙'; Store.touch(); A.renderTimelineOnly(); if (window.Mixer) Mixer.render(); if (window.Piano) Piano.render(); }
+      if (e.target.matches('.insp-name')) { if (window.Undo) Undo.markCoalesced('track-name:' + t.id, 900); t.name = e.target.value.slice(0, 24) || '트랙'; Store.touch(); A.renderTimelineOnly(); if (window.Mixer) Mixer.render(); if (window.Piano) Piano.render(); }
     });
     host.addEventListener('change', e => {
       const t = Store.armed(); if (!t) return;
-      if (e.target.matches('.insp-preset')) { t.preset = e.target.value; t.name = (Engine.PRESETS[t.preset] || {}).short || t.name; Store.touch(); A.render(); if (window.Piano) Piano.render(); }
-      if (e.target.matches('.insp-kit')) { t.kit = e.target.value; Store.touch(); A.render(); }
+      if (e.target.matches('.insp-preset')) { if (window.Undo) Undo.mark(); t.preset = e.target.value; t.name = (Engine.PRESETS[t.preset] || {}).short || t.name; Store.touch(); A.render(); if (window.Piano) Piano.render(); }
+      if (e.target.matches('.insp-kit')) { if (window.Undo) Undo.mark(); t.kit = e.target.value; Store.touch(); A.render(); }
     });
     host.addEventListener('click', e => {
       const t = Store.armed(); if (!t) return;
       const sw = e.target.closest('[data-color]');
-      if (sw) { t.color = sw.dataset.color; Store.touch(); A.render(); if (window.Mixer) Mixer.render(); return; }
+      if (sw) { if (window.Undo) Undo.mark(); t.color = sw.dataset.color; Store.touch(); A.render(); if (window.Mixer) Mixer.render(); return; }
       const b = e.target.closest('[data-i]');
       if (b) {
         const act = b.dataset.i;
         if (act === 'up') { Store.moveTrack(t.id, -1); A.render(); if (window.Mixer) Mixer.render(); }
         else if (act === 'down') { Store.moveTrack(t.id, 1); A.render(); if (window.Mixer) Mixer.render(); }
-        else if (act === 'mute') { t.mute = !t.mute; Store.touch(); A.render(); if (window.Mixer) Mixer.render(); if (window.App) App.updateTransport(); }
-        else if (act === 'solo') { t.solo = !t.solo; Store.touch(); A.render(); if (window.Mixer) Mixer.render(); if (window.App) App.updateTransport(); }
+        else if (act === 'mute') { if (window.Undo) Undo.mark(); t.mute = !t.mute; Store.touch(); A.render(); if (window.Mixer) Mixer.render(); if (window.App) App.updateTransport(); }
+        else if (act === 'solo') { if (window.Undo) Undo.mark(); t.solo = !t.solo; Store.touch(); A.render(); if (window.Mixer) Mixer.render(); if (window.App) App.updateTransport(); }
         else if (act === 'del') {
           if (A._delArm === t.id) { clearTimeout(A._delTimer); A._delArm = null; Store.removeTrack(t.id); A.render(); if (window.Mixer) Mixer.render(); U.toast('트랙을 삭제했어요'); }
           else {

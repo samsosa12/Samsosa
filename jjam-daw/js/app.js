@@ -9,12 +9,25 @@
   };
   const el = id => document.getElementById(id);
 
+  /* Ghost-click guard: when a view is switched while a touch is still down (e.g. holding a pad
+     with one finger and tapping the nav with another), the browser fires a synthetic click at
+     the finger's coordinates on the NEW view — hitting random chips. Remember the touch
+     sequence at switch time and swallow a click that came from that same old touch. */
+  let _touchSeq = 0, _ghostTouchSeq = -1, _ghostUntil = 0;
+
   App.init = function () {
     Store.load();
     // modules
     Piano.init(); Mpc.init(); Arrange.init(); Roll.init(); Mixer.init(); Mixer.initEvents(); Mic.init(); XyFx.init();
     Project.init(); Library.init(); Help.init();
-    Store.onPersisted = () => { const s = el('projSaved'); if (s) { s.textContent = '저장됨'; s.classList.add('flash'); setTimeout(() => s.classList.remove('flash'), 500); } };
+    if (window.Embed && Embed.init) Embed.init();
+    Store.onPersisted = () => { const s = el('projSaved'); if (s) { s.textContent = '저장됨'; s.classList.remove('err'); s.classList.add('flash'); setTimeout(() => s.classList.remove('flash'), 500); } };
+    let _saveWarnT = 0;
+    Store.onSaveError = () => {
+      const s = el('projSaved'); if (s) { s.textContent = '저장 실패'; s.classList.add('err'); }
+      const now = Date.now();
+      if (now - _saveWarnT > 6000) { _saveWarnT = now; U.toast('⚠ 브라우저 저장 공간이 부족해 자동 저장에 실패했어요 — 프로젝트에서 WAV로 내보내 백업하세요'); }
+    };
     // nav tabs
     el('nav').addEventListener('click', e => {
       const b = e.target.closest('[data-view]');
@@ -28,14 +41,25 @@
     el('btnPlay').addEventListener('click', () => { Transport.toggle(); });
     el('btnRec').addEventListener('click', () => { App.toggleRec(); });
     el('btnHome').addEventListener('click', () => { Transport.home(); App.onBeat(Transport.playhead); });
-    el('btnLoop').addEventListener('click', () => { Store.project.loop = !Store.project.loop; Store.touch(true); App.updateTransport(); if (Store.ui.view === 'tracks' && Store.ui.subview === 'arrange') Arrange.render(); });
+    el('btnLoop').addEventListener('click', () => { if (window.Undo) Undo.mark(); Store.project.loop = !Store.project.loop; Store.touch(true); App.updateTransport(); if (Store.ui.view === 'tracks' && Store.ui.subview === 'arrange') Arrange.render(); });
+    el('btnMetro').addEventListener('click', () => {
+      if (window.Undo) Undo.mark();
+      Store.project.metronome = !Store.project.metronome; Store.touch(true);
+      App.updateTransport();
+      if (Store.ui.view === 'project') Project.render();
+      U.toast(Store.project.metronome ? '🥁 메트로놈 ON — 재생하면 박마다 클릭 소리가 나요' : '메트로놈 OFF');
+    });
     el('bpmDown').addEventListener('click', () => App.nudgeBpm(-1));
     el('bpmUp').addEventListener('click', () => App.nudgeBpm(1));
+    const bv = document.querySelector('.bpm-val');
+    if (bv) { bv.style.cursor = 'pointer'; bv.title = '탭 템포 — 두드려서 BPM 맞추기'; bv.addEventListener('click', () => App.tapTempo()); }
     el('projBtn').addEventListener('click', () => App.openProject());
     el('openProjBtn').addEventListener('click', () => App.openProject());
     el('soloBadge').addEventListener('click', () => {
+      if (window.Undo) Undo.mark();
       Store.project.tracks.forEach(t => { t.solo = false; t.mute = false; });
-      Store.touch(); App.updateTransport(); App.refreshVisible(); U.toast('SOLO/MUTE 모두 해제했어요');
+      Store.touch(); App.updateTransport(); App.refreshVisible(); if (window.Mixer) Mixer.render(); if (window.Arrange) Arrange.render();
+      U.toast('SOLO/MUTE 모두 해제했어요');
     });
     // wheel over bpm
     el('bpmBox').addEventListener('wheel', e => { e.preventDefault(); App.nudgeBpm(e.deltaY < 0 ? 1 : -1); }, { passive: false });
@@ -47,12 +71,24 @@
     window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => App.onResize(), 110); });
     window.addEventListener('orientationchange', () => { clearTimeout(rt); rt = setTimeout(() => App.onResize(), 200); });
     window.addEventListener('pagehide', () => { try { Store.persistNow(); } catch (_) {} });
+    // iOS notification shade / app switcher / swipe-up can swallow pointerup — never leave notes/FX hanging
+    document.addEventListener('touchstart', () => { _touchSeq++; }, { capture: true, passive: true });
+    document.addEventListener('click', e => {
+      if (_ghostUntil && performance.now() < _ghostUntil && _touchSeq <= _ghostTouchSeq) {
+        e.preventDefault(); e.stopPropagation(); _ghostUntil = 0;
+      }
+    }, true);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) App.releaseAllInputs(); });
+    window.addEventListener('blur', () => App.releaseAllInputs());
+    // Offline PWA: network-first service worker (see sw.js)
+    if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('./sw.js').catch(() => {}); } catch (_) {} }
 
-    App.setView('piano');
+    if (window.Undo && Undo.init) Undo.init();
+    App.setView((window.Embed && Embed.startView && Embed.startView()) || 'piano');
     App.updateTransport();
     App._loop();
-    // async: load persisted audio buffers → refresh if needed
-    Store.loadAudioAll().then(n => {
+    // async: load persisted audio buffers → regenerate missing library loops → refresh if needed
+    Store.loadAudioAll().then(() => Store.ensureMissingLoops()).then(n => {
       if (n) { App.refreshVisible(); if (Store.ui.view === 'tracks' && Store.ui.subview === 'arrange') Arrange.render(); }
     });
     // debug/test hooks
@@ -61,17 +97,54 @@
 
   App.nudgeBpm = function (d) {
     const p = Store.project;
-    p.bpm = U.clamp((p.bpm || 90) + d, 40, 220);
+    const next = U.clamp((p.bpm || 90) + d, 40, 220);
+    if (next === p.bpm) return;
+    if (window.Undo) Undo.markCoalesced('bpm', 500);
+    p.bpm = next;
     Store.touch(true);
     App.updateTransport();
     if (Store.ui.view === 'tracks' && Store.ui.subview === 'arrange') Arrange.render();
     if (Store.ui.view === 'project') Project.render();
   };
 
+  /** Tap tempo: tap the BPM badge (top bar) or the TAP button (project screen). */
+  App.tapTempo = function () {
+    const now = performance.now();
+    if (this._taps && this._taps.length && now - this._taps[this._taps.length - 1] > 2000) this._taps = [];
+    this._taps = this._taps || [];
+    this._taps.push(now);
+    if (this._taps.length > 6) this._taps.shift();
+    const n = this._taps.length;
+    if (n < 2) { U.toast('🥁 탭 템포 — 원하는 박자에 맞춰 계속 두드려 주세요'); return; }
+    const iv = (this._taps[n - 1] - this._taps[0]) / (n - 1);
+    if (!(iv > 120)) return;
+    const bpm = U.clamp(Math.round(60000 / iv), 40, 220);
+    const p = Store.project;
+    if (bpm !== p.bpm) {
+      if (window.Undo) Undo.markCoalesced('bpm', 500);
+      p.bpm = bpm; Store.touch(true); App.updateTransport();
+      if (Store.ui.view === 'tracks' && Store.ui.subview === 'arrange') Arrange.render();
+      if (Store.ui.view === 'project') Project.render();
+      U.toast(`🥁 TAP TEMPO · ${bpm} BPM`);
+    }
+  };
+
+  /** Release every held performance input (piano keys, chord pads, arps, MPC pads/repeat, XY pad). */
+  App.releaseAllInputs = function () {
+    const hadTouch = !!(window.Piano && (Piano.ptr.size || Piano.padPtr.size || Piano.sustained.size || Piano.arps.size)) ||
+      !!(window.Mpc && Mpc.ptr && Mpc.ptr.size) || !!(window.XyFx && XyFx.touching);
+    if (hadTouch) { _ghostTouchSeq = _touchSeq; _ghostUntil = performance.now() + 1500; }
+    try { if (window.Piano && Piano.releaseAll) Piano.releaseAll(); } catch (_) {}
+    try { if (window.Mpc && Mpc.releaseAll) Mpc.releaseAll(); } catch (_) {}
+    try { if (window.XyFx && XyFx.releaseAll) XyFx.releaseAll(); } catch (_) {}
+  };
+
   App.setView = function (name) {
     if (name === 'project') return App.openProject();
     if (name === 'library') return App.openLibrary();
     if (!['piano', 'mpc', 'tracks', 'xyfx', 'guide'].includes(name)) name = 'piano';
+    // never carry held keys / pads / FX across a view switch
+    if (name !== Store.ui.view) App.releaseAllInputs();
     // hide active module loops when leaving
     if (Store.ui.view === 'tracks') { if (Store.ui.subview === 'mixer') Mixer.hide(); if (Store.ui.subview === 'mic') Mic.hide(); }
     if (Store.ui.view === 'xyfx' && name !== 'xyfx') { XyFx.hide(); }
@@ -86,6 +159,7 @@
     else if (name === 'xyfx') XyFx.show();
     else if (name === 'guide') Help.show();
     App.updateTransport();
+    if (window.Embed && Embed.active && Embed.sync) Embed.sync();
   };
 
   App.setSub = function (sub) {
@@ -117,6 +191,7 @@
   };
 
   App.openProject = function () {
+    App.releaseAllInputs();
     if (!['project', 'library'].includes(Store.ui.view)) App._backView = Store.ui.view;
     if (Store.ui.view === 'tracks' && Store.ui.subview === 'mixer') Mixer.hide();
     if (Store.ui.view === 'tracks' && Store.ui.subview === 'mic') Mic.hide();
@@ -129,6 +204,7 @@
     App.updateTransport();
   };
   App.openLibrary = function () {
+    App.releaseAllInputs();
     if (!['project', 'library'].includes(Store.ui.view)) App._backView = Store.ui.view;
     if (Store.ui.view === 'tracks' && Store.ui.subview === 'mixer') { Mixer.hide(); }
     if (Store.ui.view === 'tracks' && Store.ui.subview === 'mic') Mic.hide();
@@ -195,21 +271,25 @@
     el('bpmVal').textContent = p.bpm;
     el('projName').textContent = p.name;
     el('btnLoop').classList.toggle('on', !!p.loop);
+    if (el('btnMetro')) { el('btnMetro').classList.toggle('on', !!p.metronome); el('btnMetro').setAttribute('aria-pressed', p.metronome ? 'true' : 'false'); }
     const anySolo = p.tracks.some(t => t.solo);
     const soloN = p.tracks.filter(t => t.solo).length;
+    const muteN = p.tracks.filter(t => t.mute).length;
     const sb = el('soloBadge');
     const flags = [];
-    if (anySolo) flags.push(`SOLO ${soloN} · 내보내기는 전체 믹스`);
+    if (anySolo) flags.push(`SOLO ${soloN}`);
+    if (muteN) flags.push(`MUTE ${muteN}`);
+    if (anySolo || muteN) flags.push('전체 해제 ✕');
     if (p.master && p.master.bypass) flags.push('MST BYP');
-    if (flags.length) { sb.hidden = false; sb.textContent = flags.join(' · ') + (anySolo ? ' ✕' : ''); siG(); }
+    if (flags.length) { sb.hidden = false; sb.textContent = flags.join(' · '); sb.classList.toggle('warn', !anySolo && (!!(p.master && p.master.bypass) || muteN > 0)); }
     else sb.hidden = true;
-    function siG() { sb.classList.toggle('warn', !!p.master.bypass && !anySolo); }
     App._syncRecUI();
   };
   App._syncRecUI = function () {
     const recActive = Transport.recording || (window.Mic && Mic.isRecording()) || !!Store.ui.xyAutoRec;
     const br = el('btnRec');
     if (br) { br.classList.toggle('on', recActive); br.setAttribute('aria-label', recActive ? '녹음 정지' : '녹음'); }
+    if (window.Embed && Embed.syncRec) Embed.syncRec();
   };
 
   App.onBeat = function (beat) {

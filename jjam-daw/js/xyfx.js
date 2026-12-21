@@ -59,6 +59,7 @@
     });
     el('xyRecBtn').addEventListener('click', () => X.toggleRec());
     el('xyClearBtn').addEventListener('click', () => {
+      if (window.Undo) Undo.mark();
       Store.project.fxAuto = null; Store.touch();
       if (!Store.ui.xyLatch && !X.touching) Engine.resetPerf();
       X.render(); U.toast('XY 모션 자동화를 지웠어요');
@@ -94,6 +95,7 @@
       return;
     }
     Store.ui.xyAutoRec = true;
+    if (window.Undo) Undo.mark();
     Store.project.fxAuto = { mode: mode(), points: [] };
     Store.touch();
     if (!Transport.playing) Transport.play(Transport.playhead);
@@ -132,8 +134,21 @@
     }
   };
 
-  X.show = function () { X._active = true; X.render(); X._renderLive(); };
-  X.hide = function () { X._active = false; };
+  X.show = function () { X._active = true; X.render(); X._renderLive(); if (Store.ui.xyLatch) { X._everTouched = true; X._apply(0.03); } };
+  X.hide = function () {
+    X._active = false; X.touching = false; X.ptrId = null; X._everTouched = false;
+    // leaving XY FX must not leave a latched filter/stutter silently processing other views
+    Engine.resetPerf();
+  };
+
+  /** Release the held XY pad (view switch / app background / pointer lost). */
+  X.releaseAll = function () {
+    if (!X.touching && X.ptrId == null) return;
+    X.touching = false; X.ptrId = null;
+    if (isAutoRecording()) X._recordPoint(false);
+    X._apply(0.04);
+    if (X._active) X._renderLive();
+  };
 
   X.render = function () {
     if (!el('xyModes')) return;

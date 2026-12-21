@@ -26,7 +26,8 @@
     },
     pad: {
       name: '웜 패드', short: '패드', color: '#8b7bff',
-      oscs: [['sawtooth', 1, .22, -6], ['sawtooth', 1, .22, 6], ['triangle', .5, .2], ['sine', 2, .06]],
+      // steady sine1 anchors the fundamental so the detuned saw pair's beating can never let the sub-octave dominate the pitch
+      oscs: [['sawtooth', 1, .15, -4], ['sawtooth', 1, .15, 4], ['sine', 1, .3], ['triangle', .5, .07], ['sine', 2, .05]],
       filter: { q: 1.0, start: (v) => 500 + v * 700, end: () => 1400, tdec: 1.4 },
       amp: { atk: .22, lvl: .33, sus: .72, dec: .5, rel: .7, holdTime: 3, holdFall: .8 },
     },
@@ -149,6 +150,17 @@
       release(now) {
         now = now == null ? ctx.currentTime : Math.max(ctx.currentTime, now);
         try {
+          if (now < when - 0.001) {
+            // Released before the scheduled start (fast strum tap) → play a short pluck at `when`
+            // instead of cancelling the not-yet-started envelope into silence.
+            amp.gain.cancelScheduledValues(when);
+            amp.gain.setValueAtTime(0, when);
+            amp.gain.linearRampToValueAtTime(peak, when + A);
+            amp.gain.setTargetAtTime(0, when + A + 0.012, rel / 3);
+            const st = when + A + 0.012 + rel * 2.5 + 0.06;
+            for (const o of oscs) { try { o.stop(st); } catch (_) {} }
+            return;
+          }
           const cur = Math.max(0.0003, amp.gain.value);
           amp.gain.cancelScheduledValues(now);
           amp.gain.setValueAtTime(cur, now);
@@ -743,7 +755,7 @@
     strip.comp.release.value = clamp(comp.rel, 5, 1000) / 1000;
     const on = !!comp.on;
     strip.dry.gain.value = on ? 0 : 1;
-    const makeup = on ? Math.pow(10, ((-clamp(comp.thr, -60, 0)) * (1 - 1 / clamp(comp.ratio, 1, 20)) * 0.4) / 20) : 0;
+    const makeup = on ? Math.pow(10, ((-clamp(comp.thr, -60, 0)) * (1 - 1 / clamp(comp.ratio, 1, 20)) * 0.28) / 20) : 0;
     strip.compGain.gain.value = makeup;
     strip.gate.gain.value = audible ? 1 : 0;
     strip.fader.gain.value = dbToLin(clamp(track.volDb == null ? -4 : track.volDb, -60, 12));
@@ -886,7 +898,7 @@
     if (active) {
       if (mode === 'filter') {
         v.cutoff = 80 * Math.pow(18000 / 80, x);
-        v.q = 0.7 + y * y * 16;
+        v.q = 0.7 + y * y * 10;
       } else if (mode === 'tape') {
         v.cutoff = 120 + 12000 * Math.exp(-x * 4.6);
         v.q = 1.1;
@@ -897,11 +909,12 @@
       } else if (mode === 'stutter') {
         const bd = beatDur || 0.5;
         v.stTime = clamp(bd * Math.pow(0.5, x * 3), 0.02, 1.5);
-        v.stWet = 0.25 + 0.75 * y;
-        v.stDry = 1 - v.stWet * 0.92;
-        v.stFb = 0.55 + 0.4 * y;
+        v.stWet = 0.25 + 0.6 * y;
+        v.stDry = 1 - v.stWet * 0.9;
+        // keep the repeat loop decaying (sum of repeats ≤ 2×) so the wet signal cannot build up without bound
+        v.stFb = 0.22 + 0.28 * y;
       } else if (mode === 'wash') {
-        v.washWet = x * 1.3;
+        v.washWet = x * 0.95;
         v.washTone = 900 * Math.pow(20, y);
       }
     }
@@ -956,6 +969,29 @@
   }
 
   /* ============================================================
+     6b. OUTPUT SAFETY CEILING — sits AFTER the performance FX so XY sweeps
+     (resonant filter, stutter feedback, reverb wash) can never push the
+     live output or exported WAV above the master ceiling / 0 dBFS.
+     ============================================================ */
+  function updateSafety(safety, ceilingDb) {
+    const c = clamp(ceilingDb == null ? -1 : ceilingDb, -12, 0);
+    if (!safety || safety._ceil === c) return;
+    safety._ceil = c;
+    safety.comp.threshold.value = c - 1.0;
+    safety.ceil.curve = makeCeilingCurve(c);
+  }
+  function createSafety(ctx, destination, ceilingDb) {
+    const comp = ctx.createDynamicsCompressor();
+    comp.ratio.value = 20; comp.attack.value = 0.001; comp.knee.value = 0; comp.release.value = 0.08;
+    const ceil = ctx.createWaveShaper(); ceil.oversample = '2x';
+    const out = ctx.createGain();
+    comp.connect(ceil); ceil.connect(out); out.connect(destination);
+    const safety = { input: comp, comp, ceil, out, _ceil: null };
+    updateSafety(safety, ceilingDb);
+    return safety;
+  }
+
+  /* ============================================================
      7. LIVE ENGINE
      ============================================================ */
   let live = null;
@@ -965,6 +1001,7 @@
     try { live.perf.out.disconnect(); } catch (_) {}
     try { live.perf.inp.disconnect(); } catch (_) {}
     try { live.graph.master.masterOut.disconnect(); } catch (_) {}
+    try { if (live.safety) { live.safety.out.disconnect(); live.safety.comp.disconnect(); } } catch (_) {}
     live = null;
   }
 
@@ -973,10 +1010,12 @@
     const AC = window.AudioContext || window.webkitAudioContext;
     const ctx = new AC({ latencyHint: 'interactive' });
     const bpm = (window.Store && Store.project && Store.project.bpm) || 90;
-    const perf = createPerf(ctx, ctx.destination, 60 / bpm);
     const project = (window.Store && Store.project) || { bpm, master: {}, tracks: [] };
+    const masterCeil = project.master ? project.master.ceiling : -1;
+    const safety = createSafety(ctx, ctx.destination, masterCeil);
+    const perf = createPerf(ctx, safety.input, 60 / bpm);
     const graph = buildGraph(ctx, project, perf.inp, { live: true, offline: false, ignoreSolo: false });
-    live = { ctx, perf, graph, chokes: new Map() };
+    live = { ctx, perf, graph, chokes: new Map(), safety };
     if (ctx.state === 'suspended') { ctx.resume().catch(() => {}); }
     return ctx;
   }
@@ -984,6 +1023,7 @@
   function sync(project) {
     project = project || (window.Store && Store.project);
     if (!live || !project) return;
+    updateSafety(live.safety, project.master ? project.master.ceiling : -1);
     const sig = project.tracks.map(t => t.id + ':' + t.type).join(',');
     if (sig !== live.graph.trackSig) {
       const ctx = live.ctx;
@@ -1083,7 +1123,8 @@
     let dest = oac.destination, perf = null;
     const hasAuto = !!(project.fxAuto && project.fxAuto.points && project.fxAuto.points.length > 0 && project.fxAuto.mode);
     if (hasAuto) {
-      perf = createPerf(oac, oac.destination, beatDur);
+      const safety = createSafety(oac, oac.destination, project.master ? project.master.ceiling : -1);
+      perf = createPerf(oac, safety.input, beatDur);
       dest = perf.inp;
     }
     const graph = buildGraph(oac, project, dest, { offline: true, ignoreSolo: !!opts.ignoreSolo });

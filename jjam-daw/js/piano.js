@@ -145,8 +145,10 @@
       const chip = e.target.closest('[data-preset]');
       if (!chip) return;
       const id = chip.dataset.preset;
+      const t0 = target();
+      if (t0 && t0.type === 'synth' && t0.preset !== id && window.Undo) Undo.mark();
       Store.ui.preset = id;
-      const t = target();
+      const t = t0;
       if (t && t.type === 'synth') { t.preset = id; t.name = (Engine.PRESETS[id] || {}).short || t.name; Store.touch(); }
       else if (t && t.type === 'sampler') { Store.ui.armedTrackId = null; }
       Store.saveUi(); P.render();

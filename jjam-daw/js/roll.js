@@ -54,9 +54,11 @@
         <div class="roll-clipops">
           <button class="btn-ghost sm" data-clipop="len" title="클립 4박 늘리기">＋4박</button>
           <button class="btn-ghost sm" data-clipop="dup">복제</button>
+          <button class="btn-ghost sm" data-clipop="dupbar" title="마지막 마디를 다음 마디로 복사">바 복제</button>
           <button class="btn-ghost sm" data-clipop="split">분할</button>
           <button class="btn-ghost sm" data-clipop="rev">반전</button>
           <button class="btn-ghost sm" data-clipop="mute">음소거</button>
+          <button class="btn-ghost sm" data-clipop="clear" title="이 클립의 모든 노트 지우기">비우기</button>
           <button class="btn-ghost sm danger" data-clipop="del">삭제</button>
         </div>
       </div>
@@ -64,6 +66,7 @@
         <div class="seg sm" id="rollToolSeg"><button data-tool="draw">✏ 그리기</button><button data-tool="erase">지우개</button></div>
         <div class="chiprow sm" id="rollSnapChips"></div>
         <div class="zoomrow"><button id="rollZoomOut" class="icon-btn sm" title="축소">−</button><span id="rollZoomLabel">100%</span><button id="rollZoomIn" class="icon-btn sm" title="확대">＋</button></div>
+        <div class="zoomrow octrow" title="옥타브 이동 — 선택한 노트, 없으면 클립 전체"><button id="rollOctDn" class="btn-ghost sm" title="−1옥타브 (선택/전체)">−12</button><button id="rollOctUp" class="btn-ghost sm" title="+1옥타브 (선택/전체)">+12</button></div>
         <button id="rollChordBtn" class="toggle-chip sm">코드 스탬프</button>
         <button id="rollQuantBtn" class="toggle-chip sm">양자화</button>
       </div>
@@ -93,6 +96,8 @@
     });
     el('rollZoomOut').addEventListener('click', () => R.zoomBy(-1));
     el('rollZoomIn').addEventListener('click', () => R.zoomBy(1));
+    el('rollOctDn').addEventListener('click', () => R.shiftOctave(-12));
+    el('rollOctUp').addEventListener('click', () => R.shiftOctave(12));
     el('rollChordBtn').addEventListener('click', () => { R.chordOn = !R.chordOn; R.renderTools(); });
     el('rollQuantBtn').addEventListener('click', R.quantize);
     el('rollChordRow').addEventListener('click', e => { const b = e.target.closest('[data-cq]'); if (!b) return; R.chordQ = b.dataset.cq; R.renderTools(); });
@@ -351,7 +356,7 @@
     const noteEl = e.target.closest('.rnote');
     if (R.tool === 'erase') {
       R.erasePaint = true;
-      if (noteEl) R._deleteNoteById(noteEl.dataset.nid);
+      if (noteEl) { if (window.Undo) { Undo.mark(); Undo.suspend++; } R._deleteNoteById(noteEl.dataset.nid); }
       return;
     }
     if (noteEl) {
@@ -377,6 +382,7 @@
       const durB = Math.min(1, clip.length - st) || 0.5;
       const ids = [];
       let first = null;
+      if (window.Undo) { Undo.mark(); Undo.suspend++; }
       q[2].forEach((iv, i) => {
         const p2 = U.clamp(root + iv, L.lo, L.hi);
         const n = { id: U.uid('n'), pitch: p2, start: st, dur: Math.max(0.25, durB), vel: 0.75 };
@@ -386,6 +392,7 @@
       if (clip.notes.length > 0) { if (st + 1 > clip.length) { clip.length = Math.ceil((st + 1) / 4) * 4; } }
       R.selNoteId = first ? first.id : null;
       Store.touch();
+      if (window.Undo && Undo.suspend > 0) Undo.suspend--;
       R.renderNotes(); R.renderNoteBar();
       if (window.Arrange) Arrange.redrawClips();
       return;
@@ -393,6 +400,7 @@
     // draw new note
     const st = Math.max(0, snapB(relBeat));
     const baseDur = snapStep() > 0 ? Math.max(0.125, snapStep()) : 0.5;
+    if (window.Undo) Undo.mark();
     if (st >= clip.length) { clip.length = Math.ceil((st + baseDur) / 4) * 4; }
     const note = { id: U.uid('n'), pitch, start: Math.round(st * 1000) / 1000, dur: Math.round(Math.min(baseDur, Math.max(0.03, clip.length - st)) * 1000) / 1000, vel: 0.8 };
     clip.notes.push(note);
@@ -463,10 +471,11 @@
       if (R.pointers.size < 2) R.pinch = null;
       return;
     }
-    if (R.erasePaint) { R.erasePaint = false; return; }
+    if (R.erasePaint) { R.erasePaint = false; if (window.Undo && Undo.suspend > 0) Undo.suspend--; return; }
     const d = R.drag; if (!d) return;
     R.drag = null;
     const f = R.ctx(); if (!f || !d.moved) return;
+    if (window.Undo) Undo.mark();
     const { clip } = f;
     const note = clip.notes.find(n => n.id === d.nid);
     if (!note) return;
@@ -520,9 +529,29 @@
     if (window.Arrange) Arrange.redrawClips();
   };
 
+  /** Fast octave shift: selected note, or every note in the clip when none is selected. */
+  R.shiftOctave = function (semi) {
+    const f = R.ctx(); if (!f) return;
+    const { track, clip } = f; const L = R.L;
+    if (!L) return;
+    if (track.type === 'drum') { U.toast('드럼 트랙은 옥타브 대신 패드를 바꿔 보세요'); return; }
+    const sel = R.selNoteId ? clip.notes.find(n => n.id === R.selNoteId) : null;
+    const targets = sel ? [sel] : clip.notes;
+    if (!targets.length) { U.toast('옥타브를 옮길 노트가 없어요'); return; }
+    if (!targets.some(n => n.pitch + semi >= L.lo && n.pitch + semi <= L.hi)) { U.toast('옥타브 범위를 벗어나요'); return; }
+    if (window.Undo) Undo.mark();
+    let moved = 0;
+    for (const n of targets) { const np = n.pitch + semi; if (np >= L.lo && np <= L.hi) { n.pitch = np; moved++; } }
+    Store.touch();
+    R.renderNotes(); R.renderNoteBar();
+    if (window.Arrange) Arrange.redrawClips();
+    U.toast(`${sel ? '선택 노트' : '전체 노트'} 옥타브 ${semi > 0 ? '+' : ''}${semi} 반음 이동 (${moved}개)`);
+  };
+
   R.clipOp = function (op) {
     const f = R.ctx(); if (!f) return;
     const { track, clip } = f;
+    if (window.Undo) Undo.mark();
     if (op === 'len') {
       clip.length = Math.min(128, clip.length + 4);
       const end = clip.start + clip.length;
@@ -541,6 +570,22 @@
       Store.reverseClip(clip.id); R.render(); U.toast('클립 반전 (노트 순서 뒤집기)');
     } else if (op === 'mute') {
       clip.mute = !clip.mute; Store.touch(); R.render(); U.toast(clip.mute ? '클립 음소거' : '클립 음소거 해제');
+    } else if (op === 'clear') {
+      if (!clip.notes || !clip.notes.length) { U.toast('클립이 이미 비어 있어요'); return; }
+      clip.notes = []; R.selNoteId = null; Store.touch(); R.render(); U.toast('클립 노트를 모두 지웠어요 — ↩ 되돌리기 가능');
+    } else if (op === 'dupbar') {
+      if (!clip.notes || !clip.notes.length) { U.toast('복제할 노트가 없어요'); return; }
+      let srcBar = 0; for (const n of clip.notes) srcBar = Math.max(srcBar, Math.floor(n.start / 4));
+      const b0 = srcBar * 4, b1 = b0 + 4, b2 = b1 + 4;
+      const src = clip.notes.filter(n => n.start >= b0 - 1e-6 && n.start < b1 - 1e-6).map(n => ({ pitch: n.pitch, start: n.start - b0, dur: n.dur, vel: n.vel }));
+      if (!src.length) { U.toast('복제할 마디가 비었어요'); return; }
+      clip.notes = clip.notes.filter(n => !(n.start >= b1 - 1e-6 && n.start < b2 - 1e-6));
+      for (const s of src) clip.notes.push({ id: U.uid('n'), pitch: s.pitch, start: b1 + s.start, dur: s.dur == null ? 0.25 : s.dur, vel: s.vel == null ? 0.8 : s.vel });
+      clip.notes.sort((a, b) => a.start - b.start);
+      if (clip.length < b2) clip.length = b2;
+      const end = clip.start + clip.length;
+      if (end > Store.project.bars * 4 && Store.project.bars < 32) Store.project.bars = Math.min(32, Math.ceil(end / 4) * 4);
+      Store.touch(); R.render(); U.toast(`마디 ${srcBar + 1} → ${srcBar + 2} 복제 완료`);
     } else if (op === 'del') {
       Store.deleteClip(clip.id);
       R.clipId = null; R.selNoteId = null;

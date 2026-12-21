@@ -96,6 +96,7 @@
     const slot = el('masterFaderSlot');
     if (slot) { const sl = X._sl.get('masterFader'); slot.replaceWith(Object.assign(sl.el, { id: 'masterFader' })); }
     el('masterBypass').addEventListener('click', () => {
+      if (window.Undo) Undo.mark();
       m.bypass = !m.bypass; Store.touch();
       X.renderMaster(); X.renderFx();
       U.toast(m.bypass ? 'Master FX 바이패스 (드라이 A/B)' : 'Master FX ON (마스터링 체인)');
@@ -186,7 +187,7 @@
     kSlider(compCtl, { label: 'RATIO', min: 1, max: 20, step: 0.5, value: fx.comp.ratio, format: v => v.toFixed(1) + ':1', input: v => { fx.comp.ratio = v; Store.touch(); } });
     kSlider(compCtl, { label: 'ATK', min: 0, max: 100, step: 1, value: fx.comp.atk, format: v => v.toFixed(0) + 'ms', input: v => { fx.comp.atk = v; Store.touch(); } });
     kSlider(compCtl, { label: 'REL', min: 10, max: 600, step: 5, value: fx.comp.rel, format: v => v.toFixed(0) + 'ms', input: v => { fx.comp.rel = v; Store.touch(); } });
-    el('fxCompOn').addEventListener('click', () => { fx.comp.on = !fx.comp.on; Store.touch(); X.renderFx(); });
+    el('fxCompOn').addEventListener('click', () => { if (window.Undo) Undo.mark(); fx.comp.on = !fx.comp.on; Store.touch(); X.renderFx(); });
     const colCtl = el('fxColorCtl');
     kSlider(colCtl, { label: 'SAT', min: 0, max: 18, step: 0.5, value: fx.sat || 0, format: v => '+' + v.toFixed(1) + 'dB', input: v => { fx.sat = v; Store.touch(); } });
     kSlider(colCtl, { label: 'CRUSH', min: 0, max: 1, step: 0.01, value: fx.crush || 0, format: v => Math.round(v * 100) + '%', input: v => { fx.crush = v; Store.touch(); } });
@@ -240,8 +241,8 @@
     kSlider(lc, { label: 'CEILING', min: -6, max: 0, step: 0.1, value: m.ceiling, format: v => v.toFixed(1) + 'dB', input: v => { m.ceiling = v; Store.touch(); X.renderMaster(); } });
     kSlider(lc, { label: 'REL', min: 10, max: 300, step: 5, value: m.limRel, format: v => v.toFixed(0) + 'ms', input: v => { m.limRel = v; Store.touch(); } });
     kSlider(lc, { label: 'WARMTH', min: 0, max: 1, step: 0.01, value: m.warmth, format: v => Math.round(v * 100) + '%', input: v => { m.warmth = v; Store.touch(); } });
-    el('msAbOn').addEventListener('click', () => { m.bypass = false; Store.touch(); X.renderMaster(); X.renderFx(); if (window.App) App.updateTransport(); });
-    el('msAbOff').addEventListener('click', () => { m.bypass = true; Store.touch(); X.renderMaster(); X.renderFx(); if (window.App) App.updateTransport(); });
+    el('msAbOn').addEventListener('click', () => { if (window.Undo) Undo.mark(); m.bypass = false; Store.touch(); X.renderMaster(); X.renderFx(); if (window.App) App.updateTransport(); });
+    el('msAbOff').addEventListener('click', () => { if (window.Undo) Undo.mark(); m.bypass = true; Store.touch(); X.renderMaster(); X.renderFx(); if (window.App) App.updateTransport(); });
     drawEqCurve(el('msEqCurve'), Engine.MASTER_EQ_BANDS, m.eq, '#8b7bff');
   };
 
@@ -302,6 +303,7 @@
       if (mact) {
         const strip = mact.closest('.mstrip'); const t = Store.track(strip.dataset.track); if (!t) return;
         const act = mact.dataset.mact;
+        if (window.Undo) Undo.mark();
         if (act === 'mute') t.mute = !t.mute; else t.solo = !t.solo;
         Store.touch(); X.render(); if (window.Arrange) Arrange.render(); if (window.App) App.updateTransport();
         return;

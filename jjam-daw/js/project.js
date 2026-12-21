@@ -34,7 +34,7 @@
         <label>이름</label><input id="pjName" class="txt" value="${U.esc(p.name)}" maxlength="30">
       </div>
       <div class="pf-row">
-        <label>템포</label><button class="icon-btn sm" id="pjBpmDown">−</button><b class="mono" id="pjBpmVal">${p.bpm} BPM</b><button class="icon-btn sm" id="pjBpmUp">+</button>
+        <label>템포</label><button class="icon-btn sm" id="pjBpmDown">−</button><b class="mono" id="pjBpmVal">${p.bpm} BPM</b><button class="icon-btn sm" id="pjBpmUp">+</button><button class="btn-ghost sm" id="pjTap" title="박자에 맞춰 두드리면 BPM이 맞춰져요">🥁 TAP</button>
         <span class="sep"></span><label>마디</label>
         <div class="chiprow">${[4, 8, 16, 32].map(b => `<button class="chip sm ${p.bars === b ? 'on' : ''}" data-pjbars="${b}">${b}마디</button>`).join('')}</div>
       </div>
@@ -57,8 +57,19 @@
         <div class="lib-item ${it.id === p.id ? 'cur' : ''}">
           <div class="li-main"><b>${U.esc(it.name)}</b><span class="muted">${it.bpm} BPM · ${it.bars}마디 · 트랙 ${it.trackCount} · ${fmtDate(it.updatedAt)}${it.id === p.id ? ' · 현재' : ''}</span></div>
           <button class="btn-ghost sm" data-pjload="${it.id}">불러오기</button>
+          <button class="btn-ghost sm" data-pjdup="${it.id}">복제</button>
           <button class="btn-ghost sm danger" data-pjdel="${it.id}">삭제</button>
         </div>`).join('') : `<div class="muted pad">저장된 프로젝트가 아직 없어요</div>`}</div>
+    </section>
+
+    <section class="pcard">
+      <h3>${U.icon('save', 16)} JSON 백업 · 기기 간 이동 <span class="muted">· 노트·클립·믹스·마스터·XY 자동화 전부 포함</span></h3>
+      <div class="pf-row">
+        <button class="btn-ghost" id="pjExpJson">⬇ 프로젝트 JSON 내보내기</button>
+        <button class="btn-ghost" id="pjImpJsonBtn">⬆ JSON 불러오기</button>
+        <input type="file" id="pjImpJson" accept=".json,application/json" hidden>
+        <span class="muted" id="pjJsonInfo">${p.tracks.length}트랙 · 노트 ${p.tracks.reduce((s, t) => s + (t.clips || []).reduce((a, c) => a + ((c.notes && c.notes.length) || 0), 0), 0)}개 · ${p.bpm} BPM</span>
+      </div>
     </section>
 
     <section class="pcard exp-card">
@@ -103,32 +114,94 @@
     const p = Store.project;
     if (e.target.closest('#pjSave')) {
       const name = (el('pjName') && el('pjName').value.trim()) || p.name;
-      Store.saveToLibrary(name);
+      const saved = Store.saveToLibrary(name);
       Pj._lastExport = null;
-      Pj.render(); U.toast('💾 프로젝트를 저장했어요');
+      Pj.render();
+      U.toast(saved && saved.saved === false ? '⚠ 저장 공간이 부족해 목록에 저장하지 못했어요 — WAV로 내보내 백업하세요' : '💾 프로젝트를 저장했어요');
       if (window.App) App.updateTransport();
       return;
     }
+    if (e.target.closest('#pjExpJson')) { Pj.exportJson(); return; }
+    if (e.target.closest('#pjImpJsonBtn')) { const inp = el('pjImpJson'); if (inp) inp.click(); return; }
+    if (e.target.closest('#pjTap')) { if (window.App) App.tapTempo(); return; }
     if (e.target.closest('#pjNewEmpty')) { Store.newProject('empty'); Pj.render(); if (window.App) { App.setView('tracks'); App.setSub('arrange'); App.updateTransport(); } U.toast('빈 프로젝트를 만들었어요'); return; }
     if (e.target.closest('#pjNewDemo')) { Store.newProject('demo'); Pj.render(); if (window.App) { App.updateTransport(); App.refreshVisible(); } U.toast('스타터 비트를 불러왔어요'); return; }
     const bars = e.target.closest('[data-pjbars]');
-    if (bars) { p.bars = +bars.dataset.pjbars; Store.touch(true); Pj.render(); if (window.Arrange) Arrange.render(); if (window.Mpc) Mpc.render(); return; }
-    if (e.target.closest('#pjBpmDown')) { p.bpm = U.clamp(p.bpm - 1, 40, 220); Store.touch(true); Pj.render(); if (window.App) App.updateTransport(); return; }
-    if (e.target.closest('#pjBpmUp')) { p.bpm = U.clamp(p.bpm + 1, 40, 220); Store.touch(true); Pj.render(); if (window.App) App.updateTransport(); return; }
-    if (e.target.closest('#pjLoop')) { p.loop = !p.loop; Store.touch(true); Pj.render(); if (window.Arrange) Arrange.render(); if (window.App) App.updateTransport(); return; }
-    if (e.target.closest('#pjMetro')) { p.metronome = !p.metronome; Store.touch(true); Pj.render(); return; }
+    if (bars) { if (window.Undo) Undo.mark(); p.bars = +bars.dataset.pjbars; Store.touch(true); Pj.render(); if (window.Arrange) Arrange.render(); if (window.Mpc) Mpc.render(); return; }
+    if (e.target.closest('#pjBpmDown')) { const n = U.clamp(p.bpm - 1, 40, 220); if (n !== p.bpm) { if (window.Undo) Undo.markCoalesced('bpm', 450); p.bpm = n; Store.touch(true); } Pj.render(); if (window.App) App.updateTransport(); return; }
+    if (e.target.closest('#pjBpmUp')) { const n = U.clamp(p.bpm + 1, 40, 220); if (n !== p.bpm) { if (window.Undo) Undo.markCoalesced('bpm', 450); p.bpm = n; Store.touch(true); } Pj.render(); if (window.App) App.updateTransport(); return; }
+    if (e.target.closest('#pjLoop')) { if (window.Undo) Undo.mark(); p.loop = !p.loop; Store.touch(true); Pj.render(); if (window.Arrange) Arrange.render(); if (window.App) App.updateTransport(); return; }
+    if (e.target.closest('#pjMetro')) { if (window.Undo) Undo.mark(); p.metronome = !p.metronome; Store.touch(true); Pj.render(); if (window.App) App.updateTransport(); return; }
     const ld = e.target.closest('[data-pjload]');
     if (ld) { if (Store.loadLibraryItem(ld.dataset.pjload)) { Pj.render(); if (window.App) { App.updateTransport(); App.refreshVisible(); } if (window.Arrange) Arrange.render(); if (window.Piano) Piano.render(); U.toast('프로젝트를 불러왔어요'); } return; }
+    const dp = e.target.closest('[data-pjdup]');
+    if (dp) {
+      const src = Store.library().find(x => x.id === dp.dataset.pjdup);
+      if (src) {
+        let copy = null;
+        try { copy = JSON.parse(JSON.stringify(src)); } catch (_) { copy = null; }
+        if (copy) {
+          copy.id = U.uid('p');
+          copy.name = (String(src.name || '프로젝트') + ' 복사').slice(0, 30);
+          copy.updatedAt = U.nowIso();
+          if (copy.data && typeof copy.data === 'object') { copy.data.id = copy.id; copy.data.name = copy.name; copy.data.updatedAt = copy.updatedAt; }
+          const ok = Store.addLibraryItem(copy);
+          Pj.render();
+          U.toast(ok ? `⧉ "${copy.name}" 복제 저장됨` : '⚠ 저장 공간이 부족해 복제하지 못했어요');
+        }
+      }
+      return;
+    }
     const dl = e.target.closest('[data-pjdel]');
-    if (dl) { Store.deleteLibraryItem(dl.dataset.pjdel); Pj.render(); U.toast('저장 목록에서 삭제'); return; }
+    if (dl) { const ok = Store.deleteLibraryItem(dl.dataset.pjdel); Pj.render(); U.toast(ok ? '저장 목록에서 삭제' : '⚠ 저장 공간 오류로 삭제하지 못했어요'); return; }
     if (e.target.closest('#expBtn')) { Pj.exportWav(); return; }
     if (e.target.closest('#expAgain') && Pj._lastExport && Pj._lastExport.url) { const a = document.createElement('a'); a.href = Pj._lastExport.url; a.download = Pj._lastExport.filename; document.body.append(a); a.click(); a.remove(); return; }
   };
   Pj._onChange = function (e) {
     const p = Store.project;
-    if (e.target.id === 'pjName') { p.name = e.target.value.trim().slice(0, 30) || '제목 없음'; Store.touch(); if (window.App) App.updateTransport(); }
+    if (e.target.id === 'pjName') { if (window.Undo) Undo.markCoalesced('pj-name', 900); p.name = e.target.value.trim().slice(0, 30) || '제목 없음'; Store.touch(); if (window.App) App.updateTransport(); }
+    if (e.target.id === 'pjImpJson') { const f = e.target.files && e.target.files[0]; if (f) Pj.importJsonFile(f); e.target.value = ''; }
   };
-  Pj._onInput = function () {};
+  Pj._onInput = function (e) {
+    if (e.target && e.target.id === 'pjName') {
+      const p = Store.project;
+      if (window.Undo) Undo.markCoalesced('pj-name', 900);
+      p.name = e.target.value.trim().slice(0, 30) || '제목 없음';
+      Store.touch();
+      if (window.App) App.updateTransport();
+    }
+  };
+
+  Pj.exportJson = function () {
+    const p = Store.project;
+    const text = Store.exportProjectJSON();
+    const blob = new Blob([text], { type: 'application/json' });
+    const filename = `JJAM-DAW_${safeName(p.name)}.jjam.json`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 4000);
+    window.__lastJsonExport = { filename, bytes: blob.size, tracks: p.tracks.length };
+    U.toast(`⬇ 프로젝트 JSON 내보내기 · ${filename}`);
+    return text;
+  };
+
+  Pj.importJsonFile = async function (file) {
+    try {
+      const text = await file.text();
+      const ok = Store.importProjectJSON(text);
+      if (!ok) { U.toast('⚠ JSON을 읽지 못했어요 — JJ:AM DAW 프로젝트 백업 파일인지 확인해 주세요'); return false; }
+      if (window.App) { App.updateTransport(); App.refreshVisible(); }
+      if (window.Arrange) Arrange.render();
+      if (window.Piano) Piano.render();
+      if (window.Mpc) Mpc.render();
+      if (window.Mixer) Mixer.render();
+      if (Store.ui.view === 'project') Pj.render();
+      const p = Store.project;
+      const notes = p.tracks.reduce((s, t) => s + (t.clips || []).reduce((a, c) => a + ((c.notes && c.notes.length) || 0), 0), 0);
+      U.toast(`⬆ 프로젝트 불러옴 · ${p.tracks.length}트랙 · 노트 ${notes}개`);
+      return true;
+    } catch (e) { U.toast('⚠ JSON을 읽지 못했어요'); return false; }
+  };
 
   Pj.exportWav = async function () {
     if (Pj._exporting) return;
