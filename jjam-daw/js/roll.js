@@ -14,8 +14,16 @@
 
   const R = {
     panel: null, clipId: null, host: null, tool: 'draw', chordOn: false, chordQ: 'maj7',
-    selNoteId: null, drag: null, pinch: null, erasePaint: false,
+    selNoteId: null, selSet: new Set(), drag: null, pinch: null, erasePaint: false,
     pointers: new Map(), L: null, RH: 17, _scrollMem: {}, _mounted: false,
+    marquee: null, // select-tool drag rectangle { x0, y0, x1, y1, add }
+  };
+  /** True when the Piano Roll is visible & editing an active clip (standalone tab or arrange split pane). */
+  R.isOpen = function () {
+    if (!(R.panel && R.panel.isConnected && !R.panel.hidden && R._mounted && R.clipId)) return false;
+    if (Store.ui.view !== 'tracks') return false;
+    if (R.host && R.host.id === 'arrRollHost') { const r = el('arrRight'); return Store.ui.subview === 'arrange' && !!(r && !r.hidden); }
+    return Store.ui.subview === 'roll';
   };
   const el = id => document.getElementById(id);
 
@@ -63,12 +71,13 @@
         </div>
       </div>
       <div class="roll-tools" id="rollToolsBar">
-        <div class="seg sm" id="rollToolSeg"><button data-tool="draw">✏ 그리기</button><button data-tool="erase">지우개</button></div>
+        <div class="seg sm" id="rollToolSeg"><button data-tool="draw">✏ 그리기</button><button data-tool="select">▭ 선택</button><button data-tool="erase">지우개</button></div>
         <div class="chiprow sm" id="rollSnapChips"></div>
         <div class="zoomrow"><button id="rollZoomOut" class="icon-btn sm" title="축소">−</button><span id="rollZoomLabel">100%</span><button id="rollZoomIn" class="icon-btn sm" title="확대">＋</button></div>
         <div class="zoomrow octrow" title="옥타브 이동 — 선택한 노트, 없으면 클립 전체"><button id="rollOctDn" class="btn-ghost sm" title="−1옥타브 (선택/전체)">−12</button><button id="rollOctUp" class="btn-ghost sm" title="+1옥타브 (선택/전체)">+12</button></div>
         <button id="rollChordBtn" class="toggle-chip sm">코드 스탬프</button>
         <button id="rollQuantBtn" class="toggle-chip sm">양자화</button>
+        <button id="rollSelAll" class="chip sm" title="이 클립의 모든 노트 선택 (Ctrl/Cmd+A)">▣ 전체 선택</button>
       </div>
       <div class="roll-chordrow" id="rollChordRow" hidden></div>
       <div class="roll-main">
@@ -79,6 +88,7 @@
             <div class="roll-shades" id="rollShades"></div>
             <div class="roll-grid" id="rollGrid"></div>
             <div class="roll-notes" id="rollNotes"></div>
+            <div class="roll-marquee" id="rollMarquee" hidden></div>
             <div class="roll-ph" id="rollPh"></div>
           </div>
         </div>
@@ -93,6 +103,7 @@
     el('rollSnapChips').addEventListener('click', e => {
       const b = e.target.closest('[data-snap]'); if (!b) return;
       Store.ui.snap = +b.dataset.snap; Store.saveUi(); R.renderTools(); R.renderGrid(); if (window.Mpc) Mpc.render();
+      if (window.Arrange) { try { Arrange.renderTools(); Arrange.updateGrid(); } catch (_) {} }
     });
     el('rollZoomOut').addEventListener('click', () => R.zoomBy(-1));
     el('rollZoomIn').addEventListener('click', () => R.zoomBy(1));
@@ -100,6 +111,7 @@
     el('rollOctUp').addEventListener('click', () => R.shiftOctave(12));
     el('rollChordBtn').addEventListener('click', () => { R.chordOn = !R.chordOn; R.renderTools(); });
     el('rollQuantBtn').addEventListener('click', R.quantize);
+    el('rollSelAll').addEventListener('click', () => R.selectAll());
     el('rollChordRow').addEventListener('click', e => { const b = e.target.closest('[data-cq]'); if (!b) return; R.chordQ = b.dataset.cq; R.renderTools(); });
     R.panel.addEventListener('click', e => {
       const b = e.target.closest('[data-clipop]'); if (b) R.clipOp(b.dataset.clipop);
@@ -146,7 +158,7 @@
 
   R.setClip = function (clipId) {
     R.clipId = clipId;
-    R.selNoteId = null;
+    R.selNoteId = null; R.selSet = new Set();
     Store.ui.lastRollClipId = clipId;
     Store.ui.selectedClipId = clipId;
     Store.saveUi();
@@ -214,7 +226,7 @@
   };
 
   R.renderGrid = function () {
-    const f = R.ctx(); if (!f) return;
+    const f = R.ctx(); if (!f || !R.L) return;
     const { track, clip } = f;
     const L = R.L, RH = R.RH, P = ppb();
     const beats = Math.max(clip.length, 4);
@@ -287,14 +299,14 @@
   function rowY(L, pitch) { return (L.hi - pitch) * R.RH; }
 
   R.renderNotes = function () {
-    const f = R.ctx(); if (!f) return;
+    const f = R.ctx(); if (!f || !R.L) return;
     const { track, clip } = f;
     const L = R.L, RH = R.RH, P = ppb();
     const host = el('rollNotes');
     let html = '';
     for (const n of clip.notes) {
       if (n.pitch > L.hi || n.pitch < L.lo) continue;
-      const sel = n.id === R.selNoteId;
+      const sel = R.selSet.has(n.id) || n.id === R.selNoteId;
       const left = n.start * P, w = Math.max(7, n.dur * P - 1);
       html += `<div class="rnote ${sel ? 'sel' : ''}" data-nid="${n.id}" style="left:${left}px;top:${rowY(L, n.pitch)}px;width:${w}px;height:${RH - 1}px;--c:${noteColor(track, n)};opacity:${0.55 + 0.45 * (n.vel == null ? 0.8 : n.vel)}"><span class="rnote-l">${L.drum ? '' : U.noteName(n.pitch)}</span>${sel ? '<i class="rnote-h"></i>' : ''}</div>`;
     }
@@ -329,6 +341,13 @@
   };
 
   /* ---------- pointer editing ---------- */
+  function paintMarquee() {
+    const mq = el('rollMarquee'), m = R.marquee;
+    if (!mq || !m) return;
+    mq.hidden = false;
+    const x = Math.min(m.x0, m.x1), y = Math.min(m.y0, m.y1), w = Math.abs(m.x1 - m.x0), h = Math.abs(m.y1 - m.y0);
+    mq.style.left = x + 'px'; mq.style.top = y + 'px'; mq.style.width = w + 'px'; mq.style.height = h + 'px';
+  }
   function canvasPos(e) {
     const r = el('rollCanvas').getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -365,14 +384,21 @@
       if (!note) return;
       const nr = noteEl.getBoundingClientRect();
       const isResize = (nr.right - e.clientX) <= Math.min(11, Math.max(4, nr.width * 0.34));
-      R.selNoteId = nid;
+      if (e.shiftKey) { if (R.selSet.has(nid)) R.selSet.delete(nid); else R.selSet.add(nid); R.selNoteId = nid; }
+      else { R.selNoteId = nid; R.selSet = new Set([nid]); }
       R.renderNotes(); R.renderNoteBar();
       Engine.preview(track, note.pitch, note.vel == null ? .8 : note.vel, .25);
       const fresh = el('rollNotes').querySelector(`[data-nid="${nid}"]`) || noteEl;
       R.drag = { mode: isResize ? 'resize' : 'move', nid, origStart: note.start, origDur: note.dur, origPitch: note.pitch, startX: e.clientX, startY: e.clientY, moved: false, cur: { start: note.start, dur: note.dur, pitch: note.pitch }, el: fresh, lastPrevPitch: note.pitch };
       return;
     }
-    // empty cell
+    // empty cell — Select tool: drag a marquee (tap = deselect), never draws a stray note
+    if (R.tool === 'select') {
+      if (!e.shiftKey) { R.selSet = new Set(); R.selNoteId = null; R.renderNotes(); R.renderNoteBar(); }
+      R.marquee = { x0: pos.x, y0: pos.y, x1: pos.x, y1: pos.y, add: !!e.shiftKey };
+      paintMarquee();
+      return;
+    }
     if (R.chordOn) {
       const q = CHORDS.find(c => c[0] === R.chordQ) || CHORDS[3];
       let root = pitch;
@@ -390,7 +416,7 @@
         try { Engine.preview(track, p2, 0.75, 0.3); } catch (_) {}
       });
       if (clip.notes.length > 0) { if (st + 1 > clip.length) { clip.length = Math.ceil((st + 1) / 4) * 4; } }
-      R.selNoteId = first ? first.id : null;
+      R.selNoteId = first ? first.id : null; R.selSet = new Set(ids);
       Store.touch();
       if (window.Undo && Undo.suspend > 0) Undo.suspend--;
       R.renderNotes(); R.renderNoteBar();
@@ -404,7 +430,7 @@
     if (st >= clip.length) { clip.length = Math.ceil((st + baseDur) / 4) * 4; }
     const note = { id: U.uid('n'), pitch, start: Math.round(st * 1000) / 1000, dur: Math.round(Math.min(baseDur, Math.max(0.03, clip.length - st)) * 1000) / 1000, vel: 0.8 };
     clip.notes.push(note);
-    R.selNoteId = note.id;
+    R.selNoteId = note.id; R.selSet = new Set([note.id]);
     Store.touch();
     R.renderNotes(); R.renderNoteBar();
     Engine.preview(track, pitch, 0.8, .25);
@@ -423,6 +449,7 @@
     const f = R.ctx(); if (!f) return;
     Store.removeNote(f.clip, nid);
     if (R.selNoteId === nid) R.selNoteId = null;
+    R.selSet.delete(nid);
     R.renderNotes(); R.renderNoteBar();
     if (window.Arrange) Arrange.redrawClips();
   };
@@ -443,6 +470,12 @@
       const under = document.elementFromPoint(e.clientX, e.clientY);
       const nEl = under && under.closest ? under.closest('.rnote') : null;
       if (nEl && el('rollCanvas').contains(nEl)) R._deleteNoteById(nEl.dataset.nid);
+      return;
+    }
+    if (R.marquee) {
+      const pos = canvasPos(e);
+      R.marquee.x1 = pos.x; R.marquee.y1 = pos.y;
+      paintMarquee();
       return;
     }
     const d = R.drag; if (!d) return;
@@ -472,6 +505,24 @@
       return;
     }
     if (R.erasePaint) { R.erasePaint = false; if (window.Undo && Undo.suspend > 0) Undo.suspend--; return; }
+    if (R.marquee) {
+      const m = R.marquee; R.marquee = null;
+      const mq = el('rollMarquee'); if (mq) mq.hidden = true;
+      const x0 = Math.min(m.x0, m.x1), x1 = Math.max(m.x0, m.x1), y0 = Math.min(m.y0, m.y1), y1 = Math.max(m.y0, m.y1);
+      if (x1 - x0 < 6 && y1 - y0 < 6) { R.renderNotes(); R.renderNoteBar(); return; }
+      const f = R.ctx(); if (!f) return;
+      const L = R.L, RH = R.RH, P = ppb();
+      const hit = f.clip.notes.filter(n => {
+        const nx0 = n.start * P, nx1 = nx0 + Math.max(7, n.dur * P - 1);
+        const ny0 = rowY(L, n.pitch), ny1 = ny0 + RH;
+        return nx1 >= x0 && nx0 <= x1 && ny1 >= y0 && ny0 <= y1;
+      }).map(n => n.id);
+      R.selSet = m.add ? new Set([...R.selSet, ...hit]) : new Set(hit);
+      R.selNoteId = hit.length ? hit[hit.length - 1] : (R.selSet.size ? Array.from(R.selSet)[R.selSet.size - 1] : null);
+      R.renderNotes(); R.renderNoteBar();
+      U.toast(R.selSet.size ? `${R.selSet.size}개 노트 선택` : '선택된 노트 없음');
+      return;
+    }
     const d = R.drag; if (!d) return;
     R.drag = null;
     const f = R.ctx(); if (!f || !d.moved) return;
@@ -546,6 +597,151 @@
     R.renderNotes(); R.renderNoteBar();
     if (window.Arrange) Arrange.redrawClips();
     U.toast(`${sel ? '선택 노트' : '전체 노트'} 옥타브 ${semi > 0 ? '+' : ''}${semi} 반음 이동 (${moved}개)`);
+  };
+
+  /* ---------- keyboard selection / edit ops (hotkeys.js) ---------- */
+  function selNoteIds(f) {
+    if (!f || !f.clip || !f.clip.notes) return [];
+    const ids = [];
+    for (const n of f.clip.notes) if (R.selSet.has(n.id) || n.id === R.selNoteId) ids.push(n.id);
+    return ids;
+  }
+  R.selectedNoteIds = function () { return selNoteIds(R.ctx()); };
+
+  R.selectAll = function () {
+    const f = R.ctx(); if (!f) return 0;
+    R.selSet = new Set(f.clip.notes.map(n => n.id));
+    R.selNoteId = f.clip.notes.length ? f.clip.notes[f.clip.notes.length - 1].id : null;
+    R.renderNotes(); R.renderNoteBar();
+    U.toast(R.selSet.size ? `${R.selSet.size}개 노트 전체 선택` : '선택할 노트가 없어요');
+    return R.selSet.size;
+  };
+
+  R.deleteSelected = function () {
+    const f = R.ctx(); if (!f) return 0;
+    const ids = selNoteIds(f);
+    if (!ids.length) { U.toast('삭제할 노트를 먼저 선택하세요'); return 0; }
+    const set = new Set(ids);
+    if (window.Undo) Undo.mark();
+    f.clip.notes = f.clip.notes.filter(n => !set.has(n.id));
+    R.selSet = new Set(); R.selNoteId = null;
+    Store.touch();
+    R.renderNotes(); R.renderNoteBar();
+    if (window.Arrange) Arrange.redrawClips();
+    U.toast(`노트 ${ids.length}개 삭제`);
+    return ids.length;
+  };
+
+  /** Transpose selected notes (or the whole active clip when none selected) by ± semitones. */
+  R.transpose = function (semi) {
+    const f = R.ctx(); if (!f) return 0;
+    const { track, clip } = f; const L = R.L;
+    if (!L) return 0;
+    if (track.type === 'drum') { U.toast('드럼 트랙은 노트 피치 이동 대신 패드 편집을 쓰세요'); return 0; }
+    const ids = new Set(selNoteIds(f));
+    const sel = ids.size ? clip.notes.filter(n => ids.has(n.id)) : clip.notes;
+    if (!sel.length) { U.toast('옮길 노트가 없어요'); return 0; }
+    if (!sel.some(n => n.pitch + semi >= L.lo && n.pitch + semi <= L.hi)) { U.toast('피치 범위를 벗어나요'); return 0; }
+    if (window.Undo) Undo.mark();
+    let moved = 0;
+    for (const n of sel) { const np = n.pitch + semi; if (np >= L.lo && np <= L.hi) { n.pitch = np; moved++; } }
+    Store.touch();
+    R.renderNotes(); R.renderNoteBar();
+    if (window.Arrange) Arrange.redrawClips();
+    U.toast(`${ids.size ? '선택 노트' : '클립 전체'} ${semi > 0 ? '+' : ''}${semi}반음 이동 (${moved}개)`);
+    return moved;
+  };
+
+  /** Ctrl/Cmd+C — copies selected notes (ids stripped, relative to the earliest start) to the shared clipboard. */
+  R.copySelection = function () {
+    const f = R.ctx(); if (!f) return 0;
+    const ids = new Set(selNoteIds(f));
+    if (!ids.size) return 0;
+    const notes = f.clip.notes.filter(n => ids.has(n.id));
+    if (!notes.length) return 0;
+    const minStart = Math.min(...notes.map(n => n.start));
+    window.JJAMClipboard = {
+      type: 'notes',
+      fromClip: f.clip.id,
+      count: notes.length,
+      notes: notes.map(n => ({ pitch: n.pitch, start: Math.round((n.start - minStart) * 1000) / 1000, dur: n.dur == null ? 0.25 : n.dur, vel: n.vel == null ? 0.8 : n.vel })),
+    };
+    U.toast(`⧉ 노트 ${notes.length}개 복사`);
+    return notes.length;
+  };
+
+  R.cutSelection = function () {
+    const n = R.copySelection();
+    if (n) { if (window.Undo) Undo.mark(); R.deleteSelected(); }
+    return n;
+  };
+
+  /** Ctrl/Cmd+D — duplicate selected notes shifted right by their span (or the whole clip when nothing selected). */
+  R.duplicateSelection = function () {
+    const f = R.ctx(); if (!f) return 0;
+    const ids = new Set(selNoteIds(f));
+    if (!ids.size) return -1; // signal caller to duplicate the clip
+    const { clip } = f;
+    const sel = clip.notes.filter(n => ids.has(n.id));
+    if (!sel.length) return -1;
+    const minStart = Math.min(...sel.map(n => n.start));
+    const maxEnd = Math.max(...sel.map(n => n.start + (n.dur == null ? 0.25 : n.dur)));
+    let span = maxEnd - minStart;
+    span = snapStep() > 0 ? Math.max(snapStep(), Math.round(span / snapStep()) * snapStep()) : Math.max(0.25, Math.round(span * 48) / 48);
+    if (window.Undo) Undo.mark();
+    const added = [];
+    for (const n of sel) {
+      const c = Object.assign({}, n, { id: U.uid('n'), start: Math.round((n.start + span) * 1000) / 1000 });
+      clip.notes.push(c); added.push(c);
+    }
+    clip.notes.sort((a, b) => a.start - b.start);
+    const endMax = Math.max(...added.map(n => n.start + (n.dur == null ? 0.25 : n.dur)));
+    if (endMax > clip.length) clip.length = Math.ceil(endMax / 4) * 4;
+    const endAbs = clip.start + clip.length;
+    if (endAbs > Store.project.bars * 4 && Store.project.bars < 32) Store.project.bars = Math.min(32, Math.ceil(endAbs / 4) * 4);
+    R.selSet = new Set(added.map(n => n.id)); R.selNoteId = added[added.length - 1].id;
+    Store.touch();
+    R.renderNotes(); R.renderNoteBar();
+    if (window.Arrange) Arrange.redrawClips();
+    U.toast(`⧉ 노트 ${added.length}개 복제 (+${span}박)`);
+    return added.length;
+  };
+
+  /** Ctrl/Cmd+V — paste clipboard notes into a clip starting at `relBeat` (default: playhead position inside clip, else clip start). */
+  R.pasteNotesTo = function (clip, track, relBeat) {
+    const cb = window.JJAMClipboard;
+    if (!cb || cb.type !== 'notes' || !cb.notes || !cb.notes.length) return 0;
+    const f = { track, clip };
+    let at = relBeat;
+    if (at == null) {
+      const ph = Transport.current();
+      at = ph - clip.start;
+      if (at < 0 || at > clip.length + 0.001) at = 0;
+    }
+    at = Math.max(0, snapStep() > 0 ? snapB(at) : Math.round(at * 48) / 48);
+    if (window.Undo) Undo.mark();
+    const added = [];
+    for (const c of cb.notes) {
+      if (clip.type === 'audio') break;
+      const n = { id: U.uid('n'), pitch: U.clamp(Math.round(c.pitch), 0, 127), start: Math.round((at + c.start) * 1000) / 1000, dur: Math.max(0.03, c.dur == null ? 0.25 : c.dur), vel: U.clamp(c.vel == null ? 0.8 : c.vel, 0.05, 1) };
+      clip.notes.push(n); added.push(n);
+    }
+    if (!added.length) return 0;
+    clip.notes.sort((a, b) => a.start - b.start);
+    const endMax = Math.max(...added.map(n => n.start + n.dur));
+    if (endMax > clip.length) clip.length = Math.ceil(endMax / 4) * 4;
+    const endAbs = clip.start + clip.length;
+    if (endAbs > Store.project.bars * 4 && Store.project.bars < 32) Store.project.bars = Math.min(32, Math.ceil(endAbs / 4) * 4);
+    R.selSet = new Set(added.map(n => n.id)); R.selNoteId = added[added.length - 1].id;
+    Store.touch();
+    if (f === R.ctx()) { R.renderNotes(); R.renderNoteBar(); }
+    if (window.Arrange) Arrange.redrawClips();
+    U.toast(`📋 노트 ${added.length}개 붙여넣기 (${at.toFixed(2)}박)`);
+    return added.length;
+  };
+  R.pasteFromClipboard = function () {
+    const f = R.ctx(); if (!f) return 0;
+    return R.pasteNotesTo(f.clip, f.track, null);
   };
 
   R.clipOp = function (op) {

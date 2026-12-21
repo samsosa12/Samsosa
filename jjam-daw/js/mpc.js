@@ -282,8 +282,9 @@
     for (let i = 0; i < 16; i++) {
       const color = Engine.padColor(t, i);
       const name = Engine.padName(t, i);
+      const kc = KEY_PADS[i] === 'r' ? '' : KEY_PADS[i].toUpperCase(); // R is reserved for global REC
       html += `<button class="mpad" data-pad="${i}" style="--pc:${color}">
-        <i class="pl">${String(i + 1).padStart(2, '0')}</i><b>${U.esc(name)}</b><span class="led"></span>
+        <i class="pl">${String(i + 1).padStart(2, '0')}</i><b>${U.esc(name)}</b><span class="led"></span>${kc ? `<i class="kc">${kc}</i>` : ''}
         <span class="repeat-zones"><i>1/4</i><i>1/8</i><i>1/16</i><i>1/32</i></span>
       </button>`;
     }
@@ -387,6 +388,35 @@
     M.ptr.clear();
     if (M._tick) { clearInterval(M._tick); M._tick = null; }
     M._stepPaint = null;
+  };
+
+  /* ---------- desktop keyboard triggers (hotkeys.js) — 4×4 matrix matches the visual pad grid ---------- */
+  const KEY_PADS = ['1', '2', '3', '4', 'q', 'w', 'e', 'r', 'a', 's', 'd', 'f', 'z', 'x', 'c', 'v'];
+  M.KEY_PADS = KEY_PADS;
+  M.keyDown = function (k) {
+    k = String(k || '').toLowerCase();
+    const pad = KEY_PADS.indexOf(k);
+    if (pad < 0) return false;
+    const area = el('mpcPadArea');
+    if (!area || area.hidden) return false;
+    const pid = 'kb:' + pad;
+    if (M.ptr.has(pid)) return true;
+    const padEl = area.querySelector(`.mpad[data-pad="${pad}"]`);
+    if (!padEl) return false;
+    const r = padEl.getBoundingClientRect();
+    M._padDown(pid, padEl, { clientX: r.left + r.width * 0.5, clientY: r.top + r.height * 0.72 });
+    return true;
+  };
+  M.keyUp = function (k) {
+    k = String(k || '').toLowerCase();
+    const pad = KEY_PADS.indexOf(k);
+    if (pad < 0) return false;
+    const pid = 'kb:' + pad;
+    if (M.ptr.has(pid)) { M._padUp(pid); return true; }
+    return false;
+  };
+  M.keyReleaseAll = function () {
+    for (const pid of Array.from(M.ptr.keys())) if (typeof pid === 'string' && pid.indexOf('kb:') === 0) M._padUp(pid);
   };
 
   M._auditionPad = function (pad) {

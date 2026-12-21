@@ -1,5 +1,7 @@
-/* JJ:AM DAW — piano.js : launch Piano view — 2-octave keyboard, velocity by touch,
-   glissando strum/glide, Scale Lock, Key + 9 scale presets, Chord/Arp strip, REC. */
+/* JJ:AM DAW — piano.js : launch Piano view — 1-Octave wide / 2-Octave keyboard,
+   Focus mode (collapsible chord pads), pitch-bend strip (±2 st, spring-back),
+   velocity by touch, glissando strum/glide, Scale Lock, Key + 9 scale presets,
+   Chord/Arp strip, REC, desktop keycap hints + keyboard shortcut triggers. */
 (function () {
   'use strict';
   const U = window.U;
@@ -22,17 +24,24 @@
     '0,2,4,7,10': '9sus', '0,4,6,11': 'maj7♯11', '0,3,7,10,15': 'm9', '0,4,7,11,14': 'maj9',
   };
 
+  /* Desktop keycap map (relative semitones from the left C of the visible keyboard) */
+  const KEY_WHITE = [['A', 0], ['S', 2], ['D', 4], ['F', 5], ['G', 7], ['H', 9], ['J', 11], ['K', 12], ['L', 14], [';', 16], ["'", 17]];
+  const KEY_BLACK = [['W', 1], ['E', 3], ['T', 6], ['Y', 8], ['U', 10], ['O', 13], ['P', 15]];
+
   const P = {
     ptr: new Map(),          // pointerId -> key entry
     padPtr: new Map(),       // pointerId -> chord pad entry
     sustained: new Set(),
     arps: new Map(),         // pointerId -> arp state
+    holdEls: new Map(),      // keyEl -> Set(pointerIds) — keeps .down lit while any finger still holds the key
     _arpTimer: null,
     _root: null, _kb: null,
-    W: 14, // white keys in 2 octaves
+    bend: 0, _bendRaf: null, _bendKid: null,
   };
 
   const el = id => document.getElementById(id);
+  function span() { return Store.ui.octSpan === 1 ? 1 : 2; }
+  function whiteCount() { return 7 * span(); }
   function sc() { return SCALES.find(s => s.id === Store.ui.scale) || SCALES[2]; }
   function chordSet() {
     const s = sc();
@@ -80,7 +89,7 @@
     P._root = el('view-piano');
     P._kb = el('keyboard');
     P._accordion = null;
-    // keyboard pointer events (glissando + multi-touch)
+    // keyboard pointer events (glissando + multi-touch polyphony)
     P._kb.addEventListener('pointerdown', e => {
       const keyEl = e.target.closest('.wkey,.bkey');
       if (!keyEl) return;
@@ -103,6 +112,8 @@
     P._kb.addEventListener('pointerup', up);
     P._kb.addEventListener('pointercancel', up);
     P._kb.addEventListener('lostpointercapture', up);
+    // iOS long-press callout guard on the keys
+    P._kb.addEventListener('contextmenu', e => e.preventDefault());
 
     // chord / scale pads with glide-run across pads
     const pads = el('chordPads');
@@ -135,6 +146,20 @@
     el('scaleLockBtn').addEventListener('click', () => { Store.ui.scaleLock = !Store.ui.scaleLock; Store.saveUi(); P.render(); });
     el('arpBtn').addEventListener('click', () => { Store.ui.arp = !Store.ui.arp; Store.saveUi(); P.render(); });
     el('strumBtn').addEventListener('click', () => { Store.ui.strum = !Store.ui.strum; Store.saveUi(); P.render(); });
+    const spanSeg = el('octSpanSeg');
+    if (spanSeg) spanSeg.addEventListener('click', e => { const b = e.target.closest('[data-span]'); if (b) P.setSpan(+b.dataset.span); });
+    const fbtn = el('focusBtn');
+    if (fbtn) fbtn.addEventListener('click', () => P.toggleFocus());
+    const tdots = el('themeDots');
+    if (tdots) tdots.addEventListener('click', e => {
+      const b = e.target.closest('[data-theme]'); if (!b || !window.JJAMTheme) return;
+      const id = JJAMTheme.apply(b.dataset.theme);
+      P.render();
+      if (window.App && Store.ui.view === 'project' && window.Project) Project.render();
+      if (window.Embed && Embed.sync) Embed.sync();
+      U.toast('🎨 피아노 스킨 · ' + ((JJAMTheme.PRESETS[id] || {}).name || id));
+    });
+    P._initBend();
     el('pianoTarget').addEventListener('change', e => {
       const v = e.target.value;
       Store.ui.armedTrackId = v || null;
@@ -174,10 +199,127 @@
 
   P.show = function () { P.render(); };
 
+  /* ---------- pitch bend strip (±2 st, spring-back to 0) ---------- */
+  P._initBend = function () {
+    const strip = el('pitchBend');
+    if (!strip) return;
+    const fromEvt = e => {
+      const r = strip.getBoundingClientRect();
+      const ratio = U.clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 1);
+      P.setBend(Math.round((ratio * 2 - 1) * 200) / 100); // −2.00 … +2.00 st
+    };
+    strip.addEventListener('pointerdown', e => {
+      if (e.button != null && e.button > 0) return;
+      e.preventDefault();
+      cancelAnimationFrame(P._bendRaf); P._bendRaf = null;
+      strip._drag = e.pointerId;
+      try { strip.setPointerCapture(e.pointerId); } catch (_) {}
+      strip.classList.add('active');
+      fromEvt(e);
+    });
+    strip.addEventListener('pointermove', e => { if (strip._drag === e.pointerId) { e.preventDefault(); fromEvt(e); } });
+    const end = e => {
+      if (strip._drag !== e.pointerId) return;
+      strip._drag = null; strip.classList.remove('active');
+      P.springBend();
+    };
+    strip.addEventListener('pointerup', end);
+    strip.addEventListener('pointercancel', end);
+    strip.addEventListener('lostpointercapture', end);
+    strip.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const v = U.clamp((P.bend || 0) + (e.key === 'ArrowRight' ? 0.5 : -0.5), -2, 2);
+      P.setBend(v);
+      clearTimeout(P._bendKid); P._bendKid = setTimeout(() => P.springBend(), 260);
+    });
+  };
+
+  P._paintBend = function () {
+    const strip = el('pitchBend');
+    const b = Math.abs(P.bend || 0) < 0.005 ? 0 : P.bend;
+    const p = (b + 2) / 4; // 0..1 (0.5 = center)
+    if (strip) {
+      const thumb = el('bendThumb'), fill = el('bendFill');
+      if (thumb) thumb.style.left = (p * 100).toFixed(2) + '%';
+      if (fill) {
+        fill.style.left = (Math.min(p, 0.5) * 100).toFixed(2) + '%';
+        fill.style.width = (Math.abs(p - 0.5) * 100).toFixed(2) + '%';
+      }
+      strip.style.setProperty('--p', p.toFixed(3));
+      strip.classList.toggle('bent', Math.abs(b) > 0.01);
+      strip.setAttribute('aria-valuenow', b.toFixed(2));
+      strip.setAttribute('aria-valuetext', (b > 0 ? '+' : '') + b.toFixed(2) + ' semitones');
+    }
+    const v = el('bendVal');
+    if (v) v.textContent = (b === 0 ? '0.0' : (b > 0 ? '+' : '−') + Math.abs(b).toFixed(1)) + ' st';
+  };
+
+  P.setBend = function (v) {
+    cancelAnimationFrame(P._bendRaf); P._bendRaf = null;
+    P._applyBend(U.clamp(+v || 0, -2, 2));
+  };
+  P._applyBend = function (v) {
+    P.bend = v;
+    if (window.Engine && Engine.setBend) { try { Engine.setBend(v); } catch (_) {} }
+    P._paintBend();
+  };
+  /** Smooth spring back to 0 when the finger lifts. */
+  P.springBend = function () {
+    cancelAnimationFrame(P._bendRaf);
+    const from = P.bend || 0;
+    if (Math.abs(from) < 0.005) { P._applyBend(0); return; }
+    const t0 = (window.performance ? performance.now() : Date.now()), dur = 150;
+    const step = t => {
+      const k = Math.min(1, (t - t0) / dur);
+      const v = from * (1 - k) * (1 - k);
+      if (k >= 1 || Math.abs(v) < 0.005) { P._bendRaf = null; P._applyBend(0); return; }
+      P._applyBend(v);
+      P._bendRaf = requestAnimationFrame(step);
+    };
+    P._bendRaf = requestAnimationFrame(step);
+  };
+  P.resetBend = function () {
+    cancelAnimationFrame(P._bendRaf); P._bendRaf = null;
+    const strip = el('pitchBend'); if (strip) { strip._drag = null; strip.classList.remove('active'); }
+    if (P.bend) P._applyBend(0);
+  };
+
+  /* ---------- 1-oct wide ↔ 2-oct, focus mode ---------- */
+  P.setSpan = function (n) {
+    n = +n === 1 ? 1 : 2;
+    if (Store.ui.octSpan === n) return;
+    P.releaseAll();
+    Store.ui.octSpan = n; Store.saveUi();
+    P.render();
+    if (window.Embed && Embed.sync) Embed.sync();
+    U.toast(n === 1 ? '1옥타브 와이드 건반 — 건반이 넓어졌어요' : '2옥타브 건반');
+  };
+
+  P.toggleFocus = function () {
+    P.releaseAll();
+    Store.ui.focusPiano = !Store.ui.focusPiano; Store.saveUi();
+    P.render();
+    if (window.Embed && Embed.sync) Embed.sync();
+    U.toast(Store.ui.focusPiano ? '⤢ 집중 모드 — 코드 패드를 접고 건반을 넓혔어요' : '집중 모드 종료');
+  };
+  P.setFocus = function (on) {
+    const v = !!on;
+    if (!!Store.ui.focusPiano === v) return;
+    P.releaseAll();
+    Store.ui.focusPiano = v; Store.saveUi();
+    P.render();
+    if (window.Embed && Embed.sync) Embed.sync();
+  };
+
   /* ---------- rendering ---------- */
   P.render = function () {
     if (!P._root) return;
     const ui = Store.ui;
+    const sp = span();
+    // focus mode class (view + body so embed/tracks layouts can react)
+    P._root.classList.toggle('focus', !!ui.focusPiano);
+    if (document.body) document.body.classList.toggle('piano-focus', !!ui.focusPiano);
     // presets
     const t = target();
     const cur = currentPreset();
@@ -202,45 +344,70 @@
     el('strumBtn').classList.toggle('on', !!ui.strum);
     el('sustainBtn').classList.toggle('on', !!ui.sustain);
     U.$$('#padModeSeg [data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === ui.padMode));
+    // octave span seg + focus toggle
+    U.$$('#octSpanSeg [data-span]').forEach(b => { const on = +b.dataset.span === sp; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    const fbtn = el('focusBtn');
+    if (fbtn) {
+      fbtn.classList.toggle('on', !!ui.focusPiano);
+      fbtn.setAttribute('aria-pressed', ui.focusPiano ? 'true' : 'false');
+      fbtn.textContent = ui.focusPiano ? '⤡ 닫기' : '⤢ 집중';
+      fbtn.title = ui.focusPiano ? '집중 모드 닫기 — 코드 패드 다시 표시' : '코드 패드를 접고 건반을 크게 (집중 모드)';
+    }
+    // theme dots (focus bar skin picker)
+    const tdots = el('themeDots');
+    if (tdots && window.JJAMTheme) {
+      const curTheme = (JJAMTheme.current() || {}).id;
+      tdots.innerHTML = JJAMTheme.LIST.map(id => {
+        const pr = JJAMTheme.PRESETS[id];
+        return `<button class="tdot ${curTheme === id ? 'on' : ''}" data-theme="${id}" title="스킨 · ${U.esc(pr.name)}" aria-label="스킨 ${U.esc(pr.name)}" style="--tc:${pr.accent}"></button>`;
+      }).join('');
+    }
     // pads
     const nPads = 8;
     let html = '';
     for (let i = 0; i < nPads; i++) {
       const v = voicing(i);
       html += `<button class="cpad ${ui.padMode === 'scale' ? 'scale-mode' : ''}" data-pad="${i}">
-        <i class="pdeg">${v.degree}</i><b>${U.esc(v.name)}</b><span>${v.notes.length > 1 ? v.notes.map(n => U.noteName(n)).join(' ') : U.noteName(v.notes[0])}</span></button>`;
+        <i class="pdeg">${v.degree}</i><i class="kc pad-kc">${i + 1}</i><b>${U.esc(v.name)}</b><span>${v.notes.length > 1 ? v.notes.map(n => U.noteName(n)).join(' ') : U.noteName(v.notes[0])}</span></button>`;
     }
     el('chordPads').innerHTML = html;
     // keyboard
     P.buildKeyboard();
     const o = ui.octave;
-    el('octLabel').textContent = `C${o} – C${o + 1}`;
+    el('octLabel').textContent = sp === 1 ? `C${o} – B${o}` : `C${o} – C${o + 1}`;
     el('pianoVel').textContent = (P.lastVel || 0.72).toFixed(2);
     el('scaleLockBtn').title = '음계 밖 건반을 막아 슬라이드도 음악적으로';
+    P._paintBend();
   };
 
   P.buildKeyboard = function () {
     const kb = P._kb; if (!kb) return;
     const base = midiBase();
+    const sp = span();
+    const wCount = 7 * sp;
     const whites = [], blacks = [];
-    for (let o = 0; o < 2; o++) {
+    for (let o = 0; o < sp; o++) {
       const wOffsets = [0, 2, 4, 5, 7, 9, 11];
       wOffsets.forEach((off, wi) => whites.push({ midi: base + o * 12 + off, wi: o * 7 + wi }));
-      [1, 3, 6, 8, 10].forEach(off => {
+      [1, 3, 6, 8, 10].forEach((off, bi) => {
         const midi = base + o * 12 + off;
-        // white index to the left of this black key
-        const leftWhite = whites.filter(w => w.midi < midi).length - 1;
-        blacks.push({ midi, afterWhite: leftWhite });
+        // white index to the left of this black key: C#→0, D#→1, F#→3, G#→4, A#→5
+        const afterWhite = o * 7 + [0, 1, 3, 4, 5][bi];
+        blacks.push({ midi, afterWhite });
       });
     }
-    const ww = 100 / 14, bw = ww * 0.62;
+    const ww = 100 / wCount, bw = ww * 0.62;
+    kb.classList.toggle('span-1', sp === 1);
+    kb.classList.toggle('span-2', sp === 2);
+    const keyOf = (list, rel) => { const f = list.find(x => x[1] === rel); return f ? f[0] : ''; };
     let html = '';
     for (const w of whites) {
       const pc = w.midi % 12;
       const out = Store.ui.scaleLock && !inScale(w.midi);
       const rootCls = pc === Store.ui.keyRoot ? ' root' : '';
       const label = U.noteName(w.midi);
-      html += `<div class="wkey${out ? ' out' : ''}${rootCls}" data-midi="${w.midi}" style="left:${(w.wi * ww).toFixed(4)}%;width:${ww.toFixed(4)}%"><span class="klabel">${label}</span></div>`;
+      const kc = keyOf(KEY_WHITE, w.midi - base);
+      html += `<div class="wkey${out ? ' out' : ''}${rootCls}" data-midi="${w.midi}" style="left:${(w.wi * ww).toFixed(4)}%;width:${ww.toFixed(4)}%">${kc ? `<i class="kc">${U.esc(kc)}</i>` : ''}<span class="klabel">${label}</span></div>`;
     }
     for (const b of blacks) {
       const pc = b.midi % 12;
@@ -248,7 +415,8 @@
       const rootCls = pc === Store.ui.keyRoot ? ' root' : '';
       const inCls = Store.ui.scaleLock && !out ? ' in' : '';
       const label = U.noteNames[pc];
-      html += `<div class="bkey${out ? ' out' : ''}${inCls}${rootCls}" data-midi="${b.midi}" style="left:${((b.afterWhite + 1) * ww - bw / 2).toFixed(4)}%;width:${bw.toFixed(4)}%"><span class="klabel">${label}</span></div>`;
+      const kc = keyOf(KEY_BLACK, b.midi - base);
+      html += `<div class="bkey${out ? ' out' : ''}${inCls}${rootCls}" data-midi="${b.midi}" style="left:${((b.afterWhite + 1) * ww - bw / 2).toFixed(4)}%;width:${bw.toFixed(4)}%">${kc ? `<i class="kc">${U.esc(kc)}</i>` : ''}<span class="klabel">${label}</span></div>`;
     }
     kb.innerHTML = html;
   };
@@ -259,6 +427,7 @@
     Store.saveUi();
     P.render();
     Engine.preview(target(), midiBase() + Store.ui.keyRoot, .65, .22);
+    if (window.Embed && Embed.sync) Embed.sync();
   };
 
   P.toggleSustain = function () {
@@ -266,6 +435,7 @@
     Store.saveUi();
     if (!Store.ui.sustain) P._flushSustained();
     el('sustainBtn').classList.toggle('on', !!Store.ui.sustain);
+    return Store.ui.sustain;
   };
 
   P._flushSustained = function () {
@@ -273,6 +443,7 @@
       try { ent.handle && ent.handle.release && ent.handle.release(); } catch (_) {}
       if (ent.el) ent.el.classList.remove('down', 'sus');
       if (ent.track && ent.midi != null) Transport.noteOff(ent.track, ent.midi);
+      P._unhold(ent.el, ent.pointerId);
     }
     P.sustained.clear();
   };
@@ -289,28 +460,47 @@
     return vel;
   };
 
+  /* key hold reference counts — a key stays lit while ANY pointer still holds it */
+  P._markHold = function (keyEl, pointerId) {
+    let set = P.holdEls.get(keyEl);
+    if (!set) { set = new Set(); P.holdEls.set(keyEl, set); }
+    set.add(pointerId);
+  };
+  P._unhold = function (keyEl, pointerId) {
+    if (!keyEl) return 0;
+    const set = P.holdEls.get(keyEl);
+    if (!set) return 0;
+    if (pointerId != null) set.delete(pointerId);
+    else set.clear();
+    if (!set.size) { P.holdEls.delete(keyEl); return 0; }
+    return set.size;
+  };
+
   P._pressKey = function (pointerId, keyEl, e) {
     if (keyEl.classList.contains('out')) return;
+    if (P.ptr.has(pointerId)) P._releaseEntry(pointerId, true);
     const midi = +keyEl.dataset.midi;
     const vel = P._computeVel(e, keyEl);
     const tr = target();
     const handle = Engine.preview(tr, midi, vel, null);
     if (tr && Transport.recording) Transport.noteOn(tr, midi, vel);
+    P._markHold(keyEl, pointerId);
     keyEl.classList.add('down');
-    P.ptr.set(pointerId, { midi, vel, handle, el: keyEl, track: tr });
+    P.ptr.set(pointerId, { midi, vel, handle, el: keyEl, track: tr, pointerId });
   };
 
   P._releaseEntry = function (pointerId, fromGlide) {
     const ent = P.ptr.get(pointerId);
     if (!ent) return;
     P.ptr.delete(pointerId);
+    const others = ent.el ? P._unhold(ent.el, pointerId) : 0;
     if (Store.ui.sustain && !fromGlide) {
-      ent.el.classList.remove('down'); ent.el.classList.add('sus');
       P.sustained.add(ent);
+      if (ent.el && !others) { ent.el.classList.remove('down'); ent.el.classList.add('sus'); }
       return;
     }
     try { ent.handle && ent.handle.release && ent.handle.release(); } catch (_) {}
-    ent.el.classList.remove('down', 'sus');
+    if (ent.el && !others) ent.el.classList.remove('down', 'sus');
     if (ent.track && Transport.recording) Transport.noteOff(ent.track, ent.midi);
   };
 
@@ -361,6 +551,40 @@
     if (ent.track && Transport.recording) for (const m of ent.notes) Transport.noteOff(ent.track, m);
   };
 
+  /* programmatic pad press/release for the desktop keyboard shortcuts (1–8) */
+  P.pressPadKey = function (idx) {
+    idx = U.clamp(+idx || 0, 0, 7);
+    const pid = 'pk:' + idx;
+    if (P.padPtr.has(pid)) return;
+    const padEl = document.querySelector(`#chordPads .cpad[data-pad="${idx}"]`);
+    if (!padEl) return;
+    P._pressPad(pid, padEl, null);
+  };
+  P.releasePadKey = function (idx) {
+    idx = U.clamp(+idx || 0, 0, 7);
+    const pid = 'pk:' + idx;
+    if (P.padPtr.has(pid)) P._releasePad(pid);
+  };
+  P.pressKeyByMidi = function (midi, vel) {
+    midi = +midi;
+    const keyEl = document.querySelector(`#keyboard .wkey[data-midi="${midi}"], #keyboard .bkey[data-midi="${midi}"]`);
+    if (keyEl && keyEl.classList.contains('out')) return false;
+    const pid = 'kbd:' + midi;
+    if (P.ptr.has(pid)) P._releaseEntry(pid, true);
+    const v = vel == null ? 0.78 : vel;
+    const tr = target();
+    const handle = Engine.preview(tr, midi, v, null);
+    if (tr && Transport.recording) Transport.noteOn(tr, midi, v);
+    if (keyEl) { P._markHold(keyEl, pid); keyEl.classList.add('down'); }
+    P.ptr.set(pid, { midi, vel: v, handle, el: keyEl, track: tr, pointerId: pid });
+    P.lastVel = v; const vEl = el('pianoVel'); if (vEl) vEl.textContent = v.toFixed(2);
+    return true;
+  };
+  P.releaseKeyByMidi = function (midi) {
+    const pid = 'kbd:' + (+midi);
+    if (P.ptr.has(pid)) P._releaseEntry(pid, false);
+  };
+
   P._startArp = function (pointerId, entry) {
     const ac = Engine.ac();
     const notes = entry.notes.slice();
@@ -407,7 +631,9 @@
     for (const pid of Array.from(P.padPtr.keys())) P._releasePad(pid);
     P._flushSustained();
     for (const pid of Array.from(P.arps.keys())) { P.padPtr.delete(pid); P.arps.delete(pid); P._stopArpIfIdle(); }
+    P.holdEls.clear();
     if (P._kb) U.$$('.wkey.down,.bkey.down,.cpad.down', P._root).forEach(x => x.classList.remove('down'));
+    P.resetBend();
   };
 
   P.SCALES = SCALES;
@@ -415,6 +641,10 @@
   P.currentPreset = currentPreset;
   P.recordTarget = function () { return Store.ensureSynthTrack(P.currentPreset()); };
   P.inScale = inScale;
+  P.KEY_WHITE = KEY_WHITE;
+  P.KEY_BLACK = KEY_BLACK;
+  P.span = span;
+  P.midiBase = midiBase;
 
   window.Piano = P;
 })();

@@ -33,8 +33,8 @@
     },
     lead: {
       name: '네온 리드', short: '리드', color: '#ffb020',
-      oscs: [['sawtooth', 1, .4, -4], ['square', 1, .16, 4], ['sawtooth', .5, .12]],
-      filter: { q: 5, start: (v) => 1300 + v * 2600, end: (v) => 800 + v * 400, tdec: .25 },
+      oscs: [['sawtooth', 1, .4, -4], ['square', 1, .09, 4], ['sawtooth', .5, .12]],
+      filter: { q: 2.4, start: (v) => 1150 + v * 1500, end: (v) => 760 + v * 360, tdec: .3 },
       lfo: { rate: 5.5, depth: 6 },
       amp: { atk: .008, lvl: .32, sus: .6, dec: .25, rel: .16, holdTime: 2, holdFall: .8 },
     },
@@ -46,21 +46,21 @@
     },
     pluck: {
       name: '플럭', short: '플럭', color: '#3ee6a8',
-      oscs: [['triangle', 1, .5], ['sawtooth', 1, .2], ['sine', 2, .1]],
-      filter: { q: 2.5, start: (v) => 900 + v * 3000, end: () => 350, tdec: .2 },
+      oscs: [['triangle', 1, .5], ['sawtooth', 1, .16], ['sine', 2, .1]],
+      filter: { q: 1.6, start: (v) => 850 + v * 1900, end: () => 350, tdec: .22 },
       amp: { atk: .004, lvl: .46, sus: .12, dec: .22, rel: .16, holdTime: 1, holdFall: .2 },
     },
     bell: {
       name: '벨', short: '벨', color: '#f4f06c',
-      oscs: [['sine', 1, .6], ['sine', 2.76, .26], ['sine', 5.4, .1], ['sine', 8.93, .05]],
-      filter: { q: .5, start: () => 9000, end: () => 7000, tdec: 1.5 },
+      oscs: [['sine', 1, .6], ['sine', 2.76, .24], ['sine', 5.4, .06], ['sine', 8.93, .02]],
+      filter: { q: .5, start: () => 7200, end: () => 5600, tdec: 1.5 },
       amp: { atk: .004, lvl: .4, sus: .1, dec: .9, rel: .9, holdTime: 3, holdFall: .2 },
     },
     organ: {
       name: '오르간', short: '오르간', color: '#ff6b5e',
-      oscs: [['sine', 1, .5], ['sine', 2, .28], ['sine', 3, .14], ['sine', 4, .09], ['sine', 6, .04]],
+      oscs: [['sine', 1, .5], ['sine', 2, .26], ['sine', 3, .1], ['sine', 4, .05], ['sine', 6, .02]],
       lfo: { rate: 6.2, depth: 3 },
-      filter: { q: .5, start: () => 3800, end: () => 3200, tdec: .5 },
+      filter: { q: .5, start: () => 3200, end: () => 2600, tdec: .5 },
       amp: { atk: .012, lvl: .4, sus: .95, dec: .05, rel: .08, holdTime: 3, holdFall: .9 },
     },
   };
@@ -89,6 +89,7 @@
     }
     amp.connect(out);
     const oscs = [];
+    const bendable = []; // [osc, baseDetuneCents] — pitch-bend targets (excludes LFO)
     for (const def of P.oscs) {
       const o = ctx.createOscillator();
       o.type = def[0];
@@ -97,7 +98,7 @@
       const g = ctx.createGain();
       g.gain.value = def[2];
       o.connect(g); g.connect(mixIn);
-      oscs.push(o);
+      oscs.push(o); bendable.push([o, def[3] || 0]);
     }
     if (P.fm) {
       const carrier = oscs[0];
@@ -109,7 +110,7 @@
       mg.gain.setValueAtTime(Math.max(0.0001, idx0), when);
       mg.gain.exponentialRampToValueAtTime(Math.max(0.0001, idx0 * (P.fm.idxEnd || .08)), when + (P.fm.idxDec || .3));
       mod.connect(mg); mg.connect(carrier.frequency);
-      oscs.push(mod);
+      oscs.push(mod); bendable.push([mod, 0]);
     }
     if (P.lfo) {
       const lfo = ctx.createOscillator();
@@ -144,8 +145,9 @@
       for (const o of oscs) { try { o.stop(endTime); } catch (_) {} }
     }
     const first = oscs[0];
-    first.onended = () => { try { amp.disconnect(); } catch (_) {} };
-    return {
+    let handle = null;
+    first.onended = () => { try { amp.disconnect(); } catch (_) {} if (handle) bendVoices.delete(handle); };
+    handle = {
       endTime,
       release(now) {
         now = now == null ? ctx.currentTime : Math.max(ctx.currentTime, now);
@@ -173,8 +175,41 @@
         now = now == null ? ctx.currentTime : now;
         try { amp.gain.cancelScheduledValues(now); amp.gain.setValueAtTime(Math.max(0.0003, amp.gain.value), now); amp.gain.setTargetAtTime(0, now, 0.01); } catch (_) {}
         for (const o of oscs) { try { o.stop(now + 0.08); } catch (_) {} }
+        bendVoices.delete(handle);
       },
     };
+    attachBend(handle, ctx, cents => {
+      for (const [o, base] of bendable) {
+        try { o.detune.setTargetAtTime(base + cents, ctx.currentTime, 0.008); } catch (_) { try { o.detune.value = base + cents; } catch (__) {} }
+      }
+    });
+    return handle;
+  }
+
+  /* ============================================================
+     1b. LIVE PITCH BEND (piano performance strip, ±2 semitones)
+     Applied to every live-context synth/sampler voice currently sounding;
+     new voices started while bent inherit the current bend immediately.
+     ============================================================ */
+  let liveBend = 0; // semitones
+  const bendVoices = new Set();
+  function attachBend(handle, ctx, applyCents) {
+    if (!live || ctx !== live.ctx || !handle) return handle;
+    handle._bendCents = applyCents;
+    bendVoices.add(handle);
+    if (liveBend) { try { applyCents(liveBend * 100); } catch (_) {} }
+    const rel = handle.release, kill = handle.kill;
+    if (rel) handle.release = function (now) { bendVoices.delete(handle); return rel.call(this, now); };
+    if (kill) handle.kill = function (now) { bendVoices.delete(handle); return kill.call(this, now); };
+    return handle;
+  }
+  function setBend(semitones) {
+    liveBend = clamp(+semitones || 0, -2, 2);
+    const cents = liveBend * 100;
+    for (const h of Array.from(bendVoices)) {
+      if (!h._bendCents) { bendVoices.delete(h); continue; }
+      try { h._bendCents(cents); } catch (_) {}
+    }
   }
 
   /* ============================================================
@@ -366,16 +401,20 @@
       case 2:
       case 3: {
         const d = P, dec = d.dec * mul;
-        const hpA = Math.exp(-TAU * d.hp / SR);
+        const hpA = Math.exp(-TAU * Math.min(d.hp, 6400) / SR);
+        // gentle 1-pole air rolloff above the HP corner so noisy hat fizz never turns piercing on phone speakers
+        const lpA = Math.exp(-TAU * Math.min(10800, Math.min(d.hp, 6400) + 3600) / SR);
+        let slp = 0;
         for (let i = 0; i < n; i++) {
           const t = i / SR;
           const nz = rnd();
           lp += (1 - hpA) * (nz - lp);
           let hi = nz - lp;
           const m = Math.sin(TAU * 331 * t) + Math.sin(TAU * 487 * t + .4) + Math.sin(TAU * 743 * t + 1.1) + Math.sin(TAU * 1187 * t + .2);
-          hi += m * d.metal * 0.22;
-          const env = Math.exp(-t * dec) * (1 - Math.exp(-t * 4000));
-          a[i] = hi * env * 0.55 * fadeAt(i);
+          hi += m * d.metal * 0.2;
+          slp += (1 - lpA) * (hi - slp);
+          const env = Math.exp(-t * dec) * (1 - Math.exp(-t * 1800)); // ~0.5ms soft attack
+          a[i] = Math.tanh(slp * 0.85) * env * 0.5 * fadeAt(i);
         }
         break;
       }
@@ -589,6 +628,7 @@
     src.buffer = data.buffer;
     const rate = Math.pow(2, (midi - (smp.rootMidi == null ? 60 : smp.rootMidi)) / 12); // exact 12-TET
     src.playbackRate.value = clamp(rate, 0.06, 16);
+    if ('detune' in src) { try { src.detune.value = liveBend * 100; } catch (_) {} }
     const s0 = smp.start || 0, s1 = Math.min(data.duration || data.buffer.duration, smp.end || data.duration || data.buffer.duration);
     const segDur = Math.max(0.05, (s1 - s0) / clamp(rate, 0.06, 16) + 0.15);
     if (dur == null) { src.loop = true; src.loopStart = s0; src.loopEnd = Math.max(s0 + 0.05, s1 - 0.02); }
@@ -608,7 +648,7 @@
     src.connect(g); g.connect(out);
     try { src.start(when, s0, (s1 - s0) + 0.1); } catch (_) {}
     try { src.stop(when + segDur + 0.3); } catch (_) {}
-    return {
+    const handle = {
       endTime: when + segDur + 0.3,
       release(now) {
         now = Math.max(ctx.currentTime, now == null ? ctx.currentTime : now);
@@ -617,6 +657,8 @@
       },
       kill(now) { try { src.stop(Math.max(ctx.currentTime, now == null ? ctx.currentTime : now)); } catch (_) {} },
     };
+    attachBend(handle, ctx, cents => { if ('detune' in src) { try { src.detune.setTargetAtTime(cents, ctx.currentTime, 0.008); } catch (_) {} } });
+    return handle;
   }
 
   /* ============================================================
@@ -1003,6 +1045,7 @@
     try { live.graph.master.masterOut.disconnect(); } catch (_) {}
     try { if (live.safety) { live.safety.out.disconnect(); live.safety.comp.disconnect(); } } catch (_) {}
     live = null;
+    bendVoices.clear(); liveBend = 0;
   }
 
   function ac() {
@@ -1074,31 +1117,80 @@
   /* ============================================================
      8. AUDIO CLIP SCHEDULING + OFFLINE RENDER + WAV
      ============================================================ */
+  /** Voice tone shaper — 3-band formant / tilt chain. t ∈ [-1, 1]: − dark/deep · 0 natural · + bright/airy. */
+  function buildClipToneChain(ctx, t) {
+    t = clamp(t, -1, 1);
+    const low = ctx.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 300; low.gain.value = -t * 9;
+    const form = ctx.createBiquadFilter(); form.type = 'peaking'; form.frequency.value = 1150; form.Q.value = 0.9; form.gain.value = t * 7;
+    const pres = ctx.createBiquadFilter(); pres.type = 'peaking'; pres.frequency.value = 3200; pres.Q.value = 1.2; pres.gain.value = t * 6;
+    const air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 5200; air.gain.value = t * 12;
+    // output trim so heavy bright (+12dB air) or dark (+9dB low) shaping never clips the voice clip
+    const trim = ctx.createGain();
+    trim.gain.value = 1 / (1 + 0.55 * Math.max(0, t) + 0.15 * Math.max(0, -t));
+    low.connect(form); form.connect(pres); pres.connect(air); air.connect(trim);
+    return { input: low, output: trim };
+  }
+
+  function clipRateOf(clip) {
+    const st = (+clip.pitch || 0) + (+clip.detune || 0) / 100;
+    return Math.pow(2, st / 12);
+  }
+
   function scheduleAudioClip(ctx, out, track, clip, when, beatDur, buses, offsetExtra, maxDur) {
     const data = window.Store && Store.audioCache.get(clip.audioId);
     if (!data) return null;
+    const semis = +clip.pitch || 0, cents = +clip.detune || 0;
+    const rate = clipRateOf(clip); // tape-style: pitch + speed (fine tune in cents)
     let start = clip.inPoint || 0, end = Math.min(clip.outPoint == null ? data.duration : clip.outPoint, data.duration);
-    if (offsetExtra) start += offsetExtra;
+    if (offsetExtra) start += offsetExtra * rate; // timeline seconds → buffer seconds
     if (end - start <= 0.01) return null;
-    let dur = end - start;
-    if (maxDur && maxDur > 0.05 && maxDur < dur) dur = maxDur;
+    let dur = end - start; // buffer seconds
+    if (maxDur && maxDur > 0.05 && maxDur * rate < dur) dur = maxDur * rate;
     let buf, off;
     if (clip.reverse) { buf = Store.revBuffer(data); off = Math.max(0, data.duration - (start + dur)); }
     else { buf = data.buffer; off = start; }
     const src = ctx.createBufferSource();
     src.buffer = buf;
+    if (cents && 'detune' in src) { src.playbackRate.value = Math.pow(2, semis / 12); try { src.detune.value = cents; } catch (_) { src.playbackRate.value = rate; } }
+    else src.playbackRate.value = rate;
     const g = ctx.createGain();
-    g.gain.value = clip.gain == null ? 1 : clip.gain;
+    const baseGain = clip.gain == null ? 1 : clip.gain;
+    g.gain.value = baseGain;
+    // fade in / fade out (seconds, output time) — linear gain envelope → zero clicks at clip edges
+    const fi = clamp(+clip.fadeIn || 0, 0, 30), fo = clamp(+clip.fadeOut || 0, 0, 30);
+    const outDurPre = dur / rate;            // scheduled portion (output seconds)
+    const clipOutFull = (Math.max(0, (clip.outPoint == null ? data.duration : clip.outPoint) - (clip.inPoint || 0))) / rate;
+    if (fi > 0.001 || fo > 0.001) {
+      const t0 = when - (offsetExtra ? offsetExtra : 0); // output-time position of the clip's own start
+      const fnIn = Math.min(fi, clipOutFull / 2), fnOut = Math.min(fo, clipOutFull / 2);
+      const fadeInEnd = t0 + fnIn, fadeOutStart = t0 + clipOutFull - fnOut, clipEndOut = t0 + clipOutFull;
+      let gNow = baseGain;
+      if (fnIn > 0 && when < fadeInEnd) gNow = baseGain * clamp((when - t0) / Math.max(0.0001, fadeInEnd - t0), 0, 1);
+      if (fnOut > 0 && when > fadeOutStart) gNow = baseGain * clamp((clipEndOut - when) / Math.max(0.0001, clipEndOut - fadeOutStart), 0, 1);
+      g.gain.setValueAtTime(gNow, when);
+      if (fnIn > 0 && fadeInEnd > when) g.gain.linearRampToValueAtTime(baseGain, fadeInEnd);
+      if (fnOut > 0) {
+        if (fadeOutStart > when) g.gain.setValueAtTime(baseGain, Math.max(when + 0.0001, fadeOutStart));
+        g.gain.linearRampToValueAtTime(0, Math.max(when + 0.001, clipEndOut));
+      }
+    }
     src.connect(g);
+    const tone = clamp(+clip.tone || 0, -100, 100);
+    let tail = g;
+    if (Math.abs(tone) >= 1) {
+      const chain = buildClipToneChain(ctx, tone / 100);
+      g.connect(chain.input); tail = chain.output;
+    }
     if (clip.reverb && clip.reverb > 0 && buses) {
       const rs = ctx.createGain(); rs.gain.value = clip.reverb * 0.8;
-      g.connect(out); g.connect(rs); rs.connect(buses.reverbIn);
+      tail.connect(out); tail.connect(rs); rs.connect(buses.reverbIn);
     } else {
-      g.connect(out);
+      tail.connect(out);
     }
+    const outDur = outDurPre;
     src.start(when, off, dur);
-    try { src.stop(when + dur + 0.05); } catch (_) {}
-    return { src, endTime: when + dur, stop(now) { try { src.stop(Math.max(ctx.currentTime, now == null ? ctx.currentTime : now)); } catch (_) {} }, kill(now) { this.stop(now); } };
+    try { src.stop(when + outDur + 0.05); } catch (_) {}
+    return { src, endTime: when + outDur, stop(now) { try { src.stop(Math.max(ctx.currentTime, now == null ? ctx.currentTime : now)); } catch (_) {} }, kill(now) { this.stop(now); } };
   }
 
   async function renderMix(project, opts) {
@@ -1108,7 +1200,8 @@
     for (const t of project.tracks) {
       for (const c of t.clips || []) {
         if (c.type === 'audio') {
-          const dur = Math.max(0, (c.outPoint - c.inPoint || 0));
+          const raw = Math.max(0, (c.outPoint - c.inPoint || 0));
+          const dur = raw / clipRateOf(c);
           lenBeats = Math.max(lenBeats, c.start + dur / beatDur);
         } else {
           for (const n of c.notes || []) lenBeats = Math.max(lenBeats, c.start + n.start + (n.dur || 0.25));
@@ -1182,6 +1275,42 @@
     return { buffer: rendered, peak, rms, clipCount, duration: totalSec, lenBeats, activeTracks, withPerf: hasAuto };
   }
 
+  /* Warm wooden metronome / count-in click (woodblock feel).
+     triangle + sine body with tiny pitch drop, ~2ms attack, ~42ms exponential decay,
+     lowpass ~2.4kHz and a comfortable ~0.18 peak — routed straight to ctx.destination so it
+     bypasses the master drive/limiter and can never distort or sound piercing on phone speakers.
+     accent: 920→620Hz · normal: 680→480Hz */
+  function softClick(ctx, when, accent, destination) {
+    if (!ctx) return null;
+    try {
+      when = when == null ? ctx.currentTime + 0.005 : Math.max(ctx.currentTime, when);
+      const acc = !!accent;
+      const f0 = acc ? 920 : 680, f1 = acc ? 620 : 480;
+      const peak = acc ? 0.15 : 0.125; // triangle(.8)+sine(.5) sum → ≈0.18 / 0.15 max
+      const dest = destination || ctx.destination;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.Q.value = 0.7;
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0, when);
+      env.gain.linearRampToValueAtTime(peak, when + 0.002);
+      env.gain.exponentialRampToValueAtTime(0.0004, when + 0.045);
+      env.gain.setValueAtTime(0, when + 0.06);
+      env.connect(lp); lp.connect(dest);
+      const o1 = ctx.createOscillator(); o1.type = 'triangle';
+      o1.frequency.setValueAtTime(f0, when);
+      o1.frequency.exponentialRampToValueAtTime(f1, when + 0.036);
+      const g1 = ctx.createGain(); g1.gain.value = 0.8;
+      o1.connect(g1); g1.connect(env);
+      const o2 = ctx.createOscillator(); o2.type = 'sine';
+      o2.frequency.setValueAtTime(f0 * 0.5, when);
+      o2.frequency.exponentialRampToValueAtTime(f1 * 0.5, when + 0.036);
+      const g2 = ctx.createGain(); g2.gain.value = 0.5;
+      o2.connect(g2); g2.connect(env);
+      o1.start(when); o2.start(when);
+      o1.stop(when + 0.075); o2.stop(when + 0.075);
+      return { when, endTime: when + 0.075 };
+    } catch (_) { return null; }
+  }
+
   function encodeWav(buf) {
     const ch = buf.numberOfChannels, n = buf.length, sr = buf.sampleRate;
     const blockAlign = ch * 2, dataSize = n * blockAlign;
@@ -1211,6 +1340,7 @@
     EQ_BANDS, MASTER_EQ_BANDS,
     ac, now() { return ac().currentTime; }, resume() { try { return ac().resume(); } catch (_) {} },
     sync, disposeLive, liveStrip, liveMasterIn() { return live ? live.graph.master.masterIn : null; },
+    setBend, getBend() { return liveBend; }, buildClipToneChain, clipRateOf, softClick,
     livePerf() { return live ? live.perf : null; },
     liveGraph() { return live ? live.graph : null; },
     get ctx() { return live ? live.ctx : null; },

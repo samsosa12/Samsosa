@@ -84,6 +84,7 @@
     if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('./sw.js').catch(() => {}); } catch (_) {} }
 
     if (window.Undo && Undo.init) Undo.init();
+    if (window.Hotkeys && Hotkeys.init) Hotkeys.init();
     App.setView((window.Embed && Embed.startView && Embed.startView()) || 'piano');
     App.updateTransport();
     App._loop();
@@ -92,7 +93,7 @@
       if (n) { App.refreshVisible(); if (Store.ui.view === 'tracks' && Store.ui.subview === 'arrange') Arrange.render(); }
     });
     // debug/test hooks
-    window.JJAM = { App, Store, Engine, Transport, Piano, Mpc: window.Mpc, Arrange, Roll, Mixer, Mic, XyFx, Project, Library, Help, Loops };
+    window.JJAM = { App, Store, Engine, Transport, Piano, Mpc: window.Mpc, Arrange, Roll, Mixer, Mic, XyFx, Project, Library, Help, Loops, Hotkeys: window.Hotkeys, JJAMTheme: window.JJAMTheme };
   };
 
   App.nudgeBpm = function (d) {
@@ -131,7 +132,7 @@
 
   /** Release every held performance input (piano keys, chord pads, arps, MPC pads/repeat, XY pad). */
   App.releaseAllInputs = function () {
-    const hadTouch = !!(window.Piano && (Piano.ptr.size || Piano.padPtr.size || Piano.sustained.size || Piano.arps.size)) ||
+    const hadTouch = !!(window.Piano && (Piano.ptr.size || Piano.padPtr.size || Piano.sustained.size || Piano.arps.size || Math.abs(Piano.bend || 0) > 0.01)) ||
       !!(window.Mpc && Mpc.ptr && Mpc.ptr.size) || !!(window.XyFx && XyFx.touching);
     if (hadTouch) { _ghostTouchSeq = _touchSeq; _ghostUntil = performance.now() + 1500; }
     try { if (window.Piano && Piano.releaseAll) Piano.releaseAll(); } catch (_) {}

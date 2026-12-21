@@ -17,6 +17,7 @@
   function isSplit() { return U.isWideSplit(); }
   function rulerH() { return 22; }
   function clipSnap() { return (Store.ui.snap && Store.ui.snap > 0) ? Store.ui.snap : 0.25; }
+  const ARR_SNAPS = [{ l: '1/4', v: 1 }, { l: '1/8', v: 0.5 }, { l: '1/16', v: 0.25 }, { l: '1/32', v: 0.125 }, { l: 'Off', v: 0 }];
   function hexA(hex, a) {
     const h = (hex || '#22d3ee').replace('#', '');
     const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
@@ -34,6 +35,20 @@
     el('arrZoomOut').addEventListener('click', () => { Store.ui.arrPx = U.clamp(px() - 8, 16, 96); Store.saveUi(); A.render(); });
     el('arrZoomIn').addEventListener('click', () => { Store.ui.arrPx = U.clamp(px() + 8, 16, 96); Store.saveUi(); A.render(); });
     el('arrLibBtn').addEventListener('click', () => { if (window.App) App.openLibrary(); });
+    const tools = el('arrToolsRow');
+    if (tools) tools.addEventListener('click', e => {
+      const sb = e.target.closest('[data-arrsnap]');
+      if (sb) {
+        Store.ui.snap = +sb.dataset.arrsnap; Store.saveUi();
+        A.renderTools(); A.updateGrid();
+        if (window.Roll) { try { Roll.renderTools(); } catch (_) {} }
+        if (window.Mpc) { try { Mpc.render(); } catch (_) {} }
+        U.toast('스냅 ' + sb.textContent.trim() + ' — 편곡 · 피아노 롤 · MPC 공통');
+        return;
+      }
+      const tb = e.target.closest('[data-arrtool]');
+      if (tb) { A.clipTool(tb.dataset.arrtool); }
+    });
 
     el('addDrawer').addEventListener('click', e => {
       const card = e.target.closest('[data-add]');
@@ -104,10 +119,12 @@
     const beats = p.bars * 4;
     el('arrLoopBtn').classList.toggle('on', !!p.loop);
     el('arrLoopBtn').textContent = '루프 ' + (p.loop ? 'ON' : 'OFF');
+    A.renderTools();
     A.renderDrawer();
     const totalW = beats * P;
     const totalH = rH + p.tracks.length * rh;
-    let html = `<div class="arr-canvas" style="width:${hw + totalW + 20}px;height:${Math.max(totalH, 120)}px;--apx:${P}px">`;
+    const snapNow = Store.ui.snap == null ? 0.25 : Store.ui.snap;
+    let html = `<div class="arr-canvas ${P / 8 >= 4 ? 'snap-fine' : ''}" data-snap="${snapNow}" style="width:${hw + totalW + 20}px;height:${Math.max(totalH, 120)}px;--apx:${P}px;--beat-px:${P}px;--bar-px:${4 * P}px;--eighth-px:${P / 2}px;--sixteenth-px:${P / 4}px;--thirtysecond-px:${P / 8}px">`;
     // ruler
     html += `<div class="arr-ruler" style="height:${rH}px;left:${hw}px;width:${totalW}px">`;
     for (let b = 0; b < p.bars; b++) html += `<span class="arr-barnum" style="left:${b * 4 * P}px">${b + 1}</span>`;
@@ -131,7 +148,7 @@
             </div>
           </div>
         </div>
-        <div class="arr-lane" style="left:${hw}px;width:${totalW}px;background-size:${P}px 100%,${4 * P}px 100%"></div>
+        <div class="arr-lane" style="left:${hw}px;width:${totalW}px"></div>
       </div>`;
       // clips are positioned absolutely relative to canvas
       for (const c of t.clips) {
@@ -143,7 +160,7 @@
             style="left:${hw + c.start * P}px;top:${rH + ti * rh + 6}px;width:${w}px;height:${rh - 12}px;--tc:${t.color};border-color:${t.color}">
             <canvas class="clip-cv"></canvas>
             <div class="clip-label"><b>${U.esc(label)}</b><span>${c.type === 'audio' ? U.fmtTime(durB * 60 / p.bpm) : (Math.round(durB / 4 * 10) / 10) + '마디'}${c.reverse ? ' ↺' : ''}</span></div>
-            <div class="clip-resize"></div>
+            ${c.type === 'audio' ? '<div class="clip-resize l" title="왼쪽 끝 트림"></div>' : ''}<div class="clip-resize r" title="오른쪽 끝 트림"></div>
           </div>`;
       }
     });
@@ -172,7 +189,7 @@
   A.renderRight = function () {
     const right = el('arrRight');
     if (!right) return;
-    if (!isSplit()) { right.hidden = true; return; }
+    if (!isSplit() || Store.ui.subview !== 'arrange') { right.hidden = true; return; }
     right.hidden = false;
     const head = el('arrRightHead');
     const rollHost = el('arrRollHost'), insp = el('arrInspector');
@@ -227,6 +244,21 @@
         const bh = Math.max(1, p * mid * 0.95);
         ctx.fillRect(i * (w / bars), mid - bh, Math.max(1, w / bars - 1), bh * 2);
       }
+      // fade-in / fade-out slopes drawn over the waveform
+      const durSec = Store.clipDurBeats(clip) * 60 / Store.project.bpm;
+      if (durSec > 0.01) {
+        const fi = U.clamp(clip.fadeIn || 0, 0, durSec / 2), fo = U.clamp(clip.fadeOut || 0, 0, durSec / 2);
+        if (fi > 0.001) {
+          const fx = (fi / durSec) * w;
+          ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(fx, 0); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 1.6 * dpr; ctx.beginPath(); ctx.moveTo(0, h); ctx.lineTo(fx, 0); ctx.stroke();
+        }
+        if (fo > 0.001) {
+          const fx = (fo / durSec) * w;
+          ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.moveTo(w, 0); ctx.lineTo(w - fx, 0); ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 1.6 * dpr; ctx.beginPath(); ctx.moveTo(w - fx, 0); ctx.lineTo(w, h); ctx.stroke();
+        }
+      }
       return;
     }
     const notes = clip.notes || [];
@@ -256,6 +288,96 @@
     }
     ctx.globalAlpha = 1;
   }
+
+  /* ---------- snap selector + selected-clip action bar (편집 · 분할 · 복제 · 음소거 · 삭제) ---------- */
+  A.renderTools = function () {
+    const host = el('arrToolsRow'); if (!host) return;
+    const snap = Store.ui.snap == null ? 0.25 : Store.ui.snap;
+    const f = Store.ui.selectedClipId ? Store.findClip(Store.ui.selectedClipId) : null;
+    const isAudio = !!(f && f.clip.type === 'audio');
+    const canSplit = !!(f && !isAudio);
+    const muted = !!(f && f.clip.mute);
+    host.innerHTML =
+      `<span class="atr-lab">스냅</span>` +
+      ARR_SNAPS.map(s => `<button class="chip sm ${snap === s.v ? 'on' : ''}" data-arrsnap="${s.v}" style="--c:var(--accent)" title="스냅 그리드 ${s.l} — 편곡 · 피아노 롤 · MPC 공통">${s.l}</button>`).join('') +
+      `<span class="atr-sep"></span>` +
+      `<button class="arr-tool primary" data-arrtool="edit" ${f ? '' : 'disabled'} title="선택 클립 편집 — ${isAudio ? '마이크 보이스·페이드' : '피아노 롤'} (클립 더블탭)">✎ 편집</button>` +
+      `<button class="arr-tool" data-arrtool="split" ${canSplit ? '' : 'disabled'} title="재생선 위치에서 선택 클립 분할">✂ 분할</button>` +
+      `<button class="arr-tool" data-arrtool="dup" ${f ? '' : 'disabled'} title="선택 클립 복제 (Ctrl/Cmd+D)">⧉ 복제</button>` +
+      `<button class="arr-tool ${muted ? 'on' : ''}" data-arrtool="mute" ${f ? '' : 'disabled'} title="이 클립만 음소거">${muted ? '🔊 음소거 해제' : '🔇 음소거'}</button>` +
+      `<button class="arr-tool danger" data-arrtool="del" ${f ? '' : 'disabled'} title="선택 클립만 삭제 (Delete)">🗑 삭제</button>`;
+    A.updateGrid();
+  };
+
+  /** Timeline grid follows Store.ui.snap instantly (1/4 · 1/8 · 1/16 · 1/32 · Off). */
+  A.updateGrid = function () {
+    const cv = A.content && A.content.querySelector('.arr-canvas'); if (!cv) return;
+    const P = px(), snap = Store.ui.snap == null ? 0.25 : Store.ui.snap;
+    cv.dataset.snap = String(snap);
+    cv.style.setProperty('--beat-px', P + 'px');
+    cv.style.setProperty('--bar-px', (4 * P) + 'px');
+    cv.style.setProperty('--eighth-px', (P / 2) + 'px');
+    cv.style.setProperty('--sixteenth-px', (P / 4) + 'px');
+    cv.style.setProperty('--thirtysecond-px', (P / 8) + 'px');
+    cv.classList.toggle('snap-fine', P / 8 >= 4); // 1/32 lines only when zoomed in enough (≥4px)
+  };
+
+  A.clipTool = function (op) {
+    const f = Store.ui.selectedClipId ? Store.findClip(Store.ui.selectedClipId) : null;
+    if (!f) { U.toast('먼저 타임라인에서 클립을 선택하세요'); return; }
+    const { track, clip } = f;
+    if (op === 'edit') { A.openClipEditor(clip.id); return; }
+    if (op === 'mute') {
+      if (window.Undo) Undo.mark();
+      clip.mute = !clip.mute; Store.touch(); A.render();
+      U.toast(clip.mute ? '🔇 클립 음소거' : '🔊 클립 음소거 해제');
+      return;
+    }
+    if (op === 'split') {
+      if (clip.type === 'audio') { U.toast('오디오 클립은 분할 대신 양끝 핸들을 끌어 트림해 보세요'); return; }
+      const ph = Transport.current();
+      const step = (Store.ui.snap && Store.ui.snap > 0) ? Store.ui.snap : 0.25;
+      let at = (ph > clip.start + 0.1 && ph < clip.start + clip.length - 0.1) ? ph : clip.start + clip.length / 2;
+      at = Math.round(at / step) * step;
+      const r = Store.splitClip(clip.id, at);
+      if (r) {
+        Store.ui.selectedClipId = r.id;
+        A.render();
+        if (window.Roll) { try { Roll.refreshIfMounted(); } catch (_) {} }
+        U.toast('✂ 클립을 ' + at.toFixed(2) + '박에서 분할했어요');
+      } else U.toast('클립 안쪽에 재생선을 두고 분할해 주세요');
+    } else if (op === 'dup') {
+      const c = Store.duplicateClip(clip.id);
+      if (c) {
+        Store.ui.selectedClipId = c.id; Store.ui.lastRollClipId = c.id;
+        A.render();
+        if (window.Roll) { try { Roll.setClip(c.id); Roll.refreshIfMounted(); } catch (_) {} }
+        U.toast('⧉ 클립 복제 · ' + c.start.toFixed(1) + '박');
+      }
+    } else if (op === 'del') {
+      const nm = Store.clipName(track, clip);
+      Store.deleteClip(clip.id);
+      if (Store.ui.selectedClipId === clip.id) Store.ui.selectedClipId = null;
+      A.render();
+      if (window.Roll) { try { Roll.refreshIfMounted(); } catch (_) {} }
+      U.toast('🗑 클립 삭제 · ' + nm + ' (↩ 되돌리기 가능)');
+    }
+  };
+
+  /** Open the clip editor — Mic (audio clip) or Piano Roll (MIDI clip). Called by ✎ 편집 or a double-tap. */
+  A.openClipEditor = function (clipId) {
+    const f = Store.findClip(clipId || Store.ui.selectedClipId);
+    if (!f) return;
+    Store.ui.selectedClipId = f.clip.id; Store.ui.armedTrackId = f.track.id;
+    if (f.clip.type === 'audio') {
+      Store.ui.micClipId = f.clip.id; Store.saveUi();
+      if (window.App) App.setSub('mic');
+      if (window.Mic) Mic.render();
+    } else {
+      Store.ui.lastRollClipId = f.clip.id; Store.saveUi();
+      if (window.App) App.openRoll(f.clip.id);
+    }
+  };
 
   /* ---------- events ---------- */
   A._onClick = function (e) {
@@ -297,8 +419,17 @@
       e.preventDefault();
       const f = Store.findClip(clipEl.dataset.clip);
       if (!f) return;
-      const resize = !!tgt.closest('.clip-resize');
-      A._drag = { clip: f.clip, track: f.track, el: clipEl, mode: resize ? 'resize' : 'move', startX: e.clientX, startY: e.clientY, origStart: f.clip.start, origLen: Store.clipDurBeats(f.clip), moved: false, pointerId: e.pointerId };
+      const rzEl = tgt.closest('.clip-resize');
+      const resize = !!rzEl;
+      const side = rzEl && rzEl.classList.contains('l') ? 'left' : 'right';
+      const ad = f.clip.type === 'audio' ? Store.audioCache.get(f.clip.audioId) : null;
+      A._drag = {
+        clip: f.clip, track: f.track, el: clipEl, mode: resize ? 'resize' : 'move', resizeSide: side,
+        startX: e.clientX, startY: e.clientY, origStart: f.clip.start, origLen: Store.clipDurBeats(f.clip),
+        origIn: f.clip.type === 'audio' ? (f.clip.inPoint || 0) : 0,
+        origOut: f.clip.type === 'audio' ? (f.clip.outPoint == null ? (ad ? ad.duration : 1) : f.clip.outPoint) : 0,
+        bufDur: ad ? ad.duration : 1, moved: false, pointerId: e.pointerId
+      };
       window.addEventListener('pointermove', A._onDragMove);
       window.addEventListener('pointerup', A._onDragUp, { once: true });
       window.addEventListener('pointercancel', A._onDragUp, { once: true });
@@ -325,8 +456,28 @@
       let ns = U.clamp(Math.round((d.origStart + dxBeats) / sn) * sn, 0, Math.max(0, Store.project.bars * 4 - 0.25));
       d.newStart = ns;
       d.el.style.left = (headerW() + ns * P) + 'px';
+    } else if (d.clip.type === 'audio') {
+      // generous left/right waveform edge trim (live preview while dragging)
+      const bd = 60 / Store.project.bpm, rate = Store.clipPitchRate(d.clip);
+      if (d.resizeSide === 'left') {
+        const origEnd = d.origStart + d.origLen;
+        let ns = Math.round((d.origStart + dxBeats) / sn) * sn;
+        let newIn = d.origIn + (ns - d.origStart) * bd * rate;
+        if (newIn < 0) { newIn = 0; ns = Math.round((d.origStart - d.origIn / (bd * rate)) / sn) * sn; }
+        const maxStart = origEnd - Math.max(sn, 0.05 / (bd * rate));
+        if (ns > maxStart) { ns = origEnd - sn; newIn = Math.min(d.origOut - 0.05, d.origIn + (ns - d.origStart) * bd * rate); }
+        d.newStart = ns; d.newIn = Math.max(0, newIn);
+        d.newLen = Math.max(0.05, (d.origOut - d.newIn) / rate / bd);
+        d.el.style.left = (headerW() + ns * P) + 'px';
+        d.el.style.width = Math.max(10, d.newLen * P - 2) + 'px';
+      } else {
+        let nl = Math.max(sn, Math.round((d.origLen + dxBeats) / sn) * sn);
+        const maxLen = Math.max(sn, Math.floor(((d.bufDur - d.origIn) / rate / bd) / sn) * sn);
+        nl = Math.min(nl, maxLen, 128);
+        d.newLen = nl;
+        d.el.style.width = Math.max(10, nl * P - 2) + 'px';
+      }
     } else {
-      if (d.clip.type === 'audio') return;
       let nl = Math.max(sn, Math.round((d.origLen + dxBeats) / sn) * sn);
       nl = Math.min(nl, 128);
       d.newLen = nl;
@@ -339,7 +490,9 @@
     const d = A._drag; A._drag = null;
     if (!d) return;
     // even if the pointer moved, a snap-back to the original position counts as a tap
-    const changed = d.mode === 'move' ? (d.newStart != null && d.newStart !== d.origStart) : (d.newLen != null && d.newLen !== d.origLen);
+    const changed = d.mode === 'move'
+      ? (d.newStart != null && Math.abs(d.newStart - d.origStart) > 1e-6)
+      : (d.newLen != null && Math.abs(d.newLen - d.origLen) > 1e-6);
     if (d.moved && changed) {
       if (window.Undo) Undo.mark();
       if (d.mode === 'move' && d.newStart != null) {
@@ -348,33 +501,41 @@
         if (end > Store.project.bars * 4 && Store.project.bars < 32) Store.project.bars = Math.min(32, Math.ceil(end / 4) * 4);
         d.track.clips.sort((a, b) => a.start - b.start);
         Store.touch();
-      } else if (d.mode === 'resize' && d.newLen != null) {
+      } else if (d.mode === 'resize') {
         if (d.clip.type === 'audio') {
-          // adjust outPoint by new length
-          const bd = 60 / Store.project.bpm;
-          d.clip.outPoint = Math.min(d.clip.outPoint, (d.clip.inPoint || 0) + d.newLen * bd);
-        } else d.clip.length = d.newLen;
+          const bd = 60 / Store.project.bpm, rate = Store.clipPitchRate(d.clip);
+          if (d.resizeSide === 'left') {
+            d.clip.start = Math.max(0, d.newStart);
+            d.clip.inPoint = U.clamp(d.newIn, 0, Math.max(0, (d.origOut) - 0.05));
+          } else if (d.newLen != null) {
+            d.clip.outPoint = U.clamp(d.origIn + d.newLen * bd * rate, (d.clip.inPoint || 0) + 0.05, Math.max((d.clip.inPoint || 0) + 0.06, d.bufDur));
+          }
+          // keep fades inside half the (new) clip length
+          const outSec = Math.max(0.02, ((d.clip.outPoint - (d.clip.inPoint || 0)) / rate));
+          if ((d.clip.fadeIn || 0) > outSec / 2) d.clip.fadeIn = Math.round(outSec / 2 * 100) / 100;
+          if ((d.clip.fadeOut || 0) > outSec / 2) d.clip.fadeOut = Math.round(outSec / 2 * 100) / 100;
+        } else if (d.newLen != null) d.clip.length = d.newLen;
         Store.touch();
       }
       A.render();
       if (window.Roll) Roll.refreshIfMounted();
+      if (window.Mic && Store.ui.subview === 'mic') Mic.render();
     } else {
-      // tap (or drag that snapped back to its original spot)
+      // single tap = SELECT the clip + show its action bar (편집 · 분할 · 복제 · 음소거 · 삭제)
+      // double tap (same clip within 500ms) = open its editor (Mic for audio · Piano Roll for MIDI)
       if (d.moved) A.render();
+      const now = performance.now();
+      const dbl = A._lastTap && A._lastTap.id === d.clip.id && (now - A._lastTap.t) < 500;
+      A._lastTap = { id: d.clip.id, t: now };
       Store.ui.selectedClipId = d.clip.id;
       Store.ui.lastRollClipId = d.clip.id;
       Store.ui.armedTrackId = d.track.id;
       if (d.track.type === 'drum') Store.ui.mpcDrumId = d.track.id;
+      if (d.clip.type === 'audio') Store.ui.micClipId = d.clip.id;
       Store.saveUi();
-      if (d.clip.type === 'audio') {
-        Store.ui.micClipId = d.clip.id;
-        if (window.App) App.setSub('mic');
-        if (window.Mic) Mic.render();
-      } else if (isSplit()) {
-        A.render();
-      } else if (window.App) {
-        App.openRoll(d.clip.id);
-      }
+      if (dbl) { A._lastTap = null; A.openClipEditor(d.clip.id); return; }
+      A.render();
+      U.toast((d.clip.type === 'audio' ? '🎙 ' : '🎹 ') + Store.clipName(d.track, d.clip) + ' 선택 — ✎ 편집 · 양끝 핸들로 트림 · 더블탭으로 열기', 'info');
     }
   };
 

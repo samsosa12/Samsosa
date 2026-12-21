@@ -321,13 +321,15 @@
   };
 
   function click(ac, when, accent) {
+    // warm wooden woodblock click — soft triangle/sine body, lowpass 2.4kHz, routed cleanly to ac.destination
+    if (Engine.softClick) { Engine.softClick(ac, when, accent, ac.destination); return; }
     try {
       const o = ac.createOscillator(), g = ac.createGain();
-      o.type = 'square'; o.frequency.value = accent ? 1600 : 1100;
+      o.type = 'triangle'; o.frequency.value = accent ? 920 : 680;
       g.gain.setValueAtTime(0, when);
-      g.gain.linearRampToValueAtTime(0.16, when + 0.003);
-      g.gain.exponentialRampToValueAtTime(0.0005, when + 0.05);
-      o.connect(g); g.connect(Engine.liveMasterIn() || ac.destination);
+      g.gain.linearRampToValueAtTime(0.14, when + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0005, when + 0.045);
+      o.connect(g); g.connect(ac.destination);
       o.start(when); o.stop(when + 0.07);
     } catch (_) {}
   }

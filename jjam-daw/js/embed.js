@@ -7,14 +7,17 @@
      ?mode=full                → normal standalone app
 
    Bridge: window.JJAM_DAW { getProjectJSON(), loadProjectJSON(data), setMode(mode),
-                             setInstrument('piano'|'mpc'), onClose, close(), isEmbedded(), getMode() }
+                             setInstrument('piano'|'mpc'), setTheme(name|{accent,accent2,keysBg,text}), getTheme(),
+                             onClose, close(), isEmbedded(), getMode() }
    postMessage (host ↔ DAW), channel 'jjam-daw':
      host → DAW : { channel:'jjam-daw', action:'setMode', mode:'instrument'|'piano'|'mpc'|'tracks'|'full' }
                   { channel:'jjam-daw', action:'loadProject', data: <object|string> }
                   { channel:'jjam-daw', action:'getProject' }
                   { channel:'jjam-daw', action:'close' }
-                  (string shortcut: 'jjam-daw:setMode:piano', 'jjam-daw:getProject', 'jjam-daw:close')
-     DAW → host : { channel:'jjam-daw', event:'ready'|'mode'|'close'|'project'|'projectLoaded', ... }
+                  { channel:'jjam-daw', type:'setTheme', theme:'sakura'|'cyan'|'gold'|'sunset'|'mint'|'violet'|{accent,accent2,keysBg,text} }
+                  { channel:'jjam-daw', action:'setTheme', theme:{...} }
+                  (string shortcut: 'jjam-daw:setMode:piano', 'jjam-daw:getProject', 'jjam-daw:close', 'jjam-daw:setTheme:sakura')
+     DAW → host : { channel:'jjam-daw', event:'ready'|'mode'|'close'|'project'|'projectLoaded'|'theme', ... }
 */
 (function () {
   'use strict';
@@ -60,7 +63,7 @@
           '<button data-eb="mpc"><i>🥁</i>MPC</button>' +
         '</div>' +
         '<div class="eb-ctl" id="ebCtl"></div>' +
-        '<button id="ebRec" class="eb-btn rec" aria-label="녹음"><i></i>REC</button>' +
+        '<button id="ebRec" class="eb-btn rec eb-rec" aria-label="녹음"><i></i>REC</button>' +
         '<button id="ebClose" class="eb-btn close" aria-label="닫기" title="닫기">✕</button>';
       el('ebSeg').addEventListener('click', e => { const b = e.target.closest('[data-eb]'); if (b) E.setInstrument(b.dataset.eb); });
       el('ebRec').addEventListener('click', () => { if (window.App) App.toggleRec(); E.syncRec(); });
@@ -71,11 +74,13 @@
       const d = ev.data; let action = null, payload = null;
       if (typeof d === 'string' && d.indexOf('jjam-daw:') === 0) {
         const parts = d.split(':'); action = parts[1]; payload = parts.slice(2).join(':');
-      } else if (d && typeof d === 'object' && d.channel === 'jjam-daw' && d.action) {
-        action = d.action; payload = d;
+      } else if (d && typeof d === 'object' && d.channel === 'jjam-daw' && (d.action || d.type)) {
+        action = d.action || d.type; payload = d;
       }
       if (!action) return;
-      if (action === 'setMode') E.setMode(payload && payload.mode != null ? payload.mode : payload);
+      if (action === 'setTheme') E.setTheme(payload && payload.theme != null ? payload.theme : (payload && payload.data != null ? payload.data : payload));
+      else if (action === 'getTheme') post({ event: 'theme', theme: E.getTheme() });
+      else if (action === 'setMode') E.setMode(payload && payload.mode != null ? payload.mode : payload);
       else if (action === 'setInstrument') E.setInstrument(payload && payload.instrument);
       else if (action === 'loadProject') { const ok = E.loadProjectJSON(payload && payload.data != null ? payload.data : (payload && payload.project)); post({ event: 'projectLoaded', ok: !!ok }); }
       else if (action === 'getProject') post({ event: 'project', data: E.getProjectJSON() });
@@ -92,11 +97,14 @@
     }
 
     window.JJAM_DAW = {
-      version: 3,
+      version: 4,
       getProjectJSON: E.getProjectJSON,
       loadProjectJSON: E.loadProjectJSON,
       setMode: E.setMode,
       setInstrument: E.setInstrument,
+      setTheme: E.setTheme,
+      getTheme: E.getTheme,
+      toggleFocus: () => { if (window.Piano) Piano.setFocus(!Store.ui.focusPiano); return !!Store.ui.focusPiano; },
       onClose: null,
       close: () => E.close(),
       isEmbedded: () => E.active,
@@ -229,6 +237,17 @@
     }
     E.syncRec();
   };
+
+  /** Theme bridge — accepts a preset name ('sakura' …) or custom { accent, accent2, keysBg, text }. */
+  E.setTheme = function (theme) {
+    if (!window.JJAMTheme) return null;
+    JJAMTheme.apply(theme);
+    if (window.Piano) { try { Piano.render(); } catch (_) {} }
+    if (Store.ui.view === 'project' && window.Project) { try { Project.render(); } catch (_) {} }
+    post({ event: 'theme', theme: JJAMTheme.current() });
+    return E.getTheme();
+  };
+  E.getTheme = function () { return window.JJAMTheme ? JJAMTheme.current() : null; };
 
   window.Embed = E;
 })();

@@ -47,6 +47,15 @@
     </section>
 
     <section class="pcard">
+      <h3>🎨 피아노 스킨 테마 <span class="muted">· 피아노 스킨 색에 맞춰 건반·패드·내비 색이 따라 변해요</span></h3>
+      <div class="theme-picker">${(window.JJAMTheme ? JJAMTheme.LIST.map(id => {
+        const pr = JJAMTheme.PRESETS[id]; const on = ((window.JJAMTheme.current() || {}).id) === id;
+        return `<button class="theme-opt ${on ? 'on' : ''}" data-pjtheme="${id}" style="--tc:${pr.accent};--tc2:${pr.accent2}"><i></i><b>${U.esc(pr.name)}</b><span>${pr.accent}</span></button>`;
+      }).join('') : '')}</div>
+      <div class="muted">프리셋: ${window.JJAMTheme ? JJAMTheme.LIST.join(' · ') : ''} — 호스트 게임은 <b>JJAM_DAW.setTheme('sakura')</b> 또는 <b>{ accent, accent2, keysBg, text }</b>, <b>postMessage { type:'setTheme', theme }</b> 로 스킨 색을 넘길 수 있어요.</div>
+    </section>
+
+    <section class="pcard">
       <h3>${U.icon('save', 16)} 저장 & 불러오기 <span class="muted">· 이 브라우저에 자동 저장돼요</span></h3>
       <div class="pf-row">
         <button class="btn-accent" id="pjSave">💾 현재 프로젝트 저장</button>
@@ -119,6 +128,17 @@
       Pj.render();
       U.toast(saved && saved.saved === false ? '⚠ 저장 공간이 부족해 목록에 저장하지 못했어요 — WAV로 내보내 백업하세요' : '💾 프로젝트를 저장했어요');
       if (window.App) App.updateTransport();
+      return;
+    }
+    const tb = e.target.closest('[data-pjtheme]');
+    if (tb) {
+      if (window.JJAMTheme) {
+        const id = JJAMTheme.apply(tb.dataset.pjtheme);
+        if (window.Piano) { try { Piano.render(); } catch (_) {} }
+        if (window.Embed && Embed.sync) Embed.sync();
+        Pj.render();
+        U.toast('🎨 피아노 스킨 · ' + ((JJAMTheme.PRESETS[id] || {}).name || id));
+      }
       return;
     }
     if (e.target.closest('#pjExpJson')) { Pj.exportJson(); return; }

@@ -30,6 +30,7 @@
       snap: 0.25, ppb: 44, arrPx: 36, octave: 4,
       padMode: 'chord', keyRoot: 9, scale: 'minor',
       scaleLock: true, arp: false, arpRate: 0.25, strum: true,
+      octSpan: 2, focusPiano: false,
       preset: 'grand', kit: 'boombap',
       autoQuantize: true, noteRepeat: false, repeatRate: '1/8',
       sustain: false,
@@ -165,7 +166,16 @@
         if (typeof c.id !== 'string' || !c.id) c.id = U.uid('c');
         c.start = clampNum(c.start, 0, 1024, 0);
         if (c.type !== 'audio') { c.type = undefined; delete c.type; c.length = clampNum(c.length, 0.25, 128, 4); if (!Array.isArray(c.notes)) c.notes = []; c.notes = c.notes.filter(n => n && typeof n === 'object' && isFinite(+n.pitch) && isFinite(+n.start)); }
-        else { c.inPoint = clampNum(c.inPoint, 0, 3600, 0); if (c.outPoint != null) c.outPoint = clampNum(c.outPoint, 0, 3600, c.inPoint + 1); }
+        else {
+          c.inPoint = clampNum(c.inPoint, 0, 3600, 0); if (c.outPoint != null) c.outPoint = clampNum(c.outPoint, 0, 3600, c.inPoint + 1);
+          // voice pitch / tone shaping (mic.js + audio.js scheduleAudioClip): tape-style semitones + fine cents + tone tilt
+          c.pitch = Math.round(clampNum(c.pitch, -12, 12, 0));
+          c.detune = Math.round(clampNum(c.detune, -100, 100, 0));
+          c.tone = Math.round(clampNum(c.tone, -100, 100, 0));
+          c.fadeIn = Math.round(clampNum(c.fadeIn, 0, 30, 0) * 100) / 100;
+          c.fadeOut = Math.round(clampNum(c.fadeOut, 0, 30, 0) * 100) / 100;
+          c.reverse = !!c.reverse;
+        }
         return c;
       });
       return t;
@@ -174,6 +184,7 @@
   }
   function sanitizeUi(raw) {
     const u = Object.assign(defaultUi(), (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {});
+    u.octSpan = +u.octSpan === 1 ? 1 : 2;
     u.snap = [0, 0.125, 0.25, 0.5, 1].includes(+u.snap) ? +u.snap : 0.25;
     u.ppb = clampNum(u.ppb, 16, 168, 44);
     u.arrPx = clampNum(u.arrPx, 16, 96, 36);
@@ -183,7 +194,7 @@
     u.arpRate = clampNum(u.arpRate, 0.0625, 1, 0.25);
     u.stepBar = clampNum(u.stepBar, 0, 31, 0) | 0;
     u.xyX = clampNum(u.xyX, 0, 1, 0.5); u.xyY = clampNum(u.xyY, 0, 1, 0.5);
-    ['scaleLock', 'arp', 'strum', 'autoQuantize', 'noteRepeat', 'sustain', 'fxOpen', 'xyLatch', 'xyAutoRec'].forEach(k => { u[k] = !!u[k]; });
+    ['scaleLock', 'arp', 'strum', 'autoQuantize', 'noteRepeat', 'sustain', 'fxOpen', 'xyLatch', 'xyAutoRec', 'focusPiano'].forEach(k => { u[k] = !!u[k]; });
     if (typeof u.scale !== 'string') u.scale = 'minor';
     if (typeof u.preset !== 'string') u.preset = 'grand';
     if (typeof u.kit !== 'string') u.kit = 'boombap';
@@ -251,6 +262,22 @@
       const s = Math.floor(i * step), e = Math.max(s + 1, Math.min(arr.length, Math.floor((i + 1) * step)));
       let mx = 0;
       for (let j = s; j < e; j += Math.max(1, Math.floor((e - s) / 64))) { const v = Math.abs(arr[j]); if (v > mx) mx = v; }
+      out[i] = mx;
+    }
+    return out;
+  }
+  function computePeaksCh(channels, n) {
+    if (channels.length <= 1) return computePeaks(channels[0], n);
+    const out = new Float32Array(n), len = channels[0].length, step = len / n;
+    for (let i = 0; i < n; i++) {
+      const s = Math.floor(i * step), e = Math.max(s + 1, Math.min(len, Math.floor((i + 1) * step)));
+      const inc = Math.max(1, Math.floor((e - s) / 64));
+      let mx = 0;
+      for (let j = s; j < e; j += inc) {
+        let v = 0;
+        for (let c = 0; c < channels.length; c++) { const a = Math.abs(channels[c][j]); if (a > v) v = a; }
+        if (v > mx) mx = v;
+      }
       out[i] = mx;
     }
     return out;
@@ -325,7 +352,7 @@
       const sr = sampleRate || 44100;
       const duration = channels[0].length / sr;
       const buffer = makeAudioBuffer(channels, sr);
-      const peaks = computePeaks(channels[0], 420);
+      const peaks = computePeaksCh(channels, 420);
       const st = statsOf(channels, sr);
       const data = { id, channels, sampleRate: sr, duration, peaks, peak: st.peak, rms: st.rms, buffer };
       audioCache.set(id, data);
@@ -523,8 +550,16 @@
       const idx = track.clips.indexOf(clip) + 1;
       return (track.type === 'drum' ? '드럼 클립 ' : track.type === 'audio' ? '오디오 ' : '클립 ') + idx;
     },
+    /** Tape-style playback rate of an audio clip: semitones + fine cents → speed/pitch factor. */
+    clipPitchRate(clip) {
+      const st = (+clip.pitch || 0) + (+clip.detune || 0) / 100;
+      return Math.pow(2, st / 12);
+    },
     clipDurBeats(clip) {
-      if (clip.type === 'audio') return (clip.outPoint - clip.inPoint) / (60 / this.project.bpm);
+      if (clip.type === 'audio') {
+        const raw = (clip.outPoint == null ? 0 : clip.outPoint) - (clip.inPoint || 0);
+        return (raw || 0) / this.clipPitchRate(clip) / (60 / this.project.bpm);
+      }
       return clip.length;
     },
     addClip(track, start, length, opts) {
@@ -535,7 +570,11 @@
       while (barsNeeded > this.project.bars && this.project.bars < 32) this.project.bars = Math.min(32, this.project.bars * 2 || 8);
       length = Math.max(1, length || Math.min(16, this.project.bars * 4 - start) || 4);
       const clip = { id: U.uid('c'), start, length, notes: [], name: opts.name || '' };
-      if (opts.audio) Object.assign(clip, { type: 'audio' }, opts.audio);
+      if (opts.audio) {
+        Object.assign(clip, { type: 'audio', pitch: 0, detune: 0, tone: 0, fadeIn: 0, fadeOut: 0 }, opts.audio);
+        if (clip.pitch == null) clip.pitch = 0; if (clip.detune == null) clip.detune = 0; if (clip.tone == null) clip.tone = 0;
+        if (clip.fadeIn == null) clip.fadeIn = 0; if (clip.fadeOut == null) clip.fadeOut = 0;
+      }
       track.clips.push(clip);
       track.clips.sort((a, b) => a.start - b.start);
       this.touch();

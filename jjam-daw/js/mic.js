@@ -40,6 +40,18 @@
     el('micClipCtl').addEventListener('click', e => {
       if (e.target.closest('#micAudition')) { Mi.audition(); return; }
       if (e.target.closest('#micRevBtn')) { const f = currentClip(); if (f) { Store.reverseClip(f.clip.id); Mi.render(); if (window.Arrange) Arrange.redrawClips(); U.toast(f.clip.reverse ? '클립 반전' : '반전 해제'); } return; }
+      if (e.target.closest('#micPitchReset')) {
+        const f = currentClip(); if (!f) return;
+        const c = f.clip;
+        if ((c.pitch || 0) === 0 && (c.detune || 0) === 0 && (c.tone || 0) === 0) { U.toast('이미 음정이 기본값(0 st · 0 ct)이에요'); return; }
+        if (window.Undo) Undo.mark();
+        c.pitch = 0; c.detune = 0; c.tone = 0;
+        Store.touch();
+        Mi.render();
+        if (window.Arrange) Arrange.render();
+        U.toast('↺ 보이스 음정 초기화 · 0 st · 0 ct');
+        return;
+      }
       if (e.target.closest('#micDelBtn')) {
         const f = currentClip(); if (!f) return;
         Store.deleteClip(f.clip.id); Store.ui.micClipId = null; Mi.render(); if (window.Arrange) Arrange.render(); U.toast('오디오 클립 삭제'); return;
@@ -89,6 +101,14 @@
       <div class="mc-row"><label>트림 끝</label><div class="mc-sl" id="mcTrimB"></div><b id="mcTrimBv">${(clip.outPoint == null ? dur : clip.outPoint).toFixed(2)}s</b></div>
       <div class="mc-row"><label>게인</label><div class="mc-sl" id="mcGain"></div><b id="mcGainV">${U.fmtDb(U.linToDb(clip.gain == null ? 1 : clip.gain))}</b></div>
       <div class="mc-row"><label>리버브</label><div class="mc-sl" id="mcVerb"></div><b id="mcVerbV">${Math.round((clip.reverb || 0) * 100)}%</b></div>
+      <div class="mc-sec-title">🎙 보이스 음정 · 톤 <span class="muted">· 재생·WAV 내보내기에 동일 적용</span></div>
+      <div class="mc-row mc-bip"><label>피치</label><div class="mc-sl" id="mcPitch"></div><b id="mcPitchV">${fmtSt(clip.pitch)}</b></div>
+      <div class="mc-row mc-bip"><label>파인튠</label><div class="mc-sl" id="mcDetune"></div><b id="mcDetuneV">${fmtCt(clip.detune)}</b></div>
+      <div class="mc-row mc-bip"><label>톤</label><div class="mc-sl" id="mcTone"></div><b id="mcToneV">${fmtTone(clip.tone)}</b></div>
+      <div class="mc-pitch-foot"><span class="mc-rate-note" id="mcRateNote">${rateNote(clip, dur)}</span><button class="btn-ghost sm" id="micPitchReset" title="피치·파인튠·톤을 0으로 되돌리기">↺ 음정 초기화 (0 st · 0 ct)</button></div>
+      <div class="mc-sec-title">〰 페이드 인 · 아웃 <span class="muted">· 클립 양끝을 부드럽게 (클릭 방지)</span></div>
+      <div class="mc-row"><label>페이드 인</label><div class="mc-sl" id="mcFadeIn"></div><b id="mcFadeInV">${(clip.fadeIn || 0).toFixed(2)}s</b></div>
+      <div class="mc-row"><label>페이드 아웃</label><div class="mc-sl" id="mcFadeOut"></div><b id="mcFadeOutV">${(clip.fadeOut || 0).toFixed(2)}s</b></div>
       <div class="mc-btns"><button class="btn-ghost sm" id="micAudition">▶ 미리듣기</button><button class="btn-ghost sm" id="micRevBtn">${clip.reverse ? '↺ 반전 해제' : '↺ 반전'}</button><button class="btn-ghost sm danger" id="micDelBtn">🗑 삭제</button></div>`;
     const outP = clip.outPoint == null ? dur : clip.outPoint;
     const inP = clip.inPoint || 0;
@@ -101,7 +121,31 @@
     bind('mcTrimB', { min: Math.min(dur, inP + 0.05), max: Math.max(dur, inP + 0.1), step: 0.02, value: Math.min(outP, dur), label: '트림 끝', input: v => { clip.outPoint = U.clamp(v, clip.inPoint + 0.05, dur); el('mcTrimBv').textContent = clip.outPoint.toFixed(2) + 's'; } });
     bind('mcGain', { min: -24, max: 8, step: 0.5, value: U.linToDb(clip.gain == null ? 1 : clip.gain), bipolar: true, label: '게인 dB', input: v => { clip.gain = U.dbToLin(v); el('mcGainV').textContent = U.fmtDb(v); } });
     bind('mcVerb', { min: 0, max: 1, step: 0.01, value: clip.reverb || 0, label: '리버브', input: v => { clip.reverb = v; el('mcVerbV').textContent = Math.round(v * 100) + '%'; } });
+    // ---- voice pitch / fine tune / tone shaper ----
+    const refreshRateNote = () => {
+      const rn = el('mcRateNote'); if (rn) rn.textContent = rateNote(clip, dur);
+    };
+    const redrawArr = () => { clearTimeout(Mi._arrT); Mi._arrT = setTimeout(() => { if (window.Arrange) Arrange.render(); }, 140); };
+    bind('mcPitch', { min: -12, max: 12, step: 1, value: clip.pitch || 0, bipolar: true, label: '보이스 피치', historyKey: 'mic-pitch', input: v => { clip.pitch = Math.round(v); el('mcPitchV').textContent = fmtSt(clip.pitch); refreshRateNote(); redrawArr(); } });
+    bind('mcDetune', { min: -100, max: 100, step: 1, value: clip.detune || 0, bipolar: true, label: '보이스 파인튠', historyKey: 'mic-detune', input: v => { clip.detune = Math.round(v); el('mcDetuneV').textContent = fmtCt(clip.detune); refreshRateNote(); redrawArr(); } });
+    bind('mcTone', { min: -100, max: 100, step: 1, value: clip.tone || 0, bipolar: true, label: '보이스 톤', historyKey: 'mic-tone', input: v => { clip.tone = Math.round(v); el('mcToneV').textContent = fmtTone(clip.tone); refreshRateNote(); } });
+    // ---- fade in / fade out (seconds, capped to half of the clip's output length) ----
+    const outSec = Math.max(0.1, ((clip.outPoint == null ? dur : clip.outPoint) - (clip.inPoint || 0)) / Store.clipPitchRate(clip));
+    const fMax = Math.round(Math.min(15, outSec / 2) * 100) / 100;
+    const redrawFade = () => { Mi.renderClipWave(); if (window.Arrange) { clearTimeout(Mi._arrFadeT); Mi._arrFadeT = setTimeout(() => Arrange.redrawClips(), 90); } };
+    bind('mcFadeIn', { min: 0, max: Math.max(0.05, fMax), step: 0.05, value: Math.min(clip.fadeIn || 0, fMax), label: '페이드 인', historyKey: 'mic-fadein', input: v => { clip.fadeIn = Math.round(U.clamp(v, 0, fMax) * 100) / 100; el('mcFadeInV').textContent = clip.fadeIn.toFixed(2) + 's'; redrawFade(); } });
+    bind('mcFadeOut', { min: 0, max: Math.max(0.05, fMax), step: 0.05, value: Math.min(clip.fadeOut || 0, fMax), label: '페이드 아웃', historyKey: 'mic-fadeout', input: v => { clip.fadeOut = Math.round(U.clamp(v, 0, fMax) * 100) / 100; el('mcFadeOutV').textContent = clip.fadeOut.toFixed(2) + 's'; redrawFade(); } });
   };
+  function fmtSt(v) { v = Math.round(v || 0); return v === 0 ? '0 st' : (v > 0 ? '+' : '−') + Math.abs(v) + ' st'; }
+  function fmtCt(v) { v = Math.round(v || 0); return v === 0 ? '0 ct' : (v > 0 ? '+' : '−') + Math.abs(v) + ' ct'; }
+  function fmtTone(v) { v = Math.round(v || 0); return v === 0 ? '0%' : (v > 0 ? '+' : '−') + Math.abs(v) + '%'; }
+  function rateNote(clip, dur) {
+    const rate = Store.clipPitchRate(clip);
+    const tr = Math.max(0.05, (clip.outPoint == null ? dur : clip.outPoint) - (clip.inPoint || 0));
+    const out = tr / rate;
+    const toneTxt = (clip.tone || 0) === 0 ? '톤 원음' : ((clip.tone > 0 ? '밝게 +' : '다크 −') + Math.abs(clip.tone) + '%');
+    return `속도/피치 ×${rate.toFixed(3)} · 길이 ${tr.toFixed(2)}s → ${out.toFixed(2)}s · ${toneTxt}`;
+  }
 
   Mi.renderClipWave = function () {
     const wraps = document.querySelector('.mic-wave-wrap');
@@ -135,6 +179,23 @@
       ctx.beginPath(); ctx.moveTo((inP / dur) * w, 0); ctx.lineTo((inP / dur) * w, h); ctx.stroke();
       ctx.beginPath(); ctx.moveTo((outP / dur) * w, 0); ctx.lineTo((outP / dur) * w, h); ctx.stroke();
     }
+    // fade-in / fade-out slopes drawn over the trimmed region (output seconds → buffer→pixel fraction)
+    const x0 = (inP / dur) * w, x1 = (outP / dur) * w, spanW = Math.max(1, x1 - x0);
+    const outSec = Math.max(0.001, ((outP - inP) / Store.clipPitchRate(clip)));
+    const fi = U.clamp(clip.fadeIn || 0, 0, outSec / 2), fo = U.clamp(clip.fadeOut || 0, 0, outSec / 2);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x0, 0, spanW, h); ctx.clip();
+    if (fi > 0.001) {
+      const fw = (fi / outSec) * spanW;
+      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0 + fw, 0); ctx.lineTo(x0, h); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = hexA('#ffffff', 0.95); ctx.lineWidth = 1.6 * dpr; ctx.beginPath(); ctx.moveTo(x0, h); ctx.lineTo(x0 + fw, 0); ctx.stroke();
+    }
+    if (fo > 0.001) {
+      const fw = (fo / outSec) * spanW;
+      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.moveTo(x1, 0); ctx.lineTo(x1 - fw, 0); ctx.lineTo(x1, h); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = hexA('#ffffff', 0.95); ctx.lineWidth = 1.6 * dpr; ctx.beginPath(); ctx.moveTo(x1 - fw, 0); ctx.lineTo(x1, h); ctx.stroke();
+    }
+    ctx.restore();
   };
   function hexA(hex, a) {
     const hh = (hex || '#22d3ee').replace('#', '');
@@ -179,14 +240,15 @@
     const t0 = ac.currentTime + 0.12;
     Mi.counting = true;
     Mi.render();
-    // count-in clicks (4 beats) straight to destination so they don't get recorded
+    // count-in clicks (4 beats): warm wooden clicks straight to destination so they don't get recorded
     for (let i = 0; i < 4; i++) {
       const when = t0 + i * bd;
       try {
+        if (Engine.softClick) { Engine.softClick(ac, when, i === 0, ac.destination); continue; }
         const o = ac.createOscillator(), g = ac.createGain();
-        o.type = 'square'; o.frequency.value = i === 0 ? 1500 : 1050;
-        g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(0.2, when + 0.003); g.gain.exponentialRampToValueAtTime(0.0005, when + 0.06);
-        o.connect(g); g.connect(ac.destination); o.start(when); o.stop(when + 0.09);
+        o.type = 'triangle'; o.frequency.value = i === 0 ? 920 : 680;
+        g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(0.14, when + 0.002); g.gain.exponentialRampToValueAtTime(0.0005, when + 0.045);
+        o.connect(g); g.connect(ac.destination); o.start(when); o.stop(when + 0.07);
       } catch (_) {}
     }
     const totalMs = Math.max(300, (t0 + 4 * bd - ac.currentTime) * 1000);
@@ -325,13 +387,21 @@
     Mi.setState('믹스 리샘플 중…', 'busy');
     try {
       const res = await Engine.renderMix(Store.project, { ignoreSolo: true });
+      if (!res || res.peak < 0.0008) {
+        // never create a blank "silent" resample clip — tell the user why the mix was empty
+        Mi.setState('리샘플 무음', 'err');
+        const anyMute = Store.project.tracks.some(t => t.mute);
+        U.toast(anyMute ? '⚠ 믹스가 무음이에요 — 음소거(M)된 트랙을 해제해 주세요' : '⚠ 믹스에 소리가 없어 리샘플하지 않았어요');
+        return;
+      }
       const sr = res.buffer.sampleRate;
-      const L = res.buffer.getChannelData(0).slice(), R = res.buffer.getChannelData(1).slice();
+      const L = res.buffer.getChannelData(0).slice(), R = res.buffer.numberOfChannels > 1 ? res.buffer.getChannelData(1).slice() : L.slice();
       const audioId = U.uid('a');
       await Store.addAudioRecord(audioId, [L, R], sr);
       const track = Store.ensureVocalTrack();
-      const lenB = (Store.project.bars || 8) * 4;
-      const durSec = lenB * 60 / Store.project.bpm;
+      const bd = 60 / Store.project.bpm;
+      const durSec = res.buffer.duration;                 // actual rendered length (includes the tail)
+      const lenB = Math.max(4, Math.ceil((res.lenBeats || Math.ceil(durSec / bd)) / 4) * 4);
       const clip = Store.addClip(track, 0, lenB, { name: '리샘플', audio: { audioId, inPoint: 0, outPoint: durSec, gain: 1, reverb: 0, durSec } });
       clip.length = lenB;
       Store.ui.micClipId = clip.id; Store.ui.armedTrackId = track.id;

@@ -95,7 +95,9 @@
       } finally { this._busy = false; }
       this._key = null;
       if (window.App) { App.updateTransport(); App.refreshVisible(); }
-      if (window.Arrange) { try { Arrange.render(); } catch (_) {} }
+      // only re-render Arrange when its subview is actually visible — otherwise its split-pane
+      // renderRight() would steal the Roll panel into the hidden arrRollHost while editing the Roll tab
+      if (window.Arrange && Store.ui.view === 'tracks' && Store.ui.subview === 'arrange') { try { Arrange.render(); } catch (_) {} }
       if (window.Piano) { try { Piano.render(); } catch (_) {} }
       if (window.Mpc) { try { Mpc.render(); } catch (_) {} }
       if (window.Mixer) { try { Mixer.render(); } catch (_) {} }

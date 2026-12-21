@@ -14,9 +14,10 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
-<link rel="stylesheet" href="./css/base.css?v=3">
-<link rel="stylesheet" href="./css/views.css?v=3">
-<link rel="stylesheet" href="./css/landscape.css?v=3">
+<link rel="stylesheet" href="./css/base.css?v=4">
+<link rel="stylesheet" href="./css/views.css?v=4">
+<link rel="stylesheet" href="./css/landscape.css?v=4">
+<script src="./js/theme.js?v=4"></script>
 </head>
 <body data-view="piano">
 <div id="app">
@@ -89,10 +90,26 @@
         <div class="piano-stage">
           <div class="kb-bar">
             <div class="oct-ctl"><button id="octDown" class="icon-btn sm" aria-label="옥타브 내리기">−</button><span id="octLabel">C4 – C5</span><button id="octUp" class="icon-btn sm" aria-label="옥타브 올리기">+</button></div>
+            <div class="seg sm span-seg" id="octSpanSeg" role="group" aria-label="건반 범위 (옥타브 수)"><button data-span="1" title="1옥타브 와이드 건반">1옥</button><button data-span="2" title="2옥타브 건반">2옥</button></div>
+            <button id="focusBtn" class="toggle-chip sm" aria-pressed="false" title="코드 패드를 접고 건반을 크게 (집중 모드)">⤢ 집중</button>
             <button id="sustainBtn" class="toggle-chip sm"><i class="led"></i>서스테인</button>
             <span class="kb-hint">건반을 문지르면 글리산도 · 아래를 누를수록 세게</span>
           </div>
-          <div class="keyboard" id="keyboard"></div>
+          <div class="bend-row">
+            <span class="bend-lab">PITCH</span>
+            <div class="bend-strip" id="pitchBend" role="slider" tabindex="0" aria-label="피치 벤드 ±2반음 (손을 떼면 0으로 복귀)" aria-valuemin="-2" aria-valuemax="2" aria-valuenow="0">
+              <div class="bend-zero"></div>
+              <div class="bend-fill" id="bendFill"></div>
+              <div class="bend-thumb" id="bendThumb"></div>
+              <span class="bend-end l">−2</span><span class="bend-end r">+2</span>
+            </div>
+            <b class="bend-val" id="bendVal">0.0 st</b>
+          </div>
+          <div class="theme-row" id="themeRow">
+            <span class="theme-lab">스킨</span>
+            <div class="theme-dots" id="themeDots"></div>
+          </div>
+          <div class="keyboard span-2" id="keyboard"></div>
         </div>
       </div>
     </section>
@@ -158,6 +175,7 @@
             <button id="arrZoomOut" class="icon-btn sm" aria-label="타임라인 축소">−</button>
             <button id="arrZoomIn" class="icon-btn sm" aria-label="타임라인 확대">+</button>
           </div>
+          <div class="arr-tools-row" id="arrToolsRow" role="toolbar" aria-label="스냅 그리드와 클립 도구"></div>
           <div class="add-drawer" id="addDrawer" hidden></div>
           <div class="arr-body">
             <div class="arr-timeline">
@@ -293,22 +311,23 @@
   </nav>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="./js/util.js?v=3"></script>
-<script src="./js/audio.js?v=3"></script>
-<script src="./js/store.js?v=3"></script>
-<script src="./js/undo.js?v=3"></script>
-<script src="./js/loops.js?v=3"></script>
-<script src="./js/transport.js?v=3"></script>
-<script src="./js/piano.js?v=3"></script>
-<script src="./js/mpc.js?v=3"></script>
-<script src="./js/arrange.js?v=3"></script>
-<script src="./js/roll.js?v=3"></script>
-<script src="./js/mixer.js?v=3"></script>
-<script src="./js/mic.js?v=3"></script>
-<script src="./js/xyfx.js?v=3"></script>
-<script src="./js/project.js?v=3"></script>
-<script src="./js/help.js?v=3"></script>
-<script src="./js/embed.js?v=3"></script>
-<script src="./js/app.js?v=3"></script>
+<script src="./js/util.js?v=4"></script>
+<script src="./js/audio.js?v=4"></script>
+<script src="./js/store.js?v=4"></script>
+<script src="./js/undo.js?v=4"></script>
+<script src="./js/loops.js?v=4"></script>
+<script src="./js/transport.js?v=4"></script>
+<script src="./js/piano.js?v=4"></script>
+<script src="./js/mpc.js?v=4"></script>
+<script src="./js/arrange.js?v=4"></script>
+<script src="./js/roll.js?v=4"></script>
+<script src="./js/mixer.js?v=4"></script>
+<script src="./js/mic.js?v=4"></script>
+<script src="./js/xyfx.js?v=4"></script>
+<script src="./js/project.js?v=4"></script>
+<script src="./js/help.js?v=4"></script>
+<script src="./js/embed.js?v=4"></script>
+<script src="./js/hotkeys.js?v=4"></script>
+<script src="./js/app.js?v=4"></script>
 </body>
 </html>
