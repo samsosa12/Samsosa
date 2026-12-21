@@ -378,6 +378,7 @@
 .gbody li { font-size: 11px; line-height: 1.62; color: #ccd3e8; }
 .gbody li b { color: #fff; }
 .gtip { font-size: 10.5px; color: #ffe3a6; background: rgba(255, 176, 32, .08); border: 1px solid rgba(255, 176, 32, .25); border-radius: 9px; padding: 7px 9px; line-height: 1.5; display: flex; gap: 5px; align-items: flex-start; }
+.gtip span { flex: 1; min-width: 0; }
 .gtip svg { flex: 0 0 auto; margin-top: 2px; color: var(--amber); }
 .ggo { display: flex; justify-content: flex-end; }
 .gfoot { text-align: center; color: var(--dim); font-size: 9.5px; padding: 6px 0 4px; }
@@ -405,7 +406,8 @@
 .exp-track i { width: 7px; height: 7px; border-radius: 50%; }
 .exp-track.muted { opacity: .45; text-decoration: line-through; }
 .exp-track.solo { border-color: var(--amber); color: var(--amber); }
-.warnbox { background: rgba(255, 176, 32, .1); border: 1px solid rgba(255, 176, 32, .4); color: #ffd994; border-radius: 10px; padding: 7px 9px; font-size: 10.5px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.warnbox { background: rgba(255, 176, 32, .1); border: 1px solid rgba(255, 176, 32, .4); color: #ffd994; border-radius: 10px; padding: 7px 9px; font-size: 10.5px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.warnbox .wb-txt { flex: 1 1 100%; min-width: 0; }
 .warnbox.red { background: rgba(255, 77, 94, .12); border-color: rgba(255, 77, 94, .45); color: #ffb3ba; }
 .warnbox .chk { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; color: var(--text); font-weight: 700; }
 .exp-result { min-height: 0; font-size: 10.5px; }

@@ -69,9 +69,9 @@
         <div class="exp-chip"><span>마스터</span><b>${m.bypass ? '바이패스 (드라이)' : 'EQ + Glue + Limiter ' + (m.ceiling ?? -1).toFixed(1) + 'dB'}</b></div>
       </div>
       <div class="exp-tracks">${p.tracks.map(t => `<span class="exp-track ${t.mute ? 'muted' : ''} ${t.solo ? 'solo' : ''}"><i style="background:${t.color}"></i>${U.esc(t.name)}${t.mute ? ' (음소거)' : ''}${t.solo ? ' (SOLO)' : ''}${t.clips.some(c => c.mute) ? ' · 클립 음소거' : ''}</span>`).join('') || '<span class="muted">트랙 없음</span>'}</div>
-      ${anySolo ? `<div class="warnbox">▲ SOLO ${soloCount}개 트랙이 켜져 있습니다. 기본 내보내기는 <b>솔로를 무시하고 전체 믹스</b>로 내보냅니다. <label class="chk"><input type="checkbox" id="expSoloOnly"> 솔로된 트랙만 내보내기</label></div>` : ''}
-      ${m.bypass ? `<div class="warnbox">▲ Master FX 바이패스(B)가 켜져 있어 EQ·컴프·리미터 없이 그대로 렌더됩니다.</div>` : ''}
-      ${p.tracks.length > 0 && mutedCount === p.tracks.length ? `<div class="warnbox red">▲ 모든 트랙이 음소거 상태라 무음이 됩니다.</div>` : ''}
+      ${anySolo ? `<div class="warnbox"><span class="wb-txt">▲ SOLO ${soloCount}개 트랙이 켜져 있습니다. 기본 내보내기는 <b>솔로를 무시하고 전체 믹스</b>로 내보냅니다.</span><label class="chk"><input type="checkbox" id="expSoloOnly"> 솔로된 트랙만 내보내기</label></div>` : ''}
+      ${m.bypass ? `<div class="warnbox"><span class="wb-txt">▲ Master FX 바이패스(B)가 켜져 있어 EQ·컴프·리미터 없이 그대로 렌더됩니다.</span></div>` : ''}
+      ${p.tracks.length > 0 && mutedCount === p.tracks.length ? `<div class="warnbox red"><span class="wb-txt">▲ 모든 트랙이 음소거 상태라 무음이 됩니다.</span></div>` : ''}
       <div class="pf-row exp-row">
         <button class="btn-accent big" id="expBtn">⬇ WAV 내보내기 (전체 믹스 · 마스터링 적용)</button>
         <span class="muted" id="expSoloHint">${anySolo ? '기본 = 전체 믹스 (솔로 무시)' : '포함 트랙: ' + p.tracks.filter(t => !t.mute).length + '개'}</span>

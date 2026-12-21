@@ -183,7 +183,7 @@
         </button>
         <div class="gbody" ${open ? '' : 'hidden'}>
           <ul>${s.steps.map(st => `<li>${st}</li>`).join('')}</ul>
-          <div class="gtip">${U.icon('sparkle', 14)} ${s.tip}</div>
+          <div class="gtip">${U.icon('sparkle', 14)} <span>${s.tip}</span></div>
           ${gotoHtml ? `<div class="ggo">${gotoHtml}</div>` : ''}
         </div>
       </div>`;
