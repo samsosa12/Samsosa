@@ -109,16 +109,16 @@
       if (window.App) App.updateTransport();
       return;
     }
-    if (e.target.closest('#pjNewEmpty')) { Store.newProject('empty'); Pj.render(); if (window.App) { App.setView('tracks'); App.setSub('arrange'); } U.toast('빈 프로젝트를 만들었어요'); return; }
-    if (e.target.closest('#pjNewDemo')) { Store.newProject('demo'); Pj.render(); U.toast('스타터 비트를 불러왔어요'); return; }
+    if (e.target.closest('#pjNewEmpty')) { Store.newProject('empty'); Pj.render(); if (window.App) { App.setView('tracks'); App.setSub('arrange'); App.updateTransport(); } U.toast('빈 프로젝트를 만들었어요'); return; }
+    if (e.target.closest('#pjNewDemo')) { Store.newProject('demo'); Pj.render(); if (window.App) { App.updateTransport(); App.refreshVisible(); } U.toast('스타터 비트를 불러왔어요'); return; }
     const bars = e.target.closest('[data-pjbars]');
     if (bars) { p.bars = +bars.dataset.pjbars; Store.touch(true); Pj.render(); if (window.Arrange) Arrange.render(); if (window.Mpc) Mpc.render(); return; }
     if (e.target.closest('#pjBpmDown')) { p.bpm = U.clamp(p.bpm - 1, 40, 220); Store.touch(true); Pj.render(); if (window.App) App.updateTransport(); return; }
     if (e.target.closest('#pjBpmUp')) { p.bpm = U.clamp(p.bpm + 1, 40, 220); Store.touch(true); Pj.render(); if (window.App) App.updateTransport(); return; }
-    if (e.target.closest('#pjLoop')) { p.loop = !p.loop; Store.touch(true); Pj.render(); if (window.Arrange) Arrange.render(); return; }
+    if (e.target.closest('#pjLoop')) { p.loop = !p.loop; Store.touch(true); Pj.render(); if (window.Arrange) Arrange.render(); if (window.App) App.updateTransport(); return; }
     if (e.target.closest('#pjMetro')) { p.metronome = !p.metronome; Store.touch(true); Pj.render(); return; }
     const ld = e.target.closest('[data-pjload]');
-    if (ld) { if (Store.loadLibraryItem(ld.dataset.pjload)) { Pj.render(); if (window.App) App.refreshAll(); U.toast('프로젝트를 불러왔어요'); } return; }
+    if (ld) { if (Store.loadLibraryItem(ld.dataset.pjload)) { Pj.render(); if (window.App) { App.updateTransport(); App.refreshVisible(); } if (window.Arrange) Arrange.render(); if (window.Piano) Piano.render(); U.toast('프로젝트를 불러왔어요'); } return; }
     const dl = e.target.closest('[data-pjdel]');
     if (dl) { Store.deleteLibraryItem(dl.dataset.pjdel); Pj.render(); U.toast('저장 목록에서 삭제'); return; }
     if (e.target.closest('#expBtn')) { Pj.exportWav(); return; }

@@ -57,7 +57,7 @@
         const rate = RATES[zone];
         const vel = Math.round((0.4 + 0.6 * x) * 100) / 100;
         ent.rate = rate; ent.vel = vel;
-        el('mpcReadout').textContent = `REPEAT ${rate} · VEL ${vel.toFixed(2)}`;
+        el('mpcReadout').textContent = `REP ${rate} · VEL ${vel.toFixed(2)}`;
         M._syncRateChips(rate);
       } else {
         const vel = Math.round((0.35 + 0.65 * y) * 100) / 100;
@@ -231,7 +231,9 @@
     el('mpcPadArea').hidden = !padMode;
     el('mpcStepArea').hidden = padMode;
     if (padMode) M.renderPads(); else M.renderStep();
-    if (!M.ptr.size) el('mpcReadout').textContent = recing ? '라이브 녹음 중 — 패드를 두드려 보세요' : (ui.noteRepeat ? '패드를 누른 채 위아래로 밀면 1/4→1/32' : '패드 아래쪽을 누를수록 세게');
+    if (!M.ptr.size) el('mpcReadout').textContent = padMode
+      ? (recing ? '● 라이브 녹음 중' : (ui.noteRepeat ? '위아래로 밀면 1/4→1/32' : '아래일수록 세게'))
+      : (recing ? '● 라이브 녹음 중' : '칸을 탭·드래그해 칠하기');
     M.renderPadEdit();
   };
 
@@ -282,7 +284,7 @@
     padEl.style.setProperty('--vel', vel.toFixed(2));
     M._triggerPad(pad, vel, null);
     M.renderPadEdit();
-    el('mpcReadout').textContent = nr ? `REPEAT ${rate} · VEL ${vel.toFixed(2)}` : `VEL ${vel.toFixed(2)}`;
+    el('mpcReadout').textContent = nr ? `REP ${rate} · VEL ${vel.toFixed(2)}` : `VEL ${vel.toFixed(2)}`;
     if (nr) {
       const ac = Engine.ac();
       ent.nextTime = ac.currentTime + M._rateSec(rate);

@@ -1105,7 +1105,7 @@
             const beat = clip.start + n.start;
             if (beat >= lenBeats) continue;
             let when = beat * beatDur;
-            if (sw > 0 && Math.round(n.start * 4) % 2 === 1) when += sw * 0.5 * (beatDur / 4);
+            if (sw > 0 && Math.round((clip.start + n.start) * 4) % 2 === 1) when += sw * 0.5 * (beatDur / 4);
             const durSec = Math.max(0.03, Math.min(n.dur || 0.25, lenBeats - beat)) * beatDur;
             const vel = n.vel == null ? 0.8 : n.vel;
             if (track.type === 'drum') playDrumAt(oac, strip.input, track, clamp(Math.round(n.pitch) - 36, 0, 15), vel, when, {});

@@ -29,14 +29,31 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+
+/* ---- iOS Safari touch guards: no double-tap zoom / accidental selection on UI ----
+   touch-action is NOT inherited, so it is set on every element (html * = 0,0,1) and
+   performance surfaces below override it with touch-action: none (class = 0,1,0). */
+html, body, html *, button, a, input, select, textarea, [role="button"], .topbar, .nav, .view, .card,
+.pcard, .gsec, .lcard { touch-action: manipulation; }
 body {
   font-family: var(--font);
   color: var(--text);
   background: var(--bg0);
   -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
   touch-action: manipulation;
+}
+/* Interactive performance surfaces use pointer events exclusively → browser gestures off */
+.keyboard, .keyboard *, .keyboard *::after, .chord-grid, .chord-grid *, .padgrid, .padgrid *,
+.step-grid .scell, .xy-pad, .xy-pad *, .sl, .sl *,
+.clip, .clip *, .arr-ruler, .arr-corner, .roll-canvas, .roll-canvas *, .roll-keys, .roll-keys * {
+  touch-action: none;
+}
+/* Scroll containers keep native panning (no pinch-zoom) */
+.arr-scroll, .roll-scroll, .step-scroll, .chiprow, .mixer-strips, .screen-body, .mic-side, .xy-wrap, .xy-right, .fxp-body, .insp-host {
+  touch-action: pan-x pan-y;
 }
 body::before {
   content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
@@ -47,9 +64,10 @@ body::before {
     linear-gradient(180deg, #090b12, #06070c);
 }
 button, input, select { font-family: inherit; }
+button, a, [role="button"], .topbar, .nav, .view, .card, .pcard, .gsec, .lcard { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 button { cursor: pointer; -webkit-touch-callout: none; }
 button:active { filter: brightness(1.12); }
-input, select { -webkit-user-select: text; user-select: text; }
+input, select, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 h1, h2, h3, p, ul { margin: 0; }
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }

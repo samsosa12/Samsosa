@@ -188,4 +188,43 @@
 
   window.U = U;
   window.icon = icon;
+
+  /* ---------- iOS Safari double-tap / pinch zoom guard ----------
+     CSS touch-action handles modern iOS, but Safari sometimes ignores it for
+taps on plain elements. As a fallback we cancel the default of a rapid second
+  touchend (<300ms, same spot) on non-input, non-control UI. Performance
+  surfaces (piano keys, chord pads, MPC pads, step cells, sliders, XY pad, roll
+  & clip drags) and buttons are excluded so fast repeated playing/clicking is
+  never swallowed. */
+  (function installGestureGuards() {
+    if (window.__jjamGestureGuards) return;
+    window.__jjamGestureGuards = true;
+    const TEXT_INPUT = /^(INPUT|TEXTAREA|SELECT|OPTION)$/;
+    const isTextTarget = t => !!(t && t.closest && (TEXT_INPUT.test(t.tagName || '') || t.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]')));
+    const FAST_SURFACE = '.keyboard, .wkey, .bkey, #chordPads, .chord-grid, .cpad, #mpcPadArea, .padgrid, .mpad, #mpcStepArea, .step-grid, .scell, #xyPad, .xy-pad, .sl, .clip, .roll-canvas, .rnote, .roll-keys, .arr-ruler, .arr-corner';
+    const CLICK_CONTROL = 'button, a, [role="button"], label, summary, option';
+    let lastT = 0, lastX = 0, lastY = 0;
+    window.addEventListener('touchend', e => {
+      const touches = e.changedTouches;
+      if (!touches || touches.length !== 1) { lastT = 0; return; }
+      const t = e.target;
+      if (isTextTarget(t)) { lastT = 0; return; }
+      const now = performance.now(), p = touches[0];
+      const dist = Math.hypot(p.clientX - lastX, p.clientY - lastY);
+      if (now - lastT < 300 && dist < 32) {
+        if (!(t && t.closest && (t.closest(FAST_SURFACE) || t.closest(CLICK_CONTROL)))) {
+          if (e.cancelable) e.preventDefault();
+        }
+        lastT = 0;
+      } else {
+        lastT = now; lastX = p.clientX; lastY = p.clientY;
+      }
+    }, { passive: false });
+    // iOS Safari pinch zoom fires proprietary gesture* events on the target element
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(name => {
+      document.addEventListener(name, e => { if (e.cancelable !== false) e.preventDefault(); }, { passive: false, capture: true });
+    });
+    // No accidental double-click text selection on non-input UI
+    document.addEventListener('dblclick', e => { if (!isTextTarget(e.target) && e.cancelable) e.preventDefault(); }, { passive: false });
+  })();
 })();

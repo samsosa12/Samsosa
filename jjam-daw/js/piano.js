@@ -237,12 +237,16 @@
       const pc = w.midi % 12;
       const out = Store.ui.scaleLock && !inScale(w.midi);
       const rootCls = pc === Store.ui.keyRoot ? ' root' : '';
-      const label = (pc === 0 || pc === 5) ? U.noteName(w.midi) : '';
+      const label = U.noteName(w.midi);
       html += `<div class="wkey${out ? ' out' : ''}${rootCls}" data-midi="${w.midi}" style="left:${(w.wi * ww).toFixed(4)}%;width:${ww.toFixed(4)}%"><span class="klabel">${label}</span></div>`;
     }
     for (const b of blacks) {
+      const pc = b.midi % 12;
       const out = Store.ui.scaleLock && !inScale(b.midi);
-      html += `<div class="bkey${out ? ' out' : ''}" data-midi="${b.midi}" style="left:${((b.afterWhite + 1) * ww - bw / 2).toFixed(4)}%;width:${bw.toFixed(4)}%"></div>`;
+      const rootCls = pc === Store.ui.keyRoot ? ' root' : '';
+      const inCls = Store.ui.scaleLock && !out ? ' in' : '';
+      const label = U.noteNames[pc];
+      html += `<div class="bkey${out ? ' out' : ''}${inCls}${rootCls}" data-midi="${b.midi}" style="left:${((b.afterWhite + 1) * ww - bw / 2).toFixed(4)}%;width:${bw.toFixed(4)}%"><span class="klabel">${label}</span></div>`;
     }
     kb.innerHTML = html;
   };

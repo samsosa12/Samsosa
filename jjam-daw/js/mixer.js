@@ -115,6 +115,9 @@
     const open = landscape || Store.ui.fxOpen;
     host.hidden = !open;
     const isMaster = Store.ui.fxPanel === 'master';
+    host.classList.toggle('master-mode', isMaster);
+    const mixerBody = document.querySelector('.mixer-body');
+    if (mixerBody) mixerBody.classList.toggle('master-open', isMaster && open);
     const t = fxTrack();
     if (!isMaster && !t) { host.innerHTML = `<div class="fxp-empty">효과를 편집할 트랙이 없어요</div>`; return; }
     const closeBtn = landscape ? '' : `<button class="fxp-close icon-btn sm" id="fxClose" title="닫기">✕</button>`;
@@ -232,7 +235,6 @@
     kSlider(cc, { label: 'ATK', min: 0, max: 100, step: 1, value: m.comp.atk, format: v => v.toFixed(0) + 'ms', input: v => { m.comp.atk = v; Store.touch(); } });
     kSlider(cc, { label: 'REL', min: 10, max: 600, step: 5, value: m.comp.rel, format: v => v.toFixed(0) + 'ms', input: v => { m.comp.rel = v; Store.touch(); } });
     kSlider(cc, { label: 'MAKEUP', min: -12, max: 12, step: 0.5, value: m.comp.makeup, bipolar: true, format: v => (v > 0 ? '+' : '') + v.toFixed(1) + 'dB', input: v => { m.comp.makeup = v; Store.touch(); } });
-    kSlider(cc, { label: 'WARMTH', min: 0, max: 1, step: 0.01, value: m.warmth, format: v => Math.round(v * 100) + '%', input: v => { m.warmth = v; Store.touch(); } });
     const lc = el('msLimCtl');
     kSlider(lc, { label: 'DRIVE', min: 0, max: 12, step: 0.5, value: m.drive, format: v => '+' + v.toFixed(1) + 'dB', input: v => { m.drive = v; Store.touch(); } });
     kSlider(lc, { label: 'CEILING', min: -6, max: 0, step: 0.1, value: m.ceiling, format: v => v.toFixed(1) + 'dB', input: v => { m.ceiling = v; Store.touch(); X.renderMaster(); } });

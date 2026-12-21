@@ -111,7 +111,7 @@
     swingShift(note, clip) {
       const sw = U.clamp(Store.project.swing || 0, 0, 0.6);
       if (sw <= 0) return 0;
-      const st = (note.start || 0) + (clip && clip.start ? 0 : 0);
+      const st = (note.start || 0) + ((clip && clip.start) || 0); // absolute beat so clips starting off-bar keep swing phase
       return (Math.round(st * 4) % 2 === 1) ? sw * 0.5 * (this.beatDur() / 4) : 0;
     },
 

@@ -12,7 +12,7 @@
   const el = id => document.getElementById(id);
 
   function px() { return Store.ui.arrPx || 36; }
-  function headerW() { return U.isDesktop() ? 104 : U.isLandscapePhone() ? 78 : 108; }
+  function headerW() { return U.isDesktop() ? 104 : U.isLandscapePhone() ? 84 : 108; }
   function rowH() { return U.isDesktop() ? 56 : U.isLandscapePhone() ? 52 : 62; }
   function isSplit() { return U.isWideSplit(); }
   function rulerH() { return 22; }
@@ -298,7 +298,7 @@
       const f = Store.findClip(clipEl.dataset.clip);
       if (!f) return;
       const resize = !!tgt.closest('.clip-resize');
-      A._drag = { clip: f.clip, track: f.track, el: clipEl, mode: resize ? 'resize' : 'move', startX: e.clientX, origStart: f.clip.start, origLen: Store.clipDurBeats(f.clip), moved: false, pointerId: e.pointerId };
+      A._drag = { clip: f.clip, track: f.track, el: clipEl, mode: resize ? 'resize' : 'move', startX: e.clientX, startY: e.clientY, origStart: f.clip.start, origLen: Store.clipDurBeats(f.clip), moved: false, pointerId: e.pointerId };
       window.addEventListener('pointermove', A._onDragMove);
       window.addEventListener('pointerup', A._onDragUp, { once: true });
       window.addEventListener('pointercancel', A._onDragUp, { once: true });
@@ -317,7 +317,8 @@
     const d = A._drag; if (!d) return;
     const P = px();
     const dxBeats = (e.clientX - d.startX) / P;
-    if (Math.abs(dxBeats) > 0.06) d.moved = true;
+    // 7px finger-jitter tolerance: a slightly wobbly tap must still open the clip/roll
+    if (!d.moved && Math.hypot(e.clientX - d.startX, e.clientY - (d.startY == null ? e.clientY : d.startY)) > 7) d.moved = true;
     if (!d.moved) return;
     const sn = clipSnap();
     if (d.mode === 'move') {
@@ -337,7 +338,9 @@
     window.removeEventListener('pointermove', A._onDragMove);
     const d = A._drag; A._drag = null;
     if (!d) return;
-    if (d.moved) {
+    // even if the pointer moved, a snap-back to the original position counts as a tap
+    const changed = d.mode === 'move' ? (d.newStart != null && d.newStart !== d.origStart) : (d.newLen != null && d.newLen !== d.origLen);
+    if (d.moved && changed) {
       if (d.mode === 'move' && d.newStart != null) {
         d.clip.start = d.newStart;
         const end = d.clip.start + Store.clipDurBeats(d.clip);
@@ -355,7 +358,8 @@
       A.render();
       if (window.Roll) Roll.refreshIfMounted();
     } else {
-      // tap
+      // tap (or drag that snapped back to its original spot)
+      if (d.moved) A.render();
       Store.ui.selectedClipId = d.clip.id;
       Store.ui.lastRollClipId = d.clip.id;
       Store.ui.armedTrackId = d.track.id;
