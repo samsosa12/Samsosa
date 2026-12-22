@@ -690,6 +690,8 @@
       if (t) { this.ui.micTrackId = t.id; return t; }
       t = this.addTrack('audio', { name: '보컬', color: '#c96a63' });
       t.vocal = true;
+      // v8: a fresh vocal track always starts 100% dry — empty FX rack, reverb 0, delay 0
+      t.fx = defaultFx();
       this.ui.micTrackId = t.id;
       return t;
     },
@@ -701,6 +703,7 @@
       while (this.project.tracks.some(t => t.type === 'audio' && t.name === nm)) nm = (base.slice(0, 19) + ' ' + (n++)).slice(0, 24);
       const t = this.addTrack('audio', { name: nm, color: opts.color });
       t.vocal = false;
+      t.fx = defaultFx(); // v8: new audio tracks start 100% dry (empty rack · reverb 0 · delay 0)
       return t;
     },
     /** v6: reuse a dedicated audio track with this exact name, or create it (library loops). */

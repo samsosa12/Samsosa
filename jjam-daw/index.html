@@ -14,11 +14,11 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
-<link rel="stylesheet" href="./css/base.css?v=7">
-<link rel="stylesheet" href="./css/views.css?v=7">
-<link rel="stylesheet" href="./css/landscape.css?v=7">
-<link rel="stylesheet" href="./css/studio.css?v=7">
-<script src="./js/theme.js?v=7"></script>
+<link rel="stylesheet" href="./css/base.css?v=8">
+<link rel="stylesheet" href="./css/views.css?v=8">
+<link rel="stylesheet" href="./css/landscape.css?v=8">
+<link rel="stylesheet" href="./css/studio.css?v=8">
+<script src="./js/theme.js?v=8"></script>
 </head>
 <body data-view="instruments">
 <div id="app">
@@ -159,6 +159,7 @@
                 </div>
                 <b class="bend-val" id="bendVal">0.0 st</b>
               </div>
+              <div class="piano-deck" id="pianoDeck" aria-hidden="true"><span class="piano-brand">JJ:AM</span></div>
               <div class="keyboard span-2" id="keyboard"></div>
             </div>
           </div>
@@ -241,7 +242,7 @@
                 <button id="micFileBtn" class="btn-ghost sm">샘플 불러오기</button>
                 <input type="file" id="micFile" hidden accept="audio/*">
               </div>
-              <div class="mic-hint" id="micHint">마이크를 허용하면 4박 카운트인 뒤 바로 녹음돼요. 이어폰을 끼면 소리가 겹치지 않아요.</div>
+              <div class="mic-hint" id="micHint">마이크를 허용하면 4박 카운트인 뒤 바로 녹음돼요. 녹음은 필터·리버브 없이 생소리 그대로 저장되고, 스피커 소리가 섞이지 않게 이어폰을 끼고 녹음하세요.</div>
               <div class="mic-clipctl" id="micClipCtl"></div>
 
               <!-- v7: Auto Key & Chord Detector (100% client-side Web Audio) -->
@@ -395,25 +396,25 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="recLivePill" class="rec-live-pill" role="status" aria-live="polite" hidden></div>
-<script src="./js/util.js?v=7"></script>
-<script src="./js/audio.js?v=7"></script>
-<script src="./js/store.js?v=7"></script>
-<script src="./js/undo.js?v=7"></script>
-<script src="./js/loops.js?v=7"></script>
-<script src="./js/transport.js?v=7"></script>
-<script src="./js/piano.js?v=7"></script>
-<script src="./js/mini-piano.js?v=7"></script>
-<script src="./js/mpc.js?v=7"></script>
-<script src="./js/arrange.js?v=7"></script>
-<script src="./js/roll.js?v=7"></script>
-<script src="./js/mixer.js?v=7"></script>
-<script src="./js/mic.js?v=7"></script>
-<script src="./js/keydetect.js?v=7"></script>
-<script src="./js/xyfx.js?v=7"></script>
-<script src="./js/project.js?v=7"></script>
-<script src="./js/help.js?v=7"></script>
-<script src="./js/embed.js?v=7"></script>
-<script src="./js/hotkeys.js?v=7"></script>
-<script src="./js/app.js?v=7"></script>
+<script src="./js/util.js?v=8"></script>
+<script src="./js/audio.js?v=8"></script>
+<script src="./js/store.js?v=8"></script>
+<script src="./js/undo.js?v=8"></script>
+<script src="./js/loops.js?v=8"></script>
+<script src="./js/transport.js?v=8"></script>
+<script src="./js/piano.js?v=8"></script>
+<script src="./js/mini-piano.js?v=8"></script>
+<script src="./js/mpc.js?v=8"></script>
+<script src="./js/arrange.js?v=8"></script>
+<script src="./js/roll.js?v=8"></script>
+<script src="./js/mixer.js?v=8"></script>
+<script src="./js/mic.js?v=8"></script>
+<script src="./js/keydetect.js?v=8"></script>
+<script src="./js/xyfx.js?v=8"></script>
+<script src="./js/project.js?v=8"></script>
+<script src="./js/help.js?v=8"></script>
+<script src="./js/embed.js?v=8"></script>
+<script src="./js/hotkeys.js?v=8"></script>
+<script src="./js/app.js?v=8"></script>
 </body>
 </html>

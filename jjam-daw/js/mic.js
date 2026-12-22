@@ -225,7 +225,9 @@
     Mi.acquiring = true;
     try {
       const ac = Engine.ac();
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false }, video: false });
+      // v8: raw studio capture — browser echo-cancel / noise-suppression coloring OFF (all false),
+      // so the recording is the true dry mic signal. Use headphones to avoid speaker bleed.
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
       const src = ac.createMediaStreamSource(stream);
       const an = ac.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0.65;
       src.connect(an);
@@ -345,7 +347,7 @@
     const nm = mode === 'takes' ? ('Take ' + take) : ('보컬 쌓기 ' + ((Mi._segCount || 0) + 1));
     const clip = Store.addClip(track, rg.a, Math.min(128, rg.L), {
       name: nm, noExpand: true,
-      audio: { audioId, inPoint: 0, outPoint: Math.round(durSec * 1000) / 1000, gain: 1, reverb: 0.15, durSec },
+      audio: { audioId, inPoint: 0, outPoint: Math.round(durSec * 1000) / 1000, gain: 1, reverb: 0, durSec },
     });
     if (take != null) clip.take = take;
     Store.ui.micClipId = clip.id; Store.ui.armedTrackId = track.id; Store.ui.micTrackId = track.id;
@@ -433,7 +435,7 @@
     const n = track.clips.length + 1;
     const clip = Store.addClip(track, start, Math.max(1, beats), {
       name: '보컬 ' + n,
-      audio: { audioId, inPoint: 0, outPoint: durSec, gain: 1, reverb: 0.15, durSec },
+      audio: { audioId, inPoint: 0, outPoint: durSec, gain: 1, reverb: 0, durSec },
     });
     clip.length = Math.max(1, beats);
     const end = start + beats;

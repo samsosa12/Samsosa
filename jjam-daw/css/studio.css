@@ -847,3 +847,88 @@ body.embed-tracks .subtabs { padding-top: 4px; }
 .screen-head .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .screen-head h2 { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .screen-head { gap: 8px; }
+
+/* ================= v8: Piano cabinet proportions — realistic key height + walnut fallboard deck ================= */
+.piano-deck { display: none; }
+.piano-brand {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 5px 15px 4px; border-radius: 3px;
+  border: 1px solid rgba(229, 170, 96, .34);
+  background: linear-gradient(180deg, rgba(0, 0, 0, .30), rgba(0, 0, 0, .10));
+  color: #e6b97c; opacity: .78;
+  font: 800 12px/1 var(--mono, ui-monospace, monospace); letter-spacing: .44em; text-indent: .44em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .6); white-space: nowrap;
+}
+
+/* Portrait (phone + tablet): keys no longer stretch to fill the screen. A capped, realistic keybed sits at the
+   bottom (thumbs) and a walnut fallboard deck fills the leftover height above it. */
+@media (orientation: portrait) {
+  #view-piano .piano-stage { justify-content: flex-end; }
+  #view-piano .piano-deck {
+    display: flex; position: relative; align-items: center; justify-content: center;
+    flex: 1 1 auto; min-height: 0; max-height: 240px;
+    margin-bottom: -6px; /* cancel .piano-stage gap → flush with the keybed */
+    border-radius: 10px 10px 0 0;
+    border: 1px solid #3b2a1b; border-bottom: none;
+    overflow: hidden;
+    background:
+      radial-gradient(90% 120% at 50% 0%, rgba(255, 214, 160, .10), transparent 62%),
+      repeating-linear-gradient(91deg,
+        rgba(0, 0, 0, .17) 0 1px, transparent 1px 4px, rgba(255, 255, 255, .028) 4px 5px, transparent 5px 12px,
+        rgba(0, 0, 0, .10) 12px 13px, transparent 13px 27px, rgba(255, 255, 255, .02) 27px 29px, transparent 29px 44px),
+      linear-gradient(180deg, #3a2819 0%, #2a1c12 45%, #1d130c 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 226, 190, .16), inset 0 -14px 22px rgba(0, 0, 0, .42);
+  }
+  #view-piano .piano-deck::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px;
+    background: linear-gradient(180deg, rgba(0, 0, 0, .55), rgba(0, 0, 0, .15));
+    border-top: 1px solid rgba(255, 226, 190, .06);
+  }
+  #view-piano .keyboard {
+    flex: 0 1 auto;
+    height: clamp(200px, 26vh, 320px);
+    height: clamp(200px, 26dvh, 320px);
+    min-height: 140px;
+    border-radius: 0 0 8px 8px !important;
+  }
+  /* focus mode: bigger keys, still a sane key aspect ratio */
+  #view-piano.focus .keyboard, body.piano-focus .keyboard {
+    height: clamp(236px, 29vh, 340px);
+    height: clamp(236px, 29dvh, 340px);
+    min-height: 160px;
+  }
+}
+
+/* Desktop / tablet landscape: same capped keybed (real piano key ratio) + wooden deck above the keys */
+@media (min-width: 900px) and (min-height: 600px) {
+  #view-piano .piano-stage { justify-content: flex-end; }
+  #view-piano .piano-deck {
+    display: flex; position: relative; align-items: center; justify-content: center;
+    flex: 1 1 auto; min-height: 0; max-height: 280px;
+    margin-bottom: -6px;
+    border-radius: 12px 12px 0 0;
+    border: 1px solid #3b2a1b; border-bottom: none;
+    overflow: hidden;
+    background:
+      radial-gradient(80% 130% at 50% 0%, rgba(255, 214, 160, .10), transparent 62%),
+      repeating-linear-gradient(91deg,
+        rgba(0, 0, 0, .17) 0 1px, transparent 1px 4px, rgba(255, 255, 255, .028) 4px 5px, transparent 5px 12px,
+        rgba(0, 0, 0, .10) 12px 13px, transparent 13px 27px, rgba(255, 255, 255, .02) 27px 29px, transparent 29px 44px),
+      linear-gradient(180deg, #3a2819 0%, #2a1c12 45%, #1d130c 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 226, 190, .16), inset 0 -16px 26px rgba(0, 0, 0, .42);
+  }
+  #view-piano .piano-deck::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px;
+    background: linear-gradient(180deg, rgba(0, 0, 0, .55), rgba(0, 0, 0, .15));
+    border-top: 1px solid rgba(255, 226, 190, .06);
+  }
+  #view-piano .piano-brand { font-size: 14px; padding: 7px 22px 6px; }
+  #view-piano .keyboard {
+    flex: 0 1 auto;
+    height: clamp(300px, 42vh, 380px);
+    height: clamp(300px, 42dvh, 380px);
+    min-height: 160px; max-height: none;
+    border-radius: 0 0 10px 10px !important;
+  }
+  #view-piano.focus .keyboard, body.piano-focus .keyboard { height: clamp(320px, 46vh, 420px); height: clamp(320px, 46dvh, 420px); }
+}
