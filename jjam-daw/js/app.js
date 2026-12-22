@@ -20,6 +20,7 @@
     // modules
     Piano.init(); Mpc.init(); Arrange.init(); Roll.init(); Mixer.init(); Mixer.initEvents(); Mic.init(); XyFx.init();
     Project.init(); Library.init(); Help.init();
+    if (window.MiniPiano && MiniPiano.init) MiniPiano.init();
     if (window.Embed && Embed.init) Embed.init();
     Store.onPersisted = () => { const s = el('projSaved'); if (s) { s.textContent = '저장됨'; s.classList.remove('err'); s.classList.add('flash'); setTimeout(() => s.classList.remove('flash'), 500); } };
     let _saveWarnT = 0;
@@ -161,6 +162,7 @@
     else if (name === 'guide') Help.show();
     App.updateTransport();
     if (window.Embed && Embed.active && Embed.sync) Embed.sync();
+    if (window.MiniPiano && MiniPiano.sync) MiniPiano.sync();
   };
 
   App.setSub = function (sub) {
@@ -182,6 +184,7 @@
     else if (sub === 'mixer') { Mixer.show(); }
     else if (sub === 'mic') { Mic.show(); }
     App.updateTransport();
+    if (window.MiniPiano && MiniPiano.sync) MiniPiano.sync();
   };
 
   App.openRoll = function (clipId) {
@@ -291,6 +294,23 @@
     const br = el('btnRec');
     if (br) { br.classList.toggle('on', recActive); br.setAttribute('aria-label', recActive ? '녹음 정지' : '녹음'); }
     if (window.Embed && Embed.syncRec) Embed.syncRec();
+    App.updateRecPill();
+    if (window.MiniPiano && MiniPiano.renderHeader) MiniPiano.renderHeader();
+  };
+
+  /** v5: live recording feedback pill — "● 녹음 중 · 3음" while a take is armed. */
+  App.updateRecPill = function () {
+    const p = el('recLivePill'); if (!p) return;
+    const rec = !!(window.Transport && Transport.recording);
+    if (!rec) {
+      if (!p.hidden) p.hidden = true;
+      App._recPillTxt = '';
+      return;
+    }
+    const txt = '● 녹음 중 · ' + (Transport.recCount || 0) + '음';
+    if (App._recPillTxt !== txt) { App._recPillTxt = txt; p.textContent = txt; }
+    if (p.hidden) p.hidden = false;
+    if (window.MiniPiano && MiniPiano.renderHeader) { try { MiniPiano.renderHeader(); } catch (_) {} }
   };
 
   App.onBeat = function (beat) {
@@ -302,9 +322,16 @@
       App._lastPos = key;
       const pb = el('posBars'); if (pb) { pb.textContent = String(bar).padStart(2, '0'); el('posBeats').textContent = bt; el('posSix').textContent = sx; }
     }
-    if (Store.ui.view === 'tracks' && Store.ui.subview === 'arrange') Arrange.setPlayhead(beat);
-    if (window.Roll) Roll.setPlayhead(beat);
+    if (Store.ui.view === 'tracks' && Store.ui.subview === 'arrange') {
+      Arrange.setPlayhead(beat);
+      if (window.Transport && Transport.recording && Arrange.onRecFrame) { try { Arrange.onRecFrame(beat); } catch (_) {} }
+    }
+    if (window.Roll) {
+      Roll.setPlayhead(beat);
+      if (window.Transport && Transport.recording && Roll.isOpen && Roll.isOpen() && Roll.onRecFrame) { try { Roll.onRecFrame(beat); } catch (_) {} }
+    }
     if (window.XyFx) XyFx.onBeat(beat);
+    if (window.Transport && Transport.recording) App.updateRecPill();
   };
 
   /* ---------- frame loop: master meter + status ---------- */
@@ -343,6 +370,7 @@
     else if (v === 'guide') Help.render();
     else if (v === 'project') Project.render();
     else if (v === 'library') Library.render();
+    if (window.MiniPiano && MiniPiano.sync) MiniPiano.sync();
   };
 
   App.refreshVisible = function () {

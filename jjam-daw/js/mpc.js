@@ -109,7 +109,7 @@
       const t = track(); if (!t) { U.toast('드럼 트랙이 없어요'); return; }
       const step = Store.ui.snap || 0.25;
       const n = Store.quantizeTrack(t, step);
-      const lab = ({ 1: '1/4', 0.5: '1/8', 0.25: '1/16', 0.125: '1/32' })[step] || (step + '박');
+      const lab = ({ 4: '1마디', 2: '1/2', 1: '1/4', 0.5: '1/8', 0.25: '1/16', 0.125: '1/32' })[step] || (step + '박');
       U.toast(n ? `${n}개 노트를 ${lab} 그리드로 양자화했어요` : `이미 ${lab} 그리드에 맞춰져 있어요`);
       if (window.Arrange) Arrange.redrawClips();
     });

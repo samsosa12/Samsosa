@@ -49,7 +49,15 @@
     const fallback = SCALES.find(x => x.id === (s.chordSet || 'major'));
     return fallback.notes;
   }
-  function target() { return Store.armedSynth(); }
+  function target() {
+    // v5: while a MIDI REC take is armed, keys/chords/arp ALWAYS resolve to the recording track
+    // (even if a drum/vocal track is armed or the armed track changed mid-take).
+    if (window.Transport && Transport.recording && Transport.recMode === 'midi' && Transport.recTrackId) {
+      const rt = Store.track(Transport.recTrackId);
+      if (rt && rt.type !== 'audio') return rt;
+    }
+    return Store.armedSynth();
+  }
   function currentPreset() { const t = target(); return t && t.type === 'synth' ? (t.preset || 'grand') : (Store.ui.preset || 'grand'); }
   function midiBase() { return 12 * (Store.ui.octave + 1); } // octave 4 → C4 = 60
   function inScale(midi) {
@@ -162,6 +170,14 @@
     P._initBend();
     el('pianoTarget').addEventListener('change', e => {
       const v = e.target.value;
+      if (!v) {
+        // explicit "＋ 새 트랙" → create a fresh synth track and target it
+        if (window.Undo) Undo.mark();
+        const t = Store.addTrack('synth', { preset: currentPreset() });
+        Store.ui.armedTrackId = t.id; Store.saveUi(); P.render();
+        U.toast('🎹 새 피아노 트랙 · ' + t.name);
+        return;
+      }
       Store.ui.armedTrackId = v || null;
       Store.saveUi();
       P.render();
@@ -329,8 +345,10 @@
     // target select
     const sel = el('pianoTarget');
     const synthTracks = Store.project.tracks.filter(x => x.type === 'synth' || x.type === 'sampler');
-    sel.innerHTML = synthTracks.map(x => `<option value="${x.id}" ${ui.armedTrackId === x.id ? 'selected' : ''}>${x.type === 'sampler' ? '◈ ' : ''}${U.esc(x.name)}${x.type === 'sampler' ? ' (샘플러)' : ''}</option>`).join('')
-      + `<option value="" ${!ui.armedTrackId ? 'selected' : ''}>＋ 새 트랙 (${U.esc((Engine.PRESETS[cur] || {}).short || '피아노')})</option>`;
+    const armedSyn = Store.armedSynth();
+    const selId = armedSyn ? armedSyn.id : '';
+    sel.innerHTML = synthTracks.map(x => `<option value="${x.id}" ${selId === x.id ? 'selected' : ''}>${x.type === 'sampler' ? '◈ ' : ''}${U.esc(x.name)}${x.type === 'sampler' ? ' (샘플러)' : ''}</option>`).join('')
+      + `<option value="" ${!selId ? 'selected' : ''}>＋ 새 트랙 (${U.esc((Engine.PRESETS[cur] || {}).short || '피아노')})</option>`;
     // key chips
     el('pianoKeyChips').innerHTML = U.noteNames.map((n, i) =>
       `<button class="kchip ${ui.keyRoot === i ? 'on' : ''} ${U.isBlack(i) ? 'blk' : ''}" data-root="${i}">${n}</button>`).join('');
@@ -613,8 +631,8 @@
           Engine.triggerTrack(ac, out, tr || { type: 'synth', preset: currentPreset() }, midi, 0.72, when, dur, false);
         } catch (_) {}
         if (ent.track && Transport.recording && Transport.recMode === 'midi' && Transport.recTrackId === ent.track.id) {
-          const beatAbs = Transport.startBeat + (when - Transport.startTime) / Transport.beatDur();
-          Store.addNote(ent.track, Transport.recClipId, beatAbs, midi, dur / Transport.beatDur(), 0.72);
+          const beatAbs = Math.max(0, Transport.startBeat + (when - Transport.startTime) / Transport.beatDur());
+          Transport._addRecNote(ent.track, midi, beatAbs, dur / Transport.beatDur(), 0.72);
         }
         ent.idx++;
         ent.nextTime += ent.stepSec;
@@ -639,7 +657,11 @@
   P.SCALES = SCALES;
   P.voicing = voicing;
   P.currentPreset = currentPreset;
-  P.recordTarget = function () { return Store.ensureSynthTrack(P.currentPreset()); };
+  P.recordTarget = function () {
+    const t = Store.ensureSynthTrack(P.currentPreset());
+    try { P.render(); } catch (_) {}
+    return t;
+  };
   P.inScale = inScale;
   P.KEY_WHITE = KEY_WHITE;
   P.KEY_BLACK = KEY_BLACK;

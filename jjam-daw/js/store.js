@@ -39,6 +39,7 @@
       mpcMode: 'pad', stepBar: 0, mpcDrumId: null,
       xyMode: 'filter', xyLatch: false, xyAutoRec: false, xyX: 0.5, xyY: 0.5,
       view: 'piano', subview: 'arrange',
+      miniPiano: false,
     };
   }
 
@@ -185,7 +186,7 @@
   function sanitizeUi(raw) {
     const u = Object.assign(defaultUi(), (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {});
     u.octSpan = +u.octSpan === 1 ? 1 : 2;
-    u.snap = [0, 0.125, 0.25, 0.5, 1].includes(+u.snap) ? +u.snap : 0.25;
+    u.snap = [0, 0.125, 0.25, 0.5, 1, 2, 4].includes(+u.snap) ? +u.snap : 0.25;
     u.ppb = clampNum(u.ppb, 16, 168, 44);
     u.arrPx = clampNum(u.arrPx, 16, 96, 36);
     u.octave = clampNum(u.octave, 1, 5, 4);
@@ -194,7 +195,7 @@
     u.arpRate = clampNum(u.arpRate, 0.0625, 1, 0.25);
     u.stepBar = clampNum(u.stepBar, 0, 31, 0) | 0;
     u.xyX = clampNum(u.xyX, 0, 1, 0.5); u.xyY = clampNum(u.xyY, 0, 1, 0.5);
-    ['scaleLock', 'arp', 'strum', 'autoQuantize', 'noteRepeat', 'sustain', 'fxOpen', 'xyLatch', 'xyAutoRec', 'focusPiano'].forEach(k => { u[k] = !!u[k]; });
+    ['scaleLock', 'arp', 'strum', 'autoQuantize', 'noteRepeat', 'sustain', 'fxOpen', 'xyLatch', 'xyAutoRec', 'focusPiano', 'miniPiano'].forEach(k => { u[k] = !!u[k]; });
     if (typeof u.scale !== 'string') u.scale = 'minor';
     if (typeof u.preset !== 'string') u.preset = 'grand';
     if (typeof u.kit !== 'string') u.kit = 'boombap';
@@ -512,7 +513,14 @@
     ensureSynthTrack(presetId) {
       let t = this.armedSynth();
       if (t) return t;
-      return this.addTrack('synth', { preset: presetId || this.ui.preset || 'grand' });
+      // v5: when a drum/vocal track is armed (or nothing is armed), pick an existing synth track
+      // first instead of silently stacking a duplicate "피아노" track at the bottom.
+      t = this.project.tracks.find(x => x.type === 'synth') || this.project.tracks.find(x => x.type === 'sampler') || null;
+      if (t) { this.ui.armedTrackId = t.id; this.saveUi(); return t; }
+      t = this.addTrack('synth', { preset: presetId || this.ui.preset || 'grand' });
+      this.ui.armedTrackId = t.id;
+      this.saveUi();
+      return t;
     },
     activeDrumTrack() {
       let t = this.track(this.ui.mpcDrumId);

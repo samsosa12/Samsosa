@@ -60,6 +60,10 @@
   #sub-arrange { padding: 5px 6px 6px; gap: 4px; }
   .arr-toolbar .btn-accent { padding: 5px 8px; font-size: 10.5px; }
   .arr-toolbar .btn-ghost, .arr-toolbar .toggle-chip { padding: 4px 7px; font-size: 10px; }
+  .arr-tools-row { gap: 2px 8px; padding: 0; }
+  .arr-tools-row .arr-tool, .arr-tools-row .arr-mode-btn { padding: 2px 6px; font-size: 9.5px; }
+  .arr-tools-row .chip.sm { padding: 2px 6px; font-size: 9.5px; }
+  .atr-mode { padding: 1px; }
   .arr-body { gap: 5px; }
   .arr-right { flex: 0 0 366px; width: 366px; }
   .arr-bottom { display: none; }
@@ -202,6 +206,7 @@
   .subtabs button { padding: 8px 6px; font-size: 12.5px; }
   #sub-arrange { padding: 8px 14px 10px; gap: 6px; }
   .arr-toolbar { max-width: 1312px; margin: 0 auto; width: 100%; }
+  .arr-tools-row { max-width: 1312px; margin: 0 auto; width: 100%; }
   .arr-body { max-width: 1312px; margin: 0 auto; width: 100%; }
   .arr-right { flex: 0 0 470px; width: 470px; }
   .arr-bottom { display: none; }

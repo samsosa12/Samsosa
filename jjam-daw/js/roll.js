@@ -4,7 +4,7 @@
   'use strict';
   const U = window.U;
 
-  const SNAPS = [{ l: '1/4', v: 1 }, { l: '1/8', v: 0.5 }, { l: '1/16', v: 0.25 }, { l: '1/32', v: 0.125 }, { l: 'Off', v: 0 }];
+  const SNAPS = [{ l: '1', v: 4 }, { l: '1/2', v: 2 }, { l: '1/4', v: 1 }, { l: '1/8', v: 0.5 }, { l: '1/16', v: 0.25 }, { l: '1/32', v: 0.125 }, { l: 'Off', v: 0 }];
   const CHORDS = [
     ['M', '메이저', [0, 4, 7]], ['m', '마이너', [0, 3, 7]], ['7', '7', [0, 4, 7, 10]], ['maj7', 'maj7', [0, 4, 7, 11]],
     ['m7', 'm7', [0, 3, 7, 10]], ['9', '9', [0, 4, 7, 10, 14]], ['m9', 'm9', [0, 3, 7, 10, 14]],
@@ -78,6 +78,7 @@
         <button id="rollChordBtn" class="toggle-chip sm">코드 스탬프</button>
         <button id="rollQuantBtn" class="toggle-chip sm">양자화</button>
         <button id="rollSelAll" class="chip sm" title="이 클립의 모든 노트 선택 (Ctrl/Cmd+A)">▣ 전체 선택</button>
+        <button id="rollMiniPianoBtn" class="toggle-chip sm" aria-pressed="false" title="미니 건반 — 피아노 롤 아래에서 바로 연주·녹음">🎹 건반</button>
       </div>
       <div class="roll-chordrow" id="rollChordRow" hidden></div>
       <div class="roll-main">
@@ -88,6 +89,7 @@
             <div class="roll-shades" id="rollShades"></div>
             <div class="roll-grid" id="rollGrid"></div>
             <div class="roll-notes" id="rollNotes"></div>
+            <div class="roll-live" id="rollLive"></div>
             <div class="roll-marquee" id="rollMarquee" hidden></div>
             <div class="roll-ph" id="rollPh"></div>
           </div>
@@ -110,6 +112,7 @@
     el('rollOctDn').addEventListener('click', () => R.shiftOctave(-12));
     el('rollOctUp').addEventListener('click', () => R.shiftOctave(12));
     el('rollChordBtn').addEventListener('click', () => { R.chordOn = !R.chordOn; R.renderTools(); });
+    el('rollMiniPianoBtn').addEventListener('click', () => { if (window.MiniPiano) MiniPiano.toggle(); });
     el('rollQuantBtn').addEventListener('click', R.quantize);
     el('rollSelAll').addEventListener('click', () => R.selectAll());
     el('rollChordRow').addEventListener('click', e => { const b = e.target.closest('[data-cq]'); if (!b) return; R.chordQ = b.dataset.cq; R.renderTools(); });
@@ -185,6 +188,8 @@
     const f = R.clipId ? Store.findClip(R.clipId) : null;
     R.L = f ? layoutFor(f.track) : null;
     R.RH = rowH();
+    R._recSeen = -1;
+    const rlive = el('rollLive'); if (rlive) rlive.innerHTML = '';
     const hasClip = !!f;
     el('rollBack').style.display = hostIsEmbedded() ? 'none' : '';
     U.$$('.roll-clipops button', R.panel).forEach(b => { b.style.display = hasClip ? '' : 'none'; });
@@ -215,8 +220,10 @@
 
   R.renderTools = function () {
     const step = snapStep();
-    el('rollSnapChips').innerHTML = SNAPS.map(s => `<button class="chip sm ${step === s.v ? 'on' : ''}" data-snap="${s.v}">${s.l}</button>`).join('');
+    el('rollSnapChips').innerHTML = SNAPS.map(s => `<button class="chip sm ${step === s.v ? 'on' : ''}" data-snap="${s.v}" title="스냅 ${s.v === 4 ? '1마디 (4박)' : s.l}">${s.l}</button>`).join('');
     U.$$('#rollToolSeg [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === R.tool));
+    const mpb = el('rollMiniPianoBtn');
+    if (mpb) { const on = !!(window.MiniPiano && MiniPiano.isOpen()); mpb.classList.toggle('on', on); mpb.setAttribute('aria-pressed', on ? 'true' : 'false'); }
     el('rollZoomLabel').textContent = Math.round(ppb() / 44 * 100) + '%';
     el('rollChordBtn').classList.toggle('on', R.chordOn);
     el('rollChordRow').hidden = !R.chordOn;
@@ -240,7 +247,7 @@
       `repeating-linear-gradient(to right, rgba(255,255,255,.16) 0 1px, transparent 1px ${4 * P}px)`,
       `repeating-linear-gradient(to right, rgba(255,255,255,.075) 0 1px, transparent 1px ${P}px)`,
     ];
-    if (s > 0) layers.push(`repeating-linear-gradient(to right, rgba(255,255,255,.035) 0 1px, transparent 1px ${Math.max(3, s * P)}px)`);
+    if (s > 0 && s < 4) layers.push(`repeating-linear-gradient(to right, rgba(255,255,255,.035) 0 1px, transparent 1px ${Math.max(3, s * P)}px)`);
     layers.push(`repeating-linear-gradient(to bottom, rgba(255,255,255,.05) 0 1px, transparent 1px ${RH}px)`);
     el('rollGrid').style.backgroundImage = layers.join(',');
     // ruler
@@ -572,9 +579,9 @@
   R.quantize = function () {
     const f = R.ctx(); if (!f) return;
     const step = snapStep();
-    if (!step) { U.toast('스냅 그리드를 먼저 고르세요 (1/4 ~ 1/32)'); return; }
+    if (!step) { U.toast('스냅 그리드를 먼저 고르세요 (1 · 1/2 ~ 1/32)'); return; }
     const n = Store.quantizeClip(f.clip, step);
-    const lab = (SNAPS.find(s => s.v === step) || {}).l || '';
+    const lab = step === 4 ? '1마디' : ((SNAPS.find(s => s.v === step) || {}).l || '');
     U.toast(n ? `${n}개 노트를 ${lab} 그리드로 양자화했어요` : `이미 ${lab} 그리드에 맞춰져 있어요`);
     R.renderNotes(); R.renderNoteBar();
     if (window.Arrange) Arrange.redrawClips();
@@ -792,6 +799,38 @@
     if (window.Arrange) Arrange.redrawClips();
   };
 
+  /* ---------- v5: live recording inside the Piano Roll grid (notes appear the instant they are played) ---------- */
+  R.onRecFrame = function (beat) {
+    if (!window.Transport || !Transport.recording || !Transport.recClipId) return;
+    if (!R.panel || !R.panel.isConnected || R.panel.hidden || !R._mounted) return;
+    const f = Store.findClip(Transport.recClipId); if (!f) return;
+    const { track, clip } = f;
+    // follow the take: if the Roll is showing another clip, switch to the recording clip
+    if (R.clipId !== clip.id) { R.setClip(clip.id); R.render(); }
+    const L = R.L; if (!L) return;
+    if (R._recSeen !== Transport.recCount) { R._recSeen = Transport.recCount; R.renderNotes(); }
+    const live = el('rollLive'); if (!live) return;
+    const P = ppb(), RH = R.RH, now = Math.max(clip.start, beat == null ? Transport.current() : beat);
+    let html = '';
+    if (Transport._held) {
+      for (const [key, hdef] of Transport._held.entries()) {
+        if (key.indexOf(track.id + '|') !== 0) continue;
+        const pitch = +key.split('|')[1];
+        if (pitch > L.hi || pitch < L.lo) continue;
+        const abs = Math.max(0, hdef.beat);
+        const left = Math.max(0, abs - clip.start) * P;
+        const w = Math.max(8, Math.max(0.05, now - abs) * P - 1);
+        html += `<div class="rnote live" style="left:${left}px;top:${(L.hi - pitch) * RH}px;width:${w}px;height:${RH - 1}px;--c:${noteColor(track, pitch)}"></div>`;
+      }
+    }
+    live.innerHTML = html;
+    const sc = el('rollScroll');
+    if (sc) {
+      const x = (now - clip.start) * P - sc.scrollLeft;
+      if (x > sc.clientWidth - 56 || x < 16) sc.scrollLeft += (Math.max(0, (now - clip.start) * P - sc.clientWidth * 0.32) - sc.scrollLeft) * 0.24;
+    }
+  };
+
   R.setPlayhead = function (beat) {
     const f = R.ctx(); const ph = el('rollPh');
     if (!ph || !R._mounted || !R.panel.isConnected) return;
@@ -803,7 +842,7 @@
     ph.style.transform = `translateX(${rel * P}px)`;
     ph.style.height = (R.L.n * R.RH) + 'px';
     const sc = el('rollScroll');
-    if (Transport.playing && sc) {
+    if (Transport.playing && !Transport.recording && sc) {
       const x = rel * P - sc.scrollLeft;
       if (x < 20 || x > sc.clientWidth - 40) sc.scrollLeft = Math.max(0, rel * P - sc.clientWidth * 0.25);
     }

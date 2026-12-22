@@ -8,6 +8,7 @@
     root: null, scroll: null, content: null,
     _drag: null, _addOpen: false, _addType: null,
     _delArm: null, _delTimer: null,
+    tool: 'select', // 'select' = 탭 선택·드래그 이동·양끝 트림·더블탭 편집 | 'erase' = 클립 탭 즉시 삭제(지우개)
   };
   const el = id => document.getElementById(id);
 
@@ -17,7 +18,8 @@
   function isSplit() { return U.isWideSplit(); }
   function rulerH() { return 22; }
   function clipSnap() { return (Store.ui.snap && Store.ui.snap > 0) ? Store.ui.snap : 0.25; }
-  const ARR_SNAPS = [{ l: '1/4', v: 1 }, { l: '1/8', v: 0.5 }, { l: '1/16', v: 0.25 }, { l: '1/32', v: 0.125 }, { l: 'Off', v: 0 }];
+  const ARR_SNAPS = [{ l: '1', v: 4, n: '1마디' }, { l: '1/2', v: 2 }, { l: '1/4', v: 1 }, { l: '1/8', v: 0.5 }, { l: '1/16', v: 0.25 }, { l: '1/32', v: 0.125 }, { l: 'Off', v: 0 }];
+  function snapName(label, v) { return +v === 4 ? '1마디' : label; }
   function hexA(hex, a) {
     const h = (hex || '#22d3ee').replace('#', '');
     const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
@@ -43,11 +45,16 @@
         A.renderTools(); A.updateGrid();
         if (window.Roll) { try { Roll.renderTools(); } catch (_) {} }
         if (window.Mpc) { try { Mpc.render(); } catch (_) {} }
-        U.toast('스냅 ' + sb.textContent.trim() + ' — 편곡 · 피아노 롤 · MPC 공통');
+        U.toast('스냅 ' + snapName(sb.textContent.trim(), sb.dataset.arrsnap) + ' — 편곡 · 피아노 롤 · MPC 공통');
         return;
       }
       const tb = e.target.closest('[data-arrtool]');
-      if (tb) { A.clipTool(tb.dataset.arrtool); }
+      if (tb) {
+        const op = tb.dataset.arrtool;
+        if (op === 'select' || op === 'erase') { A.setTool(op); return; }
+        if (op === 'minipiano') { if (window.MiniPiano) MiniPiano.toggle(); return; }
+        A.clipTool(op);
+      }
     });
 
     el('addDrawer').addEventListener('click', e => {
@@ -114,6 +121,7 @@
   /* ---------- render ---------- */
   A.render = function () {
     if (!el('arrContent')) return;
+    A.closeTrackMenu();
     const p = Store.project;
     const P = px(), hw = headerW(), rh = rowH(), rH = rulerH();
     const beats = p.bars * 4;
@@ -152,6 +160,8 @@
       </div>`;
       // clips are positioned absolutely relative to canvas
       for (const c of t.clips) {
+        // v5 live recording: a brand-new take clip is represented by the growing red live clip overlay
+        if (Transport.recording && Transport.recNewClip && c.id === Transport.recClipId) continue;
         const durB = Store.clipDurBeats(c);
         const w = Math.max(10, durB * P - 2);
         const selC = Store.ui.selectedClipId === c.id;
@@ -165,12 +175,28 @@
       }
     });
     html += `<div class="arr-ph" id="arrPh" style="left:0;height:${Math.max(totalH, 120)}px"></div>`;
+    // v5 live recording overlay — grows with the playhead and shows live notes/hits
+    if (Transport.recording && Transport.recClipId) {
+      const rf = Store.findClip(Transport.recClipId);
+      if (rf) {
+        const ti = p.tracks.indexOf(rf.track);
+        const sb = Math.max(0, Transport.recStartBeat || 0);
+        const now = Math.max(sb, Transport.current());
+        const eb = Math.max(sb + 0.5, now + 0.35);
+        html += `<div class="clip rec-live" id="arrRecLive" data-track="${rf.track.id}"
+            style="left:${hw + sb * P}px;top:${rH + Math.max(0, ti) * rh + 6}px;width:${Math.max(16, (eb - sb) * P)}px;height:${rh - 12}px;--tc:${rf.track.color};border-color:${rf.track.color}">
+            <canvas class="clip-cv"></canvas>
+            <div class="clip-label"><b>● 녹음 중</b><span id="arrRecLiveInfo"></span></div>
+          </div>`;
+      }
+    }
     html += '</div>';
     A.content.innerHTML = html;
     A.content.style.width = (hw + totalW + 20) + 'px';
     A.content.style.height = Math.max(totalH, 120) + 'px';
     A.redrawClips();
     A.setPlayhead(Transport.current());
+    if (Transport.recording) { try { A.onRecFrame(Transport.current()); } catch (_) {} }
     A.renderBottom();
     A.renderRight();
     // keep ruler click handler bound (content re-created)
@@ -289,7 +315,7 @@
     ctx.globalAlpha = 1;
   }
 
-  /* ---------- snap selector + selected-clip action bar (편집 · 분할 · 복제 · 음소거 · 삭제) ---------- */
+  /* ---------- v5: 2-row compact toolbar — Row1 스냅 / Row2 선택·지우개 도구 + 클립 액션(편집·분할·복제·🔇·삭제) ---------- */
   A.renderTools = function () {
     const host = el('arrToolsRow'); if (!host) return;
     const snap = Store.ui.snap == null ? 0.25 : Store.ui.snap;
@@ -297,16 +323,55 @@
     const isAudio = !!(f && f.clip.type === 'audio');
     const canSplit = !!(f && !isAudio);
     const muted = !!(f && f.clip.mute);
+    const erasing = A.tool === 'erase';
+    const mpOpen = !!(window.MiniPiano && MiniPiano.isOpen());
+    host.classList.toggle('erasing', erasing);
     host.innerHTML =
-      `<span class="atr-lab">스냅</span>` +
-      ARR_SNAPS.map(s => `<button class="chip sm ${snap === s.v ? 'on' : ''}" data-arrsnap="${s.v}" style="--c:var(--accent)" title="스냅 그리드 ${s.l} — 편곡 · 피아노 롤 · MPC 공통">${s.l}</button>`).join('') +
-      `<span class="atr-sep"></span>` +
-      `<button class="arr-tool primary" data-arrtool="edit" ${f ? '' : 'disabled'} title="선택 클립 편집 — ${isAudio ? '마이크 보이스·페이드' : '피아노 롤'} (클립 더블탭)">✎ 편집</button>` +
-      `<button class="arr-tool" data-arrtool="split" ${canSplit ? '' : 'disabled'} title="재생선 위치에서 선택 클립 분할">✂ 분할</button>` +
-      `<button class="arr-tool" data-arrtool="dup" ${f ? '' : 'disabled'} title="선택 클립 복제 (Ctrl/Cmd+D)">⧉ 복제</button>` +
-      `<button class="arr-tool ${muted ? 'on' : ''}" data-arrtool="mute" ${f ? '' : 'disabled'} title="이 클립만 음소거">${muted ? '🔊 음소거 해제' : '🔇 음소거'}</button>` +
-      `<button class="arr-tool danger" data-arrtool="del" ${f ? '' : 'disabled'} title="선택 클립만 삭제 (Delete)">🗑 삭제</button>`;
+      `<div class="atr-group atr-snaprow">` +
+        `<span class="atr-lab">스냅</span>` +
+        ARR_SNAPS.map(s => `<button class="chip sm ${snap === s.v ? 'on' : ''}" data-arrsnap="${s.v}" style="--c:var(--accent)" title="스냅 그리드 ${s.n || s.l}${s.v ? ' (' + s.v + '박)' : ''} — 편곡 · 피아노 롤 · MPC 공통">${s.l}</button>`).join('') +
+      `</div>` +
+      `<div class="atr-group atr-actrow">` +
+        `<span class="atr-mode" role="group" aria-label="편곡 도구">` +
+          `<button class="arr-mode-btn ${!erasing ? 'on' : ''}" data-arrtool="select" aria-pressed="${!erasing}" title="선택 도구 — 클립 탭 선택 · 드래그 이동 · 양끝 트림 · 더블탭 편집">선택</button>` +
+          `<button class="arr-mode-btn erase ${erasing ? 'on' : ''}" data-arrtool="erase" aria-pressed="${erasing}" title="지우개 도구 — 클립을 탭하면 바로 삭제 (↩ 되돌리기 가능)">지우개</button>` +
+        `</span>` +
+        `<span class="atr-sep"></span>` +
+        `<button class="arr-tool primary" data-arrtool="edit" ${f ? '' : 'disabled'} title="선택 클립 편집 — ${isAudio ? '마이크 보이스·페이드' : '피아노 롤'} (클립 더블탭)">✎ 편집</button>` +
+        `<button class="arr-tool" data-arrtool="split" ${canSplit ? '' : 'disabled'} title="재생선 위치에서 선택 클립 분할">✂ 분할</button>` +
+        `<button class="arr-tool" data-arrtool="dup" ${f ? '' : 'disabled'} title="선택 클립 복제 (Ctrl/Cmd+D)">⧉ 복제</button>` +
+        `<button class="arr-tool mute ${muted ? 'on' : ''}" data-arrtool="mute" ${f ? '' : 'disabled'} aria-label="${muted ? '음소거 해제' : '음소거'}" aria-pressed="${muted}" title="${muted ? '이 클립 음소거 해제' : '이 클립만 음소거'}">${muted ? '🔊' : '🔇'}</button>` +
+        `<button class="arr-tool danger" data-arrtool="del" ${f ? '' : 'disabled'} title="선택 클립만 삭제 (Delete)">🗑 삭제</button>` +
+        `<button class="arr-tool mp-toggle ${mpOpen ? 'on' : ''}" data-arrtool="minipiano" aria-pressed="${mpOpen}" title="미니 건반 — 편곡 타임라인 아래에서 바로 연주·녹음">🎹 건반</button>` +
+      `</div>`;
+    A._applyToolCursor();
     A.updateGrid();
+  };
+
+  /** Switch between the normal select tool and the eraser tool. */
+  A.setTool = function (tool) {
+    A.tool = tool === 'erase' ? 'erase' : 'select';
+    A._lastTap = null;
+    A._drag = null;
+    A.renderTools();
+    if (A.tool === 'erase') U.toast('🧽 지우개 도구 — 클립을 탭하면 바로 삭제 (↩ 되돌리기 가능)', 'info');
+    else U.toast('🖱 선택 도구 — 탭 선택 · 드래그 이동 · 양끝 트림 · 더블탭 편집', 'info');
+  };
+
+  A._applyToolCursor = function () {
+    const on = A.tool === 'erase';
+    if (A.content) A.content.classList.toggle('erasing', on);
+    const host = el('arrToolsRow'); if (host) host.classList.toggle('erasing', on);
+  };
+
+  /** Eraser tool: delete ONLY this clip immediately (Undo restores it). */
+  A.eraseClip = function (track, clip) {
+    if (!clip) return;
+    A._lastTap = null;
+    Store.deleteClip(clip.id); // marks Undo.mark() before mutating + clears selection
+    if (window.Roll) { try { Roll.refreshIfMounted(); } catch (_) {} }
+    A.render();
+    U.toast('🗑 클립 삭제 (↩ 되돌리기 가능)', 'info');
   };
 
   /** Timeline grid follows Store.ui.snap instantly (1/4 · 1/8 · 1/16 · 1/32 · Off). */
@@ -388,8 +453,144 @@
       e.stopPropagation();
       if (ms.dataset.act === 'mute') { if (window.Undo) Undo.mark(); t.mute = !t.mute; Store.touch(); A.render(); if (window.Mixer) Mixer.render(); if (window.App) App.updateTransport(); return; }
       if (ms.dataset.act === 'solo') { if (window.Undo) Undo.mark(); t.solo = !t.solo; Store.touch(); A.render(); if (window.Mixer) Mixer.render(); if (window.App) App.updateTransport(); return; }
-      if (ms.dataset.act === 'sel') { A.selectTrack(t.id); return; }
+      if (ms.dataset.act === 'sel') {
+        // v5: ⋯ = 트랙 액션 메뉴(이름 변경·복제·빈 클립·순서·삭제) — 트랙 선택 + 팝오버 열기/닫기
+        const wasOpen = !!(A._tmenu && A._tmenu.tid === t.id);
+        const rect = ms.getBoundingClientRect();
+        A.selectTrack(t.id);
+        if (wasOpen) A.closeTrackMenu(); else A.openTrackMenu(t.id, rect);
+        return;
+      }
     }
+  };
+
+  /* ---------- v5: track ⋯ action popover ---------- */
+  A.closeTrackMenu = function () {
+    const cur = A._tmenu;
+    if (!cur) return;
+    A._tmenu = null;
+    if (cur.el && cur.el.parentNode) cur.el.parentNode.removeChild(cur.el);
+    try { document.removeEventListener('pointerdown', cur.onDoc, true); } catch (_) {}
+    try { window.removeEventListener('keydown', cur.onKey, true); } catch (_) {}
+    try { window.removeEventListener('resize', cur.onResize); } catch (_) {}
+  };
+
+  A.openTrackMenu = function (trackId, anchorRect) {
+    const t = Store.track(trackId); if (!t) return;
+    A.closeTrackMenu();
+    const idx = Store.project.tracks.indexOf(t);
+    const total = Store.project.tracks.length;
+    const menu = document.createElement('div');
+    menu.id = 'arrTrackMenu';
+    menu.className = 'arr-tmenu';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', U.esc(t.name || '트랙') + ' 트랙 메뉴');
+    menu.innerHTML =
+      `<div class="arr-tmenu-head"><i style="background:${t.color}"></i><b>${U.esc(t.name)}</b></div>` +
+      `<button class="arr-tmenu-item" role="menuitem" data-tmenu="rename">✎ 이름 바꾸기</button>` +
+      `<button class="arr-tmenu-item" role="menuitem" data-tmenu="dup">⧉ 트랙 복제</button>` +
+      `<button class="arr-tmenu-item" role="menuitem" data-tmenu="addclip">＋ 빈 클립 추가</button>` +
+      `<div class="arr-tmenu-sep"></div>` +
+      `<button class="arr-tmenu-item" role="menuitem" data-tmenu="up" ${idx <= 0 ? 'disabled' : ''}>↑ 위로</button>` +
+      `<button class="arr-tmenu-item" role="menuitem" data-tmenu="down" ${idx >= total - 1 ? 'disabled' : ''}>↓ 아래로</button>` +
+      `<div class="arr-tmenu-sep"></div>` +
+      `<button class="arr-tmenu-item danger" role="menuitem" data-tmenu="del">🗑 트랙 삭제</button>`;
+    document.body.appendChild(menu);
+    // anchor near the ⋯ button, clamped inside the viewport
+    const mw = menu.offsetWidth, mh = menu.offsetHeight;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const a = anchorRect || { left: 40, right: 84, top: 200, bottom: 228 };
+    let left = Math.min(vw - mw - 8, Math.max(8, a.left - 8));
+    let top = a.bottom + 6;
+    if (top + mh > vh - 8) top = Math.max(8, a.top - mh - 6);
+    menu.style.left = Math.round(left) + 'px';
+    menu.style.top = Math.round(top) + 'px';
+
+    menu.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const b = ev.target.closest('[data-tmenu]'); if (!b || b.disabled) return;
+      A._trackMenuAct(b.dataset.tmenu, trackId, b);
+    });
+
+    const onDoc = ev => {
+      if (menu.contains(ev.target)) return;
+      // any track ⋯ button is handled by the normal click handler (toggles/switches the menu)
+      if (ev.target && ev.target.closest && ev.target.closest('[data-act="sel"]')) return;
+      A.closeTrackMenu();
+    };
+    const onKey = ev => { if (ev.key === 'Escape') A.closeTrackMenu(); };
+    const onResize = () => A.closeTrackMenu();
+    document.addEventListener('pointerdown', onDoc, true);
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('resize', onResize);
+    A._tmenu = { tid: trackId, el: menu, onDoc, onKey, onResize };
+  };
+
+  A._trackMenuAct = function (act, trackId, btn) {
+    const t = Store.track(trackId); if (!t) { A.closeTrackMenu(); return; }
+    if (act === 'rename') {
+      A.closeTrackMenu();
+      const host = isSplit() ? el('arrInspector') : el('arrBottom');
+      const inp = host && host.querySelector('.insp-name');
+      if (inp) {
+        try { inp.scrollIntoView({ block: 'nearest' }); } catch (_) {}
+        setTimeout(() => { try { inp.focus(); inp.select(); } catch (_) {} }, 30);
+        U.toast('✎ 트랙 이름을 입력하세요');
+      } else U.toast('아래 트랙 설정에서 이름을 바꿀 수 있어요');
+      return;
+    }
+    if (act === 'dup') { A.duplicateTrack(t); A.closeTrackMenu(); return; }
+    if (act === 'addclip') {
+      A.closeTrackMenu();
+      Store.ui.armedTrackId = t.id; A.render(); A.addClipToArmed();
+      return;
+    }
+    if (act === 'up' || act === 'down') {
+      const moved = Store.moveTrack(t.id, act === 'up' ? -1 : 1);
+      if (moved) {
+        Store.ui.armedTrackId = t.id; A.render();
+        if (window.Mixer) Mixer.render();
+        U.toast(act === 'up' ? '↑ 트랙을 위로 옮겼어요' : '↓ 트랙을 아래로 옮겼어요');
+      }
+      A.closeTrackMenu();
+      return;
+    }
+    if (act === 'del') {
+      if (btn.dataset.arm === '1') {
+        Store.removeTrack(t.id); // Undo.mark() 내부
+        A.closeTrackMenu(); A.render();
+        if (window.Mixer) Mixer.render();
+        U.toast('🗑 트랙 삭제 (↩ 되돌리기 가능)');
+      } else {
+        btn.dataset.arm = '1';
+        btn.classList.add('arm');
+        btn.textContent = '정말 삭제? (한 번 더 탭)';
+      }
+    }
+  };
+
+  A.duplicateTrack = function (t) {
+    if (!t) return null;
+    const p = Store.project, i = p.tracks.indexOf(t);
+    if (i < 0) return null;
+    if (window.Undo) Undo.mark();
+    const copy = JSON.parse(JSON.stringify(t));
+    copy.id = U.uid('t');
+    copy.name = ((t.name || '트랙') + ' 복사').slice(0, 24);
+    copy.clips = (copy.clips || []).map(c => {
+      c.id = U.uid('c');
+      if (Array.isArray(c.notes)) c.notes.forEach(n => { n.id = U.uid('n'); });
+      return c;
+    });
+    p.tracks.splice(i + 1, 0, copy);
+    Store.ui.armedTrackId = copy.id;
+    Store.ui.selectedClipId = null;
+    if (copy.type === 'drum') Store.ui.mpcDrumId = copy.id;
+    Store.touch();
+    A.render();
+    if (window.Mixer) Mixer.render();
+    U.toast('⧉ 트랙 복제 · ' + copy.name + ' (↩ 되돌리기 가능)');
+    return copy;
   };
 
   A.selectTrack = function (id) {
@@ -419,6 +620,8 @@
       e.preventDefault();
       const f = Store.findClip(clipEl.dataset.clip);
       if (!f) return;
+      // v5 지우개 도구: 탭한 클립 하나만 즉시 삭제 (MIDI · 오디오 공통, ↩ 되돌리기 가능)
+      if (A.tool === 'erase') { A.eraseClip(f.track, f.clip); return; }
       const rzEl = tgt.closest('.clip-resize');
       const resize = !!rzEl;
       const side = rzEl && rzEl.classList.contains('l') ? 'left' : 'right';
@@ -472,8 +675,9 @@
         d.el.style.width = Math.max(10, d.newLen * P - 2) + 'px';
       } else {
         let nl = Math.max(sn, Math.round((d.origLen + dxBeats) / sn) * sn);
-        const maxLen = Math.max(sn, Math.floor(((d.bufDur - d.origIn) / rate / bd) / sn) * sn);
-        nl = Math.min(nl, maxLen, 128);
+        const naturalMax = Math.max(0, (d.bufDur - d.origIn) / rate / bd);
+        const maxLen = Math.min(128, Math.floor(naturalMax / sn) * sn >= sn ? Math.floor(naturalMax / sn) * sn : naturalMax);
+        nl = Math.min(nl, maxLen);
         d.newLen = nl;
         d.el.style.width = Math.max(10, nl * P - 2) + 'px';
       }
@@ -567,15 +771,98 @@
     window.addEventListener('pointercancel', up, { once: true });
   };
 
+  /* ---------- v5: live recording overlay in Arrange (growing red clip + live notes/hits + gentle auto-scroll) ---------- */
+  A.onRecFrame = function (beat) {
+    if (!A.content || !window.Transport || !Transport.recording || !Transport.recClipId) return;
+    const rf = Store.findClip(Transport.recClipId); if (!rf) return;
+    let live = document.getElementById('arrRecLive');
+    if (!live) { A.render(); live = document.getElementById('arrRecLive'); if (!live) return; }
+    const track = rf.track, clip = rf.clip;
+    const P = px(), hw = headerW(), rH = rulerH(), rh = rowH();
+    const ti = Math.max(0, Store.project.tracks.indexOf(track));
+    const sb = Math.max(0, Transport.recStartBeat || 0);
+    const now = Math.max(sb, beat == null ? Transport.current() : beat);
+    const eb = Math.max(sb + 0.5, now + 0.35);
+    live.style.left = (hw + sb * P) + 'px';
+    live.style.top = (rH + ti * rh + 6) + 'px';
+    live.style.width = Math.max(16, (eb - sb) * P) + 'px';
+    live.style.height = (rh - 12) + 'px';
+    const info = document.getElementById('arrRecLiveInfo');
+    if (info) {
+      const heldN = Transport._held ? Array.from(Transport._held.keys()).filter(k => k.indexOf(track.id + '|') === 0).length : 0;
+      info.textContent = Math.max(0, now - sb).toFixed(1) + '박 · ' + ((Transport.recCount || 0) + heldN) + '음';
+    }
+    const cv = live.querySelector('.clip-cv');
+    if (cv) drawRecLiveCanvas(cv, track, clip, sb, eb, now);
+    // gentle follow-scroll so the moving playhead (and recording row) always stays in view
+    const sc = A.scroll;
+    if (sc && sc.clientWidth) {
+      const x = hw + now * P;
+      const rel = x - sc.scrollLeft;
+      if (rel > sc.clientWidth - 64 || rel < 18) {
+        const target = Math.max(0, x - sc.clientWidth * 0.34);
+        sc.scrollLeft += (target - sc.scrollLeft) * 0.24;
+      }
+      const rowTop = rH + ti * rh, rowBot = rowTop + rh;
+      if (rowTop < sc.scrollTop) sc.scrollTop = Math.max(0, rowTop - 4);
+      else if (rowBot > sc.scrollTop + sc.clientHeight) sc.scrollTop = Math.min(rowBot - sc.clientHeight + 6, rowBot - 24);
+    }
+  };
+
+  function drawRecLiveCanvas(cv, track, clip, sb, eb, now) {
+    const { ctx, w, h, dpr } = U.fitCanvas(cv);
+    ctx.clearRect(0, 0, w, h);
+    const span = Math.max(0.25, eb - sb);
+    const notes = [];
+    for (const n of clip.notes || []) {
+      const abs = clip.start + (n.start || 0);
+      if (abs + (n.dur || 0.25) < sb - 0.01) continue; // belongs to the pre-existing part of the clip
+      notes.push({ pitch: n.pitch, start: Math.max(0, abs - sb), dur: n.dur == null ? 0.25 : n.dur, vel: n.vel, live: false });
+    }
+    if (window.Transport && Transport._held) {
+      for (const [key, hdef] of Transport._held.entries()) {
+        if (key.indexOf(track.id + '|') !== 0) continue;
+        const pitch = +key.split('|')[1];
+        const abs = Math.max(0, hdef.beat);
+        notes.push({ pitch, start: Math.max(0, abs - sb), dur: Math.max(0.05, now - abs), vel: hdef.vel, live: true });
+      }
+    }
+    if (!notes.length) return;
+    let lo, hi;
+    if (track.type === 'drum') { lo = 36; hi = 51; }
+    else { lo = 96; hi = 0; for (const n of notes) { if (n.pitch < lo) lo = n.pitch; if (n.pitch > hi) hi = n.pitch; } lo -= 1; hi += 1; if (hi - lo < 8) { const m = (hi + lo) / 2; lo = m - 4; hi = m + 4; } }
+    const rows = Math.min(18, hi - lo + 1);
+    const padL = 4 * dpr, top = 14 * dpr;
+    const cw = (w - padL * 2) / span;
+    const chh = Math.max(2.5 * dpr, (h - top - 3 * dpr) / rows);
+    const nsp = hi - lo + 1;
+    for (const n of notes) {
+      const x = padL + n.start * cw;
+      const y = top + ((hi - n.pitch) / nsp) * rows * chh;
+      const col = track.type === 'drum' ? Engine.padColor(track, U.clamp(n.pitch - 36, 0, 15)) : track.color;
+      ctx.globalAlpha = n.live ? 1 : 0.55 + 0.45 * (n.vel == null ? 0.8 : n.vel);
+      ctx.fillStyle = col;
+      if (n.live) { ctx.shadowColor = col; ctx.shadowBlur = 8 * dpr; }
+      const nw = Math.max(3 * dpr, n.dur * cw - 1 * dpr);
+      const nh = Math.max(2.4 * dpr, chh - 1.4 * dpr);
+      ctx.beginPath();
+      const rad = Math.min(2.5 * dpr, nh / 2, nw / 2);
+      if (ctx.roundRect) ctx.roundRect(x, Math.min(y, h - nh - dpr), nw, nh, rad); else ctx.rect(x, Math.min(y, h - nh - dpr), nw, nh);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    ctx.globalAlpha = 1;
+  }
+
   A.setPlayhead = function (beat) {
     const ph = document.getElementById('arrPh');
     if (!ph) return;
     const P = px(), hw = headerW();
     const x = hw + beat * P;
     ph.style.transform = `translateX(${x}px)`;
-    // follow scroll
+    // follow scroll (during recording onRecFrame does the gentle follow-scroll)
     const sc = A.scroll;
-    if (sc && Transport.playing && Store.ui.view === 'tracks' && Store.ui.subview === 'arrange') {
+    if (sc && Transport.playing && !Transport.recording && Store.ui.view === 'tracks' && Store.ui.subview === 'arrange') {
       const rel = x - sc.scrollLeft;
       if (rel < 30 || rel > sc.clientWidth - 70) sc.scrollLeft = Math.max(0, x - sc.clientWidth * 0.3);
     }

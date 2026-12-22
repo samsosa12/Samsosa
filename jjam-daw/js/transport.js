@@ -5,7 +5,7 @@
 
   const T = {
     playing: false, recording: false, recMode: null, recTrackId: null, recClipId: null,
-    recNewClip: false, recStartBeat: 0,
+    recNewClip: false, recStartBeat: 0, recCount: 0,
     startTime: 0, startBeat: 0, playhead: 0, loopActive: false,
     _nextBeat: 0, _timer: null, _raf: null, _active: new Set(), _held: new Map(),
     onBeat: null, onState: null,
@@ -213,10 +213,12 @@
     _armRec(track, mode, beat) {
       // one history snapshot per recording take (all notes captured inside are batched)
       if (window.Undo) { Undo.mark(); Undo.suspend++; }
+      beat = Math.max(0, isFinite(+beat) ? +beat : 0);
       this.recording = true;
       this.recMode = mode;
       this.recTrackId = track.id;
       this.recStartBeat = beat;
+      this.recCount = 0;
       const existing = track.clips.find(c => c.type !== 'audio' && !c.mute && beat >= c.start - 1e-6 && beat < c.start + c.length - 1e-6);
       if (existing) { this.recClipId = existing.id; this.recNewClip = false; }
       else {
@@ -228,6 +230,8 @@
       // loop is disabled while recording so playback runs to the end
       if (this.playing) this.loopActive = false;
       this._emit();
+      // let the active view paint the live recording clip / notes immediately
+      if (window.App && App.refreshVisible) { try { App.refreshVisible(); } catch (_) {} }
     },
 
     /** Toggle recording. `ctxInfo` = {type:'midi'|'drum'|'mic', track} from App.recordContext() */
@@ -247,8 +251,8 @@
         await this.play(from);
         this._armRec(track, mode, from);
       } else {
-        const b = this.current();
-        this._armRec(track, mode, this.linearBeat());
+        const b = Math.max(0, this.linearBeat());
+        this._armRec(track, mode, b);
       }
     },
 
@@ -261,20 +265,31 @@
         await this.play(from);
         this._armRec(track, mode, from);
       } else {
-        this._armRec(track, mode, this.linearBeat());
+        this._armRec(track, mode, Math.max(0, this.linearBeat()));
       }
+    },
+
+    /** Add a recorded note into the active take (clamped ≥ 0 beat) + bump the live counter. */
+    _addRecNote(track, pitch, absBeat, dur, vel) {
+      if (!this.recording || !track) return null;
+      const n = Store.addNote(track, this.recClipId, Math.max(0, absBeat || 0), pitch, dur, vel);
+      if (n) {
+        this.recCount++;
+        if (window.App && App.updateRecPill) { try { App.updateRecPill(); } catch (_) {} }
+      }
+      return n;
     },
 
     endRec() {
       if (!this.recording) return;
       const track = Store.track(this.recTrackId);
-      const beat = this.linearBeat();
+      const beat = Math.max(0, this.linearBeat());
       // flush held notes
       if (track && this.recMode === 'midi') {
         for (const [key, h] of Array.from(this._held.entries())) {
           const pitch = +key.split('|')[1];
-          const dur = U.clamp(beat - h.beat, 0.05, 16);
-          Store.addNote(track, this.recClipId, h.beat, pitch, dur, h.vel);
+          const dur = U.clamp(beat - Math.max(0, h.beat), 0.05, 16);
+          this._addRecNote(track, pitch, Math.max(0, h.beat), dur, h.vel);
         }
       }
       this._held.clear();
@@ -289,17 +304,27 @@
           }
         }
       }
+      const saved = this.recCount;
       this.recording = false; this.recMode = null;
       this.touchAfterRec = true;
       if (window.Undo && Undo.suspend > 0) Undo.suspend--;
       Store.touch();
       this._emit();
+      if (track) {
+        if (saved > 0) U.toast('● ' + saved + '개 음을 ' + track.name + ' 트랙에 저장했어요');
+        else U.toast('녹음 종료 — 기록된 음이 없어요');
+      }
+      // repaint Arrange / Roll so the finished clip replaces the live-recording overlay
+      if (window.App && App.refreshVisible) { try { App.refreshVisible(); } catch (_) {} }
+      if (window.App && App.updateRecPill) { try { App.updateRecPill(); } catch (_) {} }
     },
 
     noteOn(track, pitch, vel) {
       if (!this.recording || this.recMode !== 'midi' || !track || track.id !== this.recTrackId) return;
       const key = track.id + '|' + Math.round(pitch);
-      this._held.set(key, { beat: this.linearBeat(), vel: vel == null ? 0.8 : vel });
+      const beat = Math.max(0, this.linearBeat());
+      // repeating the same held key replaces its start beat (no stuck duplicate)
+      this._held.set(key, { beat, vel: vel == null ? 0.8 : vel });
     },
     noteOff(track, pitch) {
       if (!this.recording || this.recMode !== 'midi' || !track || track.id !== this.recTrackId) return;
@@ -307,16 +332,16 @@
       const h = this._held.get(key);
       if (!h) return;
       this._held.delete(key);
-      const b = this.linearBeat();
-      const dur = U.clamp(b - h.beat, 0.05, 16);
-      Store.addNote(track, this.recClipId, h.beat, pitch, dur, h.vel);
+      const b = Math.max(0, this.linearBeat());
+      const dur = U.clamp(b - Math.max(0, h.beat), 0.05, 16);
+      this._addRecNote(track, pitch, Math.max(0, h.beat), dur, h.vel);
     },
     drumHit(track, pad, vel, beatOverride) {
       if (!this.recording || this.recMode !== 'drum' || !track || track.id !== this.recTrackId) return;
-      const b = beatOverride != null ? beatOverride : this.linearBeat();
+      const b = beatOverride != null ? Math.max(0, beatOverride) : Math.max(0, this.linearBeat());
       const step = Store.ui.autoQuantize ? 0.25 : 0.01;
       const pos = Math.round(b / step) * step;
-      Store.addNote(track, this.recClipId, pos, 36 + U.clamp(pad, 0, 15), 0.25, vel == null ? 0.8 : vel);
+      this._addRecNote(track, 36 + U.clamp(pad, 0, 15), pos, 0.25, vel == null ? 0.8 : vel);
     },
   };
 
