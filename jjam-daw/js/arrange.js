@@ -13,8 +13,8 @@
   const el = id => document.getElementById(id);
 
   function px() { return Store.ui.arrPx || 36; }
-  function headerW() { return U.isDesktop() ? 104 : U.isLandscapePhone() ? 84 : 108; }
-  function rowH() { return U.isDesktop() ? 56 : U.isLandscapePhone() ? 52 : 62; }
+  function headerW() { return U.isDesktop() ? 140 : U.isLandscapePhone() ? 120 : 126; }
+  function rowH() { return U.isDesktop() ? 66 : U.isLandscapePhone() ? 58 : 78; }
   function isSplit() { return U.isWideSplit(); }
   function rulerH() { return U.isLandscapePhone() ? 32 : 38; }
   function clipSnap() { return (Store.ui.snap && Store.ui.snap > 0) ? Store.ui.snap : 0.25; }
@@ -35,13 +35,10 @@
     });
     el('arrAddBtn').addEventListener('click', () => { A._addOpen = !A._addOpen; A._addType = null; A.renderDrawer(); });
     el('arrAddClipBtn').addEventListener('click', A.addClipToArmed);
-    el('arrLoopBtn').addEventListener('click', () => {
-      Store.project.loop = !Store.project.loop; Store.touch(true); A.render();
-      U.toast(Store.project.loop ? '루프 재생 켜짐' : '루프 재생 꺼짐');
-    });
     el('arrZoomOut').addEventListener('click', () => { Store.ui.arrPx = U.clamp(px() - 8, 16, 96); Store.saveUi(); A.render(); });
     el('arrZoomIn').addEventListener('click', () => { Store.ui.arrPx = U.clamp(px() + 8, 16, 96); Store.saveUi(); A.render(); });
-    el('arrLibBtn').addEventListener('click', () => { if (window.App) App.openLibrary(); });
+    const libBtn = el('libBtn');
+    if (libBtn) libBtn.addEventListener('click', () => { if (window.App) App.openLibrary(); });
     const tools = el('arrToolsRow');
     if (tools) tools.addEventListener('click', e => {
       const sb = e.target.closest('[data-arrsnap]');
@@ -77,7 +74,6 @@
     // delegated events on timeline content
     A.content.addEventListener('pointerdown', A._onDown);
     A.content.addEventListener('click', A._onClick);
-    A._bindInspector(el('arrBottom'));
     A._bindInspector(el('arrInspector'));
   };
 
@@ -130,16 +126,16 @@
     const p = Store.project;
     const P = px(), hw = headerW(), rh = rowH(), rH = rulerH();
     const beats = p.bars * 4;
-    el('arrLoopBtn').classList.toggle('on', !!p.loop);
-    el('arrLoopBtn').textContent = '루프 ' + (p.loop ? 'ON' : 'OFF');
     A.renderTools();
     A.renderDrawer();
     const totalW = beats * P;
     const totalH = rH + p.tracks.length * rh;
     const snapNow = Store.ui.snap == null ? 0.25 : Store.ui.snap;
     let html = `<div class="arr-canvas ${P / 8 >= 4 ? 'snap-fine' : ''}" data-snap="${snapNow}" style="width:${hw + totalW + 20}px;height:${Math.max(totalH, 120)}px;--apx:${P}px;--beat-px:${P}px;--bar-px:${4 * P}px;--eighth-px:${P / 2}px;--sixteenth-px:${P / 4}px;--thirtysecond-px:${P / 8}px">`;
-    // ruler
-    html += `<div class="arr-ruler" style="height:${rH}px;left:${hw}px;width:${totalW}px">`;
+    // v7: sticky header bar (corner + ruler side by side) so the ruler NEVER overlaps the first track row
+    html += `<div class="arr-headbar" style="height:${rH}px;width:${hw + totalW}px">`;
+    html += `<div class="arr-corner" style="width:${hw}px;height:${rH}px">마디</div>`;
+    html += `<div class="arr-ruler" style="height:${rH}px;width:${totalW}px;left:0">`;
     for (let b = 0; b < p.bars; b++) html += `<span class="arr-barnum" style="left:${b * 4 * P}px">${b + 1}</span>`;
     // v6: amber Cycle Loop Region bar along the ruler (thumb-friendly, draggable)
     const lr = p.loopRegion || { enabled: false, startBar: 0, endBar: 1 };
@@ -151,7 +147,7 @@
       `<span class="cyc-lab" id="arrCycleLab">🔁 ${cy0 + 1}–${cy1 + 1}</span>` +
       `<span class="cyc-handle r" data-cyc-handle="end" aria-hidden="true">›</span>` +
       `</div>`;
-    html += `</div><div class="arr-corner" style="width:${hw}px;height:${rH}px">마디</div>`;
+    html += `</div></div>`;
     // rows
     if (!p.tracks.length) {
       html += `<div class="arr-empty" style="top:${rH + 24}px;left:${hw}px">트랙이 없어요 — <b>＋ 트랙 추가</b>로 드럼·신스·보컬 트랙을 만들어 보세요</div>`;
@@ -159,16 +155,22 @@
     p.tracks.forEach((t, ti) => {
       const sel = Store.ui.armedTrackId === t.id;
       const ic = t.type === 'drum' ? 'drums' : t.type === 'audio' ? 'mic' : 'piano';
-      html += `<div class="arr-row ${sel ? 'sel' : ''}" data-track="${t.id}" style="top:${rH + ti * rh}px;height:${rh}px">
+      const rackN = (t.fx && Array.isArray(t.fx.rack)) ? t.fx.rack.length : 0;
+      const rackOn = rackN > 0 && t.fx.rack.some(x => x.on !== false);
+      const panTxt = Math.abs(t.pan || 0) < 0.005 ? 'C' : (t.pan < 0 ? 'L' : 'R') + Math.round(Math.abs(t.pan) * 100);
+      html += `<div class="arr-row ${sel ? 'sel' : ''}" data-track="${t.id}" data-ti="t${ti}" style="top:${rH + ti * rh}px;height:${rh}px">
         <div class="arr-head" style="width:${hw}px">
           <span class="arr-col" style="background:${t.color}"></span>
           <div class="arr-head-main">
             <div class="arr-tname"><span class="arr-ic" style="color:${t.color}">${U.icon(ic, 13)}</span><b>${U.esc(t.name)}</b></div>
             <div class="arr-head-btns">
-              <button class="ms m ${t.mute ? 'on' : ''}" data-act="mute" data-track="${t.id}" title="음소거">M</button>
-              <button class="ms s ${t.solo ? 'on' : ''}" data-act="solo" data-track="${t.id}" title="솔로">S</button>
-              <button class="ms more" data-act="sel" data-track="${t.id}" title="트랙 설정">⋯</button>
+              <button class="ms m ${t.mute ? 'on' : ''}" data-act="mute" data-track="${t.id}" title="음소거" aria-pressed="${t.mute ? 'true' : 'false'}">M</button>
+              <button class="ms s ${t.solo ? 'on' : ''}" data-act="solo" data-track="${t.id}" title="솔로" aria-pressed="${t.solo ? 'true' : 'false'}">S</button>
+              <button class="ms arm ${sel ? 'on' : ''}" data-act="arm" data-track="${t.id}" title="녹음 암 — 이 트랙으로 녹음 (탭하면 해제)" aria-pressed="${sel ? 'true' : 'false'}">●</button>
+              <button class="ms fx ${rackOn ? 'act' : ''}" data-act="fx" data-track="${t.id}" title="FX 플러그인 랙 열기 — 닫으면 편곡으로 돌아와요" aria-label="${U.esc(t.name)} FX 플러그인 랙 열기">FX${rackN ? `<i>${rackN}</i>` : ''}</button>
+              <button class="ms more" data-act="sel" data-track="${t.id}" title="트랙 메뉴" aria-label="${U.esc(t.name)} 트랙 메뉴">⋯</button>
             </div>
+            <button class="ah-vp" data-act="vp" data-track="${t.id}" title="볼륨 · 팬 조절"><span>VOL</span><b>${U.fmtDbShort(t.volDb == null ? -4 : t.volDb)}</b><span>PAN</span><b>${panTxt}</b></button>
           </div>
         </div>
         <div class="arr-lane" style="left:${hw}px;width:${totalW}px"></div>
@@ -221,11 +223,7 @@
   A.renderBottom = function () {
     const host = el('arrBottom');
     if (!host) return;
-    if (isSplit()) { host.innerHTML = ''; host.hidden = true; return; }
-    host.hidden = false;
-    const t = Store.armed();
-    if (!t) { host.innerHTML = `<div class="arr-hint">트랙을 탭하면 볼륨·팬·색상·순서를 바꿀 수 있어요 · 클립을 탭하면 피아노 롤이 열려요</div>`; return; }
-    A.buildInspector(host, t, true);
+    host.innerHTML = ''; host.hidden = true;
   };
 
   A.renderRight = function () {
@@ -472,6 +470,25 @@
       e.stopPropagation();
       if (ms.dataset.act === 'mute') { if (window.Undo) Undo.mark(); t.mute = !t.mute; Store.touch(); A.render(); if (window.Mixer) Mixer.render(); if (window.App) App.updateTransport(); return; }
       if (ms.dataset.act === 'solo') { if (window.Undo) Undo.mark(); t.solo = !t.solo; Store.touch(); A.render(); if (window.Mixer) Mixer.render(); if (window.App) App.updateTransport(); return; }
+      if (ms.dataset.act === 'arm') {
+        // ● record arm: arms THIS track for REC (tap again to disarm)
+        const on = Store.ui.armedTrackId === t.id;
+        if (on) { Store.ui.armedTrackId = null; U.toast('녹음 암 해제 · ' + t.name); }
+        else { Store.ui.armedTrackId = t.id; if (t.type === 'drum') Store.ui.mpcDrumId = t.id; U.toast('녹음 암 · ' + t.name + ' — REC를 누르면 이 트랙에 녹음돼요'); }
+        Store.saveUi(); A.render(); if (window.Mixer) Mixer.render(); if (window.App) App.updateTransport();
+        return;
+      }
+      if (ms.dataset.act === 'fx') {
+        e.stopPropagation();
+        if (window.App) App.openTrackFx(t.id, 'arrange');
+        return;
+      }
+      if (ms.dataset.act === 'vp') {
+        e.stopPropagation();
+        if (A._vpop && A._vpop.tid === t.id) A.closeVolPop();
+        else A.openVolPop(t.id, ms.getBoundingClientRect());
+        return;
+      }
       if (ms.dataset.act === 'sel') {
         // v5: ⋯ = 트랙 액션 메뉴(이름 변경·복제·빈 클립·순서·삭제) — 트랙 선택 + 팝오버 열기/닫기
         const wasOpen = !!(A._tmenu && A._tmenu.tid === t.id);
@@ -506,14 +523,15 @@
     menu.setAttribute('aria-label', U.esc(t.name || '트랙') + ' 트랙 메뉴');
     menu.innerHTML =
       `<div class="arr-tmenu-head"><i style="background:${t.color}"></i><b>${U.esc(t.name)}</b></div>` +
-      `<button class="arr-tmenu-item" role="menuitem" data-tmenu="rename">✎ 이름 바꾸기</button>` +
-      `<button class="arr-tmenu-item" role="menuitem" data-tmenu="dup">⧉ 트랙 복제</button>` +
+      `<div class="arr-tmenu-colors" role="group" aria-label="트랙 색상">${Store.COLORS.map(c => `<button class="arr-tmenu-color ${t.color === c ? 'on' : ''}" data-tmenu-color="${c}" style="background:${c}" aria-label="색상 ${c}" title="트랙 색상"></button>`).join('')}</div>` +
+      `<button class="arr-tmenu-item" role="menuitem" data-tmenu="rename">이름 바꾸기</button>` +
+      `<button class="arr-tmenu-item" role="menuitem" data-tmenu="dup">트랙 복제</button>` +
       `<button class="arr-tmenu-item" role="menuitem" data-tmenu="addclip">＋ 빈 클립 추가</button>` +
       `<div class="arr-tmenu-sep"></div>` +
       `<button class="arr-tmenu-item" role="menuitem" data-tmenu="up" ${idx <= 0 ? 'disabled' : ''}>↑ 위로</button>` +
       `<button class="arr-tmenu-item" role="menuitem" data-tmenu="down" ${idx >= total - 1 ? 'disabled' : ''}>↓ 아래로</button>` +
       `<div class="arr-tmenu-sep"></div>` +
-      `<button class="arr-tmenu-item danger" role="menuitem" data-tmenu="del">🗑 트랙 삭제</button>`;
+      `<button class="arr-tmenu-item danger" role="menuitem" data-tmenu="del">트랙 삭제</button>`;
     document.body.appendChild(menu);
     // anchor near the ⋯ button, clamped inside the viewport
     const mw = menu.offsetWidth, mh = menu.offsetHeight;
@@ -527,6 +545,14 @@
 
     menu.addEventListener('click', ev => {
       ev.stopPropagation();
+      const col = ev.target.closest('[data-tmenu-color]');
+      if (col) {
+        if (window.Undo) Undo.mark();
+        t.color = col.dataset.tmenuColor; Store.touch(); A.closeTrackMenu(); A.render();
+        if (window.Mixer) Mixer.render(); if (window.Piano) Piano.render();
+        U.toast('트랙 색상 변경 · ' + t.name);
+        return;
+      }
       const b = ev.target.closest('[data-tmenu]'); if (!b || b.disabled) return;
       A._trackMenuAct(b.dataset.tmenu, trackId, b);
     });
@@ -542,20 +568,15 @@
     document.addEventListener('pointerdown', onDoc, true);
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('resize', onResize);
-    A._tmenu = { tid: trackId, el: menu, onDoc, onKey, onResize };
+    A._tmenu = { tid: trackId, el: menu, anchor: a, onDoc, onKey, onResize };
   };
 
   A._trackMenuAct = function (act, trackId, btn) {
     const t = Store.track(trackId); if (!t) { A.closeTrackMenu(); return; }
     if (act === 'rename') {
+      const anchor = (A._tmenu && A._tmenu.anchor) || null;
       A.closeTrackMenu();
-      const host = isSplit() ? el('arrInspector') : el('arrBottom');
-      const inp = host && host.querySelector('.insp-name');
-      if (inp) {
-        try { inp.scrollIntoView({ block: 'nearest' }); } catch (_) {}
-        setTimeout(() => { try { inp.focus(); inp.select(); } catch (_) {} }, 30);
-        U.toast('✎ 트랙 이름을 입력하세요');
-      } else U.toast('아래 트랙 설정에서 이름을 바꿀 수 있어요');
+      A.openRename(t.id, anchor);
       return;
     }
     if (act === 'dup') { A.duplicateTrack(t); A.closeTrackMenu(); return; }
@@ -1036,6 +1057,113 @@
     }
   };
 
+  /* ---------- v7: track header VOL/PAN popover & rename popover ---------- */
+  A._closeDocPop = function (pop) {
+    if (!pop) return;
+    if (pop.doc) { try { document.removeEventListener('pointerdown', pop.doc, true); } catch (_) {} }
+    if (pop.el && pop.el.parentNode) pop.el.parentNode.removeChild(pop.el);
+  };
+  A.closeVolPop = function () { if (A._vpop) { A._closeDocPop(A._vpop); A._vpop = null; } };
+  A.closeRename = function () { if (A._rpop) { A._closeDocPop(A._rpop); A._rpop = null; } };
+  function anchorPop(pop, a, w, h) {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    let left = Math.min(vw - w - 8, Math.max(8, a.left - 4));
+    let top = a.bottom + 6;
+    if (top + h > vh - 8) top = Math.max(8, a.top - h - 6);
+    pop.style.left = Math.round(left) + 'px';
+    pop.style.top = Math.round(top) + 'px';
+  }
+  A.openVolPop = function (trackId, anchorRect) {
+    A.closeVolPop(); A.closeRename(); A.closeTrackMenu();
+    const t = Store.track(trackId); if (!t) return;
+    const pop = document.createElement('div');
+    pop.id = 'arrVolPop'; pop.className = 'arr-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', t.name + ' 볼륨 · 팬');
+    pop.innerHTML = `<div class="arr-pop-head"><i style="background:${t.color}"></i><b>${U.esc(t.name)}</b><span class="muted">VOL · PAN</span></div>` +
+      `<div class="arr-pop-row"><label>VOL</label><div class="arr-pop-sl" id="vpVol"></div><b id="vpVolV">${U.fmtDb(t.volDb == null ? -4 : t.volDb)}</b></div>` +
+      `<div class="arr-pop-row"><label>PAN</label><div class="arr-pop-sl" id="vpPan"></div><b id="vpPanV">${panLabel(t.pan)}</b></div>` +
+      `<div class="arr-pop-row arr-pop-foot"><button class="btn-ghost sm" data-vp="center">PAN 중앙</button><button class="btn-accent sm" data-vp="close">완료</button></div>`;
+    document.body.appendChild(pop);
+    const syncHead = () => {
+      const head = A.content && A.content.querySelector(`.arr-row[data-track="${t.id}"] .ah-vp`);
+      if (!head) return;
+      const bs = head.querySelectorAll('b');
+      if (bs[0]) bs[0].textContent = U.fmtDbShort(t.volDb == null ? -4 : t.volDb);
+      if (bs[1]) bs[1].textContent = panLabel(t.pan);
+    };
+    const volSl = U.makeSlider({
+      min: -48, max: 12, step: 0.5, value: t.volDb == null ? -4 : t.volDb, label: t.name + ' 볼륨', historyKey: 'arr-vol:' + t.id,
+      onInput: v => { t.volDb = v; const e = el('vpVolV'); if (e) e.textContent = U.fmtDb(v); syncHead(); Store.touch(); if (window.Mixer) Mixer.updateStripValues(t); },
+    });
+    const panSl = U.makeSlider({
+      min: -1, max: 1, step: 0.02, value: t.pan || 0, bipolar: true, label: t.name + ' 팬', historyKey: 'arr-pan:' + t.id,
+      onInput: v => { t.pan = v; const e = el('vpPanV'); if (e) e.textContent = panLabel(v); syncHead(); Store.touch(); if (window.Mixer) Mixer.updateStripValues(t); },
+    });
+    const vh = el('vpVol'), ph = el('vpPan');
+    if (vh) vh.replaceWith(Object.assign(volSl.el, { id: 'vpVol' }));
+    if (ph) ph.replaceWith(Object.assign(panSl.el, { id: 'vpPan' }));
+    pop.querySelector('.arr-pop-sl, #vpVol').style.setProperty('--slc', t.color);
+    pop.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const b = ev.target.closest('[data-vp]'); if (!b) return;
+      if (b.dataset.vp === 'close') { A.closeVolPop(); return; }
+      if (b.dataset.vp === 'center') {
+        if (Math.abs(t.pan || 0) < 0.001) { U.toast('이미 팬 중앙(C)이에요'); return; }
+        if (window.Undo) Undo.mark();
+        t.pan = 0; panSl.set(0); const e = el('vpPanV'); if (e) e.textContent = panLabel(0); syncHead();
+        Store.touch(); if (window.Mixer) Mixer.updateStripValues(t);
+        U.toast('팬 중앙(C)으로 리셋 · ' + t.name);
+      }
+    });
+    const a = anchorRect || { left: 40, top: 200, bottom: 228 };
+    pop.style.width = '236px';
+    anchorPop(pop, a, pop.offsetWidth || 236, pop.offsetHeight || 150);
+    const doc = ev => {
+      if (pop.contains(ev.target)) return;
+      if (ev.target && ev.target.closest && ev.target.closest('[data-act="vp"]')) return;
+      A.closeVolPop();
+    };
+    setTimeout(() => { document.addEventListener('pointerdown', doc, true); if (A._vpop) A._vpop.doc = doc; }, 0);
+    A._vpop = { tid: t.id, el: pop, doc: null };
+  };
+  function panLabel(v) { return Math.abs(v || 0) < 0.005 ? 'C' : (v < 0 ? 'L' : 'R') + Math.round(Math.abs(v) * 100); }
+
+  A.openRename = function (trackId, anchorRect) {
+    A.closeRename(); A.closeVolPop();
+    const t = Store.track(trackId); if (!t) return;
+    const pop = document.createElement('div');
+    pop.id = 'arrRenamePop'; pop.className = 'arr-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '트랙 이름 바꾸기');
+    pop.innerHTML = `<div class="arr-pop-head"><i style="background:${t.color}"></i><b>트랙 이름</b></div>` +
+      `<input class="arr-pop-input" id="arrRenameInput" maxlength="24" value="${U.esc(t.name)}" aria-label="트랙 이름" autocomplete="off">` +
+      `<div class="arr-pop-row arr-pop-foot"><button class="btn-ghost sm" data-rn="cancel">취소</button><button class="btn-accent sm" data-rn="save">저장</button></div>`;
+    document.body.appendChild(pop);
+    const inp = el('arrRenameInput');
+    const save = () => {
+      const nm = String(inp.value || '').trim().slice(0, 24) || t.name;
+      if (nm !== t.name) {
+        if (window.Undo) Undo.mark();
+        t.name = nm; Store.touch(); A.closeRename(); A.render();
+        if (window.Mixer) Mixer.render(); if (window.Piano) Piano.render();
+        U.toast('트랙 이름 변경 · ' + nm);
+      } else A.closeRename();
+    };
+    pop.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const b = ev.target.closest('[data-rn]'); if (!b) return;
+      if (b.dataset.rn === 'cancel') A.closeRename(); else save();
+    });
+    inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); save(); } else if (ev.key === 'Escape') A.closeRename(); });
+    const a = anchorRect || { left: 40, top: 200, bottom: 228 };
+    pop.style.width = '236px';
+    anchorPop(pop, a, pop.offsetWidth || 236, pop.offsetHeight || 120);
+    const doc = ev => {
+      if (pop.contains(ev.target)) return;
+      if (ev.target && ev.target.closest && ev.target.closest('[data-tmenu="rename"]')) return;
+      A.closeRename();
+    };
+    setTimeout(() => { document.addEventListener('pointerdown', doc, true); if (A._rpop) A._rpop.doc = doc; try { inp.focus(); inp.select(); } catch (_) {} }, 30);
+    A._rpop = { tid: t.id, el: pop, doc: null };
+  };
+
   /* ---------- inspector ---------- */
   A._bindInspector = function (host) {
     if (!host) return;
@@ -1075,7 +1203,7 @@
           else U.toast('이 트랙에는 편집할 클립이 없어요 — ＋ 빈 클립으로 만드세요');
         }
         else if (act === 'mpc') { Store.ui.mpcDrumId = t.id; Store.ui.armedTrackId = t.id; if (window.App) App.setView('mpc'); }
-        else if (act === 'fx') { if (window.App) App.openTrackFx(t.id, 'arrange'); }
+        else if (act === 'dup') { A.duplicateTrack(t); }
       }
       const ae = e.target.closest('[data-audio-edit]');
       if (ae) { Store.ui.micClipId = ae.dataset.audioEdit; if (window.App) App.setSub('mic'); if (window.Mic) Mic.render(); }
@@ -1087,69 +1215,51 @@
   };
 
   A.buildInspector = function (host, t, compact) {
+    // v7: split-pane (landscape/desktop) track info panel — header already owns M·S·●·FX·VOL·PAN and ⋯ owns rename/color/delete
     const p = Store.project;
-    const idx = p.tracks.indexOf(t);
     let typeSel = '';
     if (t.type === 'synth') {
       typeSel = `<label class="insp-lab">악기</label><select class="insp-preset chip-select sm">${Engine.presetList().map(pr => `<option value="${pr.id}" ${t.preset === pr.id ? 'selected' : ''}>${U.esc(pr.name)}</option>`).join('')}</select>`;
     } else if (t.type === 'drum') {
       typeSel = `<label class="insp-lab">킷</label><select class="insp-kit chip-select sm">${Engine.kitList().map(k => `<option value="${k.id}" ${t.kit === k.id ? 'selected' : ''}>${U.esc(k.name)}</option>`).join('')}</select>`;
     } else if (t.type === 'sampler') {
-      typeSel = `<span class="insp-badge">◈ 샘플러 — 피아노로 연주</span>`;
+      typeSel = `<span class="insp-badge">샘플러 — 피아노로 연주</span>`;
     } else {
-      typeSel = `<span class="insp-badge">🎙 오디오 트랙</span>`;
+      typeSel = `<span class="insp-badge">오디오 트랙</span>`;
     }
     const hasMidi = t.clips.some(c => c.type !== 'audio');
-    host.innerHTML = `<div class="insp ${compact ? 'compact' : ''}">
+    host.innerHTML = `<div class="insp compact slim">
       <div class="insp-row r1">
         <span class="insp-dot" style="background:${t.color}"></span>
-        <input class="insp-name" value="${U.esc(t.name)}" maxlength="24" aria-label="트랙 이름">
-        <div class="swatches">${Store.COLORS.map(c => `<button class="sw ${t.color === c ? 'on' : ''}" data-color="${c}" style="background:${c}" aria-label="색상 ${c}"></button>`).join('')}</div>
-        <div class="insp-acts">
-          <button class="icon-btn sm" data-i="up" ${idx <= 0 ? 'disabled' : ''} title="위로">↑</button>
-          <button class="icon-btn sm" data-i="down" ${idx >= p.tracks.length - 1 ? 'disabled' : ''} title="아래로">↓</button>
-          <button class="btn-ghost sm danger" data-i="del">${A._delArm === t.id ? '정말 삭제?' : '삭제'}</button>
-        </div>
+        <b class="insp-title">${U.esc(t.name)}</b>
+        <span class="muted insp-kind">${t.type === 'drum' ? '드럼' : t.type === 'synth' ? '신스' : t.type === 'sampler' ? '샘플러' : '오디오'}</span>
       </div>
-      <div class="insp-row r2">
-        <label class="insp-lab">VOL</label><div class="insp-sl" id="inspVol"></div><b class="insp-val">${U.fmtDb(t.volDb == null ? -4 : t.volDb)}</b>
-        <label class="insp-lab">PAN</label><div class="insp-sl" id="inspPan"></div><b class="insp-val" id="inspPanV">${t.pan === 0 ? 'C' : (t.pan < 0 ? 'L' : 'R') + Math.round(Math.abs(t.pan) * 100)}</b>
-        <button class="ms m ${t.mute ? 'on' : ''}" data-i="mute">M</button>
-        <button class="ms s ${t.solo ? 'on' : ''}" data-i="solo">S</button>
-      </div>
+      ${typeSel ? `<div class="insp-row r2">${typeSel}</div>` : ''}
       <div class="insp-row r3">
-        ${typeSel}
         ${t.type !== 'audio' ? `<button class="btn-ghost sm" data-i="addclip">＋ 빈 클립</button>` : ''}
         ${hasMidi ? `<button class="btn-ghost sm" data-i="roll">피아노 롤</button>` : ''}
         ${t.type === 'drum' ? `<button class="btn-ghost sm" data-i="mpc">MPC에서 열기</button>` : ''}
-        <button class="btn-ghost sm insp-fxbtn" data-i="fx" title="이 트랙 INSERT FX 열기 — 닫으면 바로 편곡으로 돌아와요">🎛 FX</button>
+        <button class="btn-ghost sm" data-i="dup">트랙 복제</button>
       </div>
+      <div class="insp-hint">볼륨·팬·M·S·녹음 암·FX는 왼쪽 트랙 헤더에서 바로 조절할 수 있어요.</div>
     </div>`;
-    // sliders
-    const volHost = host.querySelector('#inspVol');
-    if (volHost) {
-      const sv = U.makeSlider({
-        min: -48, max: 12, step: 0.5, value: t.volDb == null ? -4 : t.volDb, label: '트랙 볼륨',
-        onInput: v => { t.volDb = v; host.querySelector('.r2 .insp-val').textContent = U.fmtDb(v); Store.touch(); if (window.Mixer) Mixer.updateStripValues(t); },
-        onChange: () => { A.renderTimelineOnly(); },
-      });
-      volHost.replaceWith(sv.el);
-    }
-    const panHost = host.querySelector('#inspPan');
-    if (panHost) {
-      const sp = U.makeSlider({
-        min: -1, max: 1, step: 0.02, value: t.pan || 0, bipolar: true, label: '트랙 팬',
-        onInput: v => { t.pan = v; const e = host.querySelector('#inspPanV'); if (e) e.textContent = v === 0 ? 'C' : (v < 0 ? 'L' : 'R') + Math.round(Math.abs(v) * 100); Store.touch(); if (window.Mixer) Mixer.updateStripValues(t); },
-      });
-      panHost.replaceWith(sp.el);
-    }
   };
 
   A.renderTimelineOnly = function () {
-    const heads = U.$$('.arr-head .arr-tname b', A.content);
+    const rows = U.$$('.arr-row', A.content);
     const p = Store.project;
-    if (heads.length !== p.tracks.length) { A.render(); return; }
-    p.tracks.forEach((t, i) => { if (heads[i] && heads[i].textContent !== t.name) heads[i].textContent = t.name; });
+    if (rows.length !== p.tracks.length) { A.render(); return; }
+    p.tracks.forEach((t, i) => {
+      const row = rows[i]; if (!row) return;
+      const nm = row.querySelector('.arr-tname b');
+      if (nm && nm.textContent !== t.name) nm.textContent = t.name;
+      const vp = row.querySelector('.ah-vp');
+      if (vp) {
+        const bs = vp.querySelectorAll('b');
+        if (bs[0]) bs[0].textContent = U.fmtDbShort(t.volDb == null ? -4 : t.volDb);
+        if (bs[1]) bs[1].textContent = panLabel(t.pan);
+      }
+    });
   };
 
   window.Arrange = A;

@@ -71,8 +71,18 @@
     async play(fromBeat) {
       if (this.playing) return;
       const ac = Engine.ac();
-      try { await ac.resume(); } catch (_) {}
+      // v7: synchronous unlock inside the user gesture (iOS Safari / Home Screen PWA needs this before any await)
+      try { if (Engine.unlock) Engine.unlock(); } catch (_) {}
+      try {
+        if (ac.state !== 'running' && ac.resume) {
+          // never let a stalled resume() promise hang playback — race with a short timeout
+          await Promise.race([ac.resume().catch(() => {}), new Promise(res => setTimeout(res, 250))]);
+        }
+      } catch (_) {}
       Engine.sync();
+      if (ac.state !== 'running') {
+        U.toast('오디오가 아직 잠겨 있어요 — 화면을 한 번 탭하면 재생이 바로 이어져요');
+      }
       const bd = this.beatDur(), len = this.songBeats();
       let fb = U.clamp(fromBeat == null ? this.playhead : fromBeat, 0, len - 0.001);
       this.loopActive = !!Store.project.loop;
@@ -135,6 +145,7 @@
       this._active.forEach(h => { try { if (h && h.stop) h.stop(); else if (h && h.kill) h.kill(); } catch (_) {} });
       this._active.clear();
       this.playing = false; this.loopActive = false;
+      this._acFrozenSince = 0; this._acLastTime = null; this._stallWarned = false;
       if (resetToZero) this.playhead = 0;
       this._emit();
       if (this.onBeat) this.onBeat(this.playhead);
@@ -167,12 +178,39 @@
     _tick() {
       if (!this.playing) return;
       const ac = Engine.ctx; if (!ac) return;
+      // v7: iOS AudioContext watchdog — if context is suspended/interrupted (frozen currentTime), kick resume and tell the user honestly
+      const nowW = (window.performance ? performance.now() : Date.now());
+      if (ac.currentTime !== this._acLastTime) {
+        this._acLastTime = ac.currentTime;
+        this._acFrozenSince = 0;
+        if (this._stallWarned) {
+          this._stallWarned = false;
+          if (window.U) U.toast('오디오 다시 켜짐 — 재생이 이어져요');
+        }
+      } else if (!this._acFrozenSince) {
+        this._acFrozenSince = nowW;
+      }
+      const frozen = ac.state !== 'running' || (this._acFrozenSince && nowW - this._acFrozenSince > 120);
+      if (frozen) {
+        try { if (ac.resume) { const pr = ac.resume(); if (pr && pr.catch) pr.catch(() => {}); } } catch (_) {}
+        if (!this._stallWarned && nowW - (this._acFrozenSince || nowW) > 240) {
+          this._stallWarned = true;
+          if (window.U) U.toast('오디오가 일시정지됐어요 — 화면을 한 번 탭하면 소리와 재생이 이어져요');
+          if (window.App && App.updateTransport) { try { App.updateTransport(); } catch (_) {} }
+        }
+        return; // don't schedule ahead while the audio clock is frozen
+      }
       const bd = this.beatDur();
       const w1 = this.startBeat + (ac.currentTime + 0.16 - this.startTime) / bd;
       if (w1 <= this._nextBeat) return;
-      this._scheduleRange(Math.max(this._nextBeat, this.startBeat), w1);
-      this._nextBeat = w1;
-      this._checkWrap();
+      try {
+        this._scheduleRange(Math.max(this._nextBeat, this.startBeat), w1);
+        this._nextBeat = w1;
+        this._checkWrap();
+      } catch (e) {
+        // a bad clip/kit must never kill the transport loop
+        try { console.warn('JJ:AM schedule error', e); } catch (_) {}
+      }
     },
 
     _scheduleRange(w0, w1) {

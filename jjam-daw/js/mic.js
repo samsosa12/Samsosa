@@ -36,7 +36,6 @@
     el('micResampleBtn').addEventListener('click', Mi.resampleMix);
     el('micFileBtn').addEventListener('click', () => el('micFile').click());
     el('micFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) Mi.loadFile(f); e.target.value = ''; });
-    el('micLibBtn').addEventListener('click', () => { if (window.App) App.openLibrary(); });
     el('micClipCtl').addEventListener('click', e => {
       const tk = e.target.closest('[data-take-clip]');
       if (tk) {
@@ -46,7 +45,7 @@
         Store.touch(); Store.ui.micClipId = id;
         Mi.render();
         if (window.Arrange) { try { Arrange.render(); } catch (_) {} }
-        U.toast('🎙 Take ' + f.clip.take + ' 활성 — 나머지 테이크는 음소거');
+        U.toast('Take ' + f.clip.take + ' 활성 — 나머지 테이크는 음소거');
         return;
       }
       if (e.target.closest('#micAudition')) { Mi.audition(); return; }
@@ -71,7 +70,7 @@
   };
 
   Mi.show = function () { Mi.render(); Mi._active = true; cancelAnimationFrame(Mi._raf); Mi._loop(); };
-  Mi.hide = function () { Mi._active = false; cancelAnimationFrame(Mi._raf); Mi._raf = null; Mi._stopAudition(); };
+  Mi.hide = function () { Mi._active = false; cancelAnimationFrame(Mi._raf); Mi._raf = null; Mi._stopAudition(); if (window.KeyDetect && KeyDetect.stop) { try { KeyDetect.stop(); } catch (_) {} } };
 
   Mi.setState = function (txt, cls) {
     const b = el('micState'); if (!b) return;
@@ -83,7 +82,7 @@
     const rec = Mi.recording, cnt = Mi.counting;
     el('micRecBtn').classList.toggle('rec', rec);
     el('micRecBtn').classList.toggle('counting', cnt);
-    el('micRecLabel').textContent = rec ? '■ 녹음 정지' : cnt ? '카운트인…' : '4박 카운트인 후 녹음';
+    el('micRecLabel').textContent = rec ? '녹음 정지' : cnt ? '카운트인…' : '마이크 녹음 · 4박 카운트인';
     if (!rec && !cnt) {
       if (Mi.stream) Mi.setState('마이크 준비됨', 'ok');
       else if (!Mi._err) Mi.setState('마이크 대기', '');
@@ -92,6 +91,7 @@
     el('micCount').hidden = !cnt;
     Mi.renderClipCtl();
     Mi.renderClipWave();
+    if (window.KeyDetect && KeyDetect.sync) { try { KeyDetect.sync(); } catch (_) {} }
   };
 
   Mi.renderClipCtl = function () {
@@ -101,7 +101,7 @@
     el('micSliceBtn').disabled = !has;
     el('micSamplerBtn').disabled = !has;
     if (!has) {
-      host.innerHTML = `<div class="mic-clip-empty">아직 녹음된 클립이 없어요.<br><span class="muted">● 버튼을 누르면 4박 카운트인 후 녹음이 시작됩니다.</span></div>`;
+      host.innerHTML = `<div class="mic-clip-empty">아직 녹음된 클립이 없어요.<br><span class="muted">마이크 녹음 버튼을 누르면 4박 카운트인 후 녹음이 시작됩니다.</span></div>`;
       return;
     }
     const { track, clip } = f;
@@ -114,12 +114,12 @@
       <div class="mc-row"><label>트림 끝</label><div class="mc-sl" id="mcTrimB"></div><b id="mcTrimBv">${(clip.outPoint == null ? dur : clip.outPoint).toFixed(2)}s</b></div>
       <div class="mc-row"><label>게인</label><div class="mc-sl" id="mcGain"></div><b id="mcGainV">${U.fmtDb(U.linToDb(clip.gain == null ? 1 : clip.gain))}</b></div>
       <div class="mc-row"><label>리버브</label><div class="mc-sl" id="mcVerb"></div><b id="mcVerbV">${Math.round((clip.reverb || 0) * 100)}%</b></div>
-      <div class="mc-sec-title">🎙 보이스 음정 · 톤 <span class="muted">· 재생·WAV 내보내기에 동일 적용</span></div>
+      <div class="mc-sec-title">보이스 음정 · 톤 <span class="muted">· 재생·WAV 내보내기에 동일 적용</span></div>
       <div class="mc-row mc-bip"><label>피치</label><div class="mc-sl" id="mcPitch"></div><b id="mcPitchV">${fmtSt(clip.pitch)}</b></div>
       <div class="mc-row mc-bip"><label>파인튠</label><div class="mc-sl" id="mcDetune"></div><b id="mcDetuneV">${fmtCt(clip.detune)}</b></div>
       <div class="mc-row mc-bip"><label>톤</label><div class="mc-sl" id="mcTone"></div><b id="mcToneV">${fmtTone(clip.tone)}</b></div>
       <div class="mc-pitch-foot"><span class="mc-rate-note" id="mcRateNote">${rateNote(clip, dur)}</span><button class="btn-ghost sm" id="micPitchReset" title="피치·파인튠·톤을 0으로 되돌리기">↺ 음정 초기화 (0 st · 0 ct)</button></div>
-      <div class="mc-sec-title">〰 페이드 인 · 아웃 <span class="muted">· 클립 양끝을 부드럽게 (클릭 방지)</span></div>
+      <div class="mc-sec-title">페이드 인 · 아웃 <span class="muted">· 클립 양끝을 부드럽게 (클릭 방지)</span></div>
       <div class="mc-row"><label>페이드 인</label><div class="mc-sl" id="mcFadeIn"></div><b id="mcFadeInV">${(clip.fadeIn || 0).toFixed(2)}s</b></div>
       <div class="mc-row"><label>페이드 아웃</label><div class="mc-sl" id="mcFadeOut"></div><b id="mcFadeOutV">${(clip.fadeOut || 0).toFixed(2)}s</b></div>
       <div class="mc-btns"><button class="btn-ghost sm" id="micAudition">▶ 미리듣기</button><button class="btn-ghost sm" id="micRevBtn">${clip.reverse ? '↺ 반전 해제' : '↺ 반전'}</button><button class="btn-ghost sm danger" id="micDelBtn">🗑 삭제</button></div>`;
@@ -518,7 +518,7 @@
       Mi.setState('마이크 준비됨', 'ok');
       Mi.render(); if (window.Arrange) Arrange.render();
       if (window.Mixer) Mixer.render();
-      U.toast('🔁 믹스를 리샘플했어요 — 새 "' + track.name + '" 오디오 트랙에 추가 (16패드·샘플러로 쓸 수 있어요)');
+      U.toast('믹스를 리샘플했어요 — 새 "' + track.name + '" 오디오 트랙에 추가 (16패드·샘플러로 쓸 수 있어요)');
     } catch (e) {
       Mi.setState('리샘플 실패', 'err');
       U.toast('리샘플에 실패했어요');

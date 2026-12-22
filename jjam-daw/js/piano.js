@@ -175,7 +175,12 @@
       P.render();
       if (window.App && Store.ui.view === 'project' && window.Project) Project.render();
       if (window.Embed && Embed.sync) Embed.sync();
-      U.toast('🎨 피아노 스킨 · ' + ((JJAMTheme.PRESETS[id] || {}).name || id));
+      U.toast('피아노 스킨 · ' + ((JJAMTheme.PRESETS[id] || {}).name || id));
+    });
+    const dtabs = el('pianoDrawerTabs');
+    if (dtabs) dtabs.addEventListener('click', e => {
+      const b = e.target.closest('[data-pdrawer]');
+      if (b) P.toggleDrawer(b.dataset.pdrawer);
     });
     P._initBend();
     el('pianoTarget').addEventListener('change', e => {
@@ -185,7 +190,7 @@
         if (window.Undo) Undo.mark();
         const t = Store.addTrack('synth', { preset: currentPreset() });
         Store.ui.armedTrackId = t.id; Store.saveUi(); P.render();
-        U.toast('🎹 새 피아노 트랙 · ' + t.name);
+        U.toast('새 피아노 트랙 · ' + t.name);
         return;
       }
       Store.ui.armedTrackId = v || null;
@@ -222,6 +227,17 @@
       Store.ui.padMode = b.dataset.mode; Store.saveUi(); P.render();
     });
   };
+
+  /* ---------- v7: compact category chip row → expandable settings drawer ---------- */
+  const DRAWERS = ['sound', 'scale', 'chord', 'skin'];
+  P.openDrawer = function (name) {
+    if (!DRAWERS.includes(name)) name = null;
+    if ((Store.ui.pianoDrawer || null) === name) name = null;
+    Store.ui.pianoDrawer = name; Store.saveUi();
+    P.render();
+  };
+  P.toggleDrawer = function (name) { P.openDrawer(name); };
+  P.closeDrawer = function () { if (Store.ui.pianoDrawer) { Store.ui.pianoDrawer = null; Store.saveUi(); P.render(); } };
 
   P.show = function () { P.render(); };
 
@@ -327,7 +343,7 @@
     Store.ui.focusPiano = !Store.ui.focusPiano; Store.saveUi();
     P.render();
     if (window.Embed && Embed.sync) Embed.sync();
-    U.toast(Store.ui.focusPiano ? '⤢ 집중 모드 — 코드 패드를 접고 건반을 넓혔어요' : '집중 모드 종료');
+    U.toast(Store.ui.focusPiano ? '집중 모드 — 코드 패드를 접고 건반을 넓혔어요' : '집중 모드 종료');
   };
   P.setFocus = function (on) {
     const v = !!on;
@@ -365,6 +381,20 @@
     // scale chips
     el('pianoScaleChips').innerHTML = SCALES.map(s =>
       `<button class="chip sm ${ui.scale === s.id ? 'on' : ''}" data-scale="${s.id}">${U.esc(s.short)}</button>`).join('');
+    // v7 drawer state: only one compact settings panel open at a time (default collapsed)
+    const dr = DRAWERS.includes(ui.pianoDrawer) ? ui.pianoDrawer : null;
+    const drHost = el('pianoDrawer');
+    if (drHost) drHost.hidden = !dr;
+    U.$$('#pianoDrawerTabs [data-pdrawer]').forEach(b => {
+      const on = b.dataset.pdrawer === dr;
+      b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    U.$$('#pianoDrawer .pd-panel').forEach(pn => { pn.hidden = pn.dataset.pd !== dr; });
+    // drawer chip summaries
+    const sSound = el('pdtSound'), sScale = el('pdtScale'), sChord = el('pdtChord');
+    if (sSound) sSound.textContent = (Engine.PRESETS[cur] || {}).short || '그랜드';
+    if (sScale) sScale.textContent = (U.noteNames[ui.keyRoot] || 'C') + ' ' + (sc().short || '');
+    if (sChord) sChord.textContent = (ui.padMode === 'chord' ? '코드' : '스케일') + (ui.arp ? ' · ARP' : '') + (ui.strum ? ' · 스트럼' : '');
     // toggles
     el('scaleLockBtn').classList.toggle('on', !!ui.scaleLock);
     el('scaleLockBtn').textContent = '스케일 락 ' + (ui.scaleLock ? 'ON' : 'OFF');
@@ -378,7 +408,7 @@
     if (fbtn) {
       fbtn.classList.toggle('on', !!ui.focusPiano);
       fbtn.setAttribute('aria-pressed', ui.focusPiano ? 'true' : 'false');
-      fbtn.textContent = ui.focusPiano ? '⤡ 닫기' : '⤢ 집중';
+      fbtn.textContent = ui.focusPiano ? '집중 닫기' : '집중';
       fbtn.title = ui.focusPiano ? '집중 모드 닫기 — 코드 패드 다시 표시' : '코드 패드를 접고 건반을 크게 (집중 모드)';
     }
     // theme dots (focus bar skin picker)

@@ -23,7 +23,7 @@
     if (Store.ui.view === 'xyfx') return 'xyfx';
     if (Store.ui.view !== 'tracks') return null;
     const sub = Store.ui.subview;
-    if (sub === 'mixer') return Store.ui.fxOpen || U.isWideSplit() ? 'mixer' : null;
+    if (sub === 'mixer') return Store.ui.fxOpen ? 'mixer' : null;
     return (sub === 'arrange' || sub === 'roll') ? sub : null;
   }
   /** v6: mixer INSERT FX audition — play the track whose FX panel is open (when it is a playable synth/sampler). */
@@ -87,7 +87,7 @@
     d.setAttribute('aria-label', '미니 피아노 건반');
     d.innerHTML =
       `<div class="mp-head">` +
-        `<span class="mp-title">🎹 <b id="mpTrackName">—</b></span>` +
+        `<span class="mp-title"><b id="mpTrackName">—</b></span>` +
         `<span class="mp-rec" id="mpRecBadge" hidden>● 녹음 중</span>` +
         `<span class="mp-sp"></span>` +
         `<button class="mp-ob" id="mpOctDn" aria-label="옥타브 내리기" title="옥타브 내리기">−</button>` +
@@ -222,8 +222,8 @@
   MP.toggle = function (force) {
     const next = force == null ? !MP.isOpen() : !!force;
     Store.ui.miniPiano = next; Store.saveUi();
-    if (!next) { MP.releaseAll(); U.toast('🎹 미니 건반 닫힘', 'info'); }
-    else U.toast('🎹 미니 건반 열림 — 건반으로 연주하며 EQ · FX를 실시간으로 들어보세요', 'info');
+    if (!next) { MP.releaseAll(); U.toast('미니 건반 닫힘', 'info'); }
+    else U.toast('미니 건반 열림 — 건반으로 연주하며 이펙트를 실시간으로 들어보세요', 'info');
     MP.sync();
     return next;
   };

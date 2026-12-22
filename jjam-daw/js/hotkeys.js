@@ -35,7 +35,9 @@
   function clickBtn(id) { const b = el(id); if (b) { try { b.click(); } catch (_) {} } }
   function rollOpen() { return !!(window.Roll && Roll.isOpen && Roll.isOpen()); }
   function selClipF() { return (window.Store && Store.ui.selectedClipId) ? Store.findClip(Store.ui.selectedClipId) : null; }
-  function view() { return (window.Store && Store.ui.view) || 'piano'; }
+  function view() { return (window.Store && Store.ui.view) || 'instruments'; }
+  function isPiano() { return !!(window.App && App.isPianoView && App.isPianoView()); }
+  function isMpc() { return !!(window.App && App.isMpcView && App.isMpcView()); }
 
   /* ---------- editing actions ---------- */
   function saveProject() {
@@ -184,7 +186,7 @@
 
   function holdShiftSustain(down) {
     if (down) {
-      if (view() !== 'piano') return;
+      if (!isPiano()) return;
       if (Store.ui.sustain) { HK._shiftSus = false; return; }
       HK._shiftSus = true;
       Piano.toggleSustain();
@@ -251,9 +253,8 @@
 
     if (e.key === 'Shift') { holdShiftSustain(true); return; }
 
-    const v = view();
-    if (v === 'piano') { pianoDown(e, k); return; }
-    if (v === 'mpc' && window.Mpc && Mpc.keyDown) {
+    if (isPiano()) { pianoDown(e, k); return; }
+    if (isMpc() && window.Mpc && Mpc.keyDown) {
       const ok = Mpc.keyDown(k);
       if (ok) { HK.held.set(e.code, { kind: 'mpc', key: k }); e.preventDefault(); }
       return;

@@ -71,14 +71,14 @@
         </div>
       </div>
       <div class="roll-tools" id="rollToolsBar">
-        <div class="seg sm" id="rollToolSeg"><button data-tool="draw">✏ 그리기</button><button data-tool="select">▭ 선택</button><button data-tool="erase">지우개</button></div>
+        <div class="seg sm" id="rollToolSeg"><button data-tool="draw">그리기</button><button data-tool="select">선택</button><button data-tool="erase">지우개</button></div>
         <div class="chiprow sm" id="rollSnapChips"></div>
         <div class="zoomrow"><button id="rollZoomOut" class="icon-btn sm" title="축소">−</button><span id="rollZoomLabel">100%</span><button id="rollZoomIn" class="icon-btn sm" title="확대">＋</button></div>
         <div class="zoomrow octrow" title="옥타브 이동 — 선택한 노트, 없으면 클립 전체"><button id="rollOctDn" class="btn-ghost sm" title="−1옥타브 (선택/전체)">−12</button><button id="rollOctUp" class="btn-ghost sm" title="+1옥타브 (선택/전체)">+12</button></div>
         <button id="rollChordBtn" class="toggle-chip sm">코드 스탬프</button>
         <button id="rollQuantBtn" class="toggle-chip sm">양자화</button>
         <button id="rollSelAll" class="chip sm" title="이 클립의 모든 노트 선택 (Ctrl/Cmd+A)">▣ 전체 선택</button>
-        <button id="rollMiniPianoBtn" class="toggle-chip sm" aria-pressed="false" title="미니 건반 — 피아노 롤 아래에서 바로 연주·녹음">🎹 건반</button>
+        <button id="rollMiniPianoBtn" class="toggle-chip sm" aria-pressed="false" title="미니 건반 — 피아노 롤 아래에서 바로 연주·녹음">건반</button>
       </div>
       <div class="roll-chordrow" id="rollChordRow" hidden></div>
       <div class="roll-main">

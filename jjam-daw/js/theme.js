@@ -10,13 +10,14 @@
   'use strict';
   const KEY = 'jjamdaw.theme.v1';
 
+  // v7: matte studio palette — restrained, non-neon accent tones (ids kept for saved prefs)
   const PRESETS = {
-    cyan:   { id: 'cyan',   name: '시안',   accent: '#22d3ee', accent2: '#8b7bff', keysBg: '#080a11' },
-    sakura: { id: 'sakura', name: '사쿠라', accent: '#ff8fc7', accent2: '#ff5ecf', keysBg: '#150a13' },
-    gold:   { id: 'gold',   name: '골드',   accent: '#ffc24b', accent2: '#ff9d2e', keysBg: '#141006' },
-    sunset: { id: 'sunset', name: '선셋',   accent: '#ff7a59', accent2: '#ff4d8d', keysBg: '#160b0c' },
-    mint:   { id: 'mint',   name: '민트',   accent: '#3ee6a8', accent2: '#22d3ee', keysBg: '#06120f' },
-    violet: { id: 'violet', name: '바이올렛', accent: '#a78bfa', accent2: '#f472b6', keysBg: '#0d0a1a' },
+    cyan:   { id: 'cyan',   name: '스튜디오 앰버', accent: '#e5953c', accent2: '#c97a2c', keysBg: '#0d0e11' },
+    sakura: { id: 'sakura', name: '로즈우드',     accent: '#cf7d8a', accent2: '#a85c69', keysBg: '#120d0f' },
+    gold:   { id: 'gold',   name: '골드',         accent: '#d9b45a', accent2: '#b08a36', keysBg: '#12100a' },
+    sunset: { id: 'sunset', name: '선셋',         accent: '#d9844f', accent2: '#b5623a', keysBg: '#120e0c' },
+    mint:   { id: 'mint',   name: '민트',         accent: '#5fa88c', accent2: '#4a8a72', keysBg: '#0b1210' },
+    violet: { id: 'violet', name: '바이올렛',     accent: '#908cc4', accent2: '#726ea8', keysBg: '#0f0e15' },
   };
   const LIST = ['cyan', 'sakura', 'gold', 'sunset', 'mint', 'violet'];
   const FALLBACK = PRESETS.cyan;
@@ -73,12 +74,12 @@
         root.style.setProperty('--accent', r.accent);
         root.style.setProperty('--accent2', r.accent2);
         root.style.setProperty('--cyan', r.accent);
-        root.style.setProperty('--glow', glowOf(r.accent, 0.5));
+        root.style.setProperty('--glow', glowOf(r.accent, 0.16));
         root.style.setProperty('--keys-bg', r.keysBg);
         if (r.text) root.style.setProperty('--text', r.text); else root.style.removeProperty('--text');
         root.setAttribute('data-theme', r.id);
       }
-      try { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', r.keysBg || '#0a0c13'); } catch (_) {}
+      try { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', '#0d0e10'); } catch (_) {}
       current = r;
       if (!opts || !opts.silent) {
         try { localStorage.setItem(KEY, JSON.stringify(theme && typeof theme === 'object' ? theme : r.id)); } catch (_) {}

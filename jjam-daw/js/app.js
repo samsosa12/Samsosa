@@ -1,13 +1,16 @@
-/* JJ:AM DAW — app.js : boot, navigation (5 tabs + project/library screens), top bar
-   transport, frame loop (master meter / playhead / status), resize handling. */
+/* JJ:AM DAW — app.js : boot, navigation (3 tabs 악기 · 트랙 · FX + project/library/guide screens),
+   instrument category switch (피아노 · MPC · 스텝 · 마이크), top bar transport,
+   frame loop (master meter / playhead / status), resize handling. */
 (function () {
   'use strict';
   const U = window.U;
 
   const App = {
-    _backView: 'piano', _raf: null, _stateSig: '', _lastPos: '',
+    _backView: 'instruments', _backInstCat: 'piano', _backSub: 'arrange', _guideBack: null,
+    _raf: null, _stateSig: '', _lastPos: '',
   };
   const el = id => document.getElementById(id);
+  const INST = ['piano', 'mpc', 'step', 'mic'];
 
   /* Ghost-click guard: when a view is switched while a touch is still down (e.g. holding a pad
      with one finger and tapping the nav with another), the browser fires a synthetic click at
@@ -15,11 +18,17 @@
      sequence at switch time and swallow a click that came from that same old touch. */
   let _touchSeq = 0, _ghostTouchSeq = -1, _ghostUntil = 0, _lastPtrType = '';
 
+  App.curInst = function () { return Store.ui.view === 'instruments' ? (Store.ui.instCat || 'piano') : null; };
+  App.isPianoView = function () { return Store.ui.view === 'instruments' && (Store.ui.instCat || 'piano') === 'piano'; };
+  App.isMpcView = function () { const c = App.curInst(); return c === 'mpc' || c === 'step'; };
+  App.isMicView = function () { return Store.ui.view === 'instruments' && Store.ui.instCat === 'mic'; };
+
   App.init = function () {
     Store.load();
     // modules
-    Piano.init(); Mpc.init(); Arrange.init(); Roll.init(); Mixer.init(); Mixer.initEvents(); Mic.init(); XyFx.init();
-    Project.init(); Library.init(); Help.init();
+    Piano.init(); Mpc.init(); Arrange.init(); Roll.init(); Mixer.init(); Mixer.initEvents(); Mic.init();
+    if (window.KeyDetect && KeyDetect.init) KeyDetect.init();
+    XyFx.init(); Project.init(); Library.init(); Help.init();
     if (window.MiniPiano && MiniPiano.init) MiniPiano.init();
     if (window.Embed && Embed.init) Embed.init();
     Store.onPersisted = () => { const s = el('projSaved'); if (s) { s.textContent = '저장됨'; s.classList.remove('err'); s.classList.add('flash'); setTimeout(() => s.classList.remove('flash'), 500); } };
@@ -27,12 +36,18 @@
     Store.onSaveError = () => {
       const s = el('projSaved'); if (s) { s.textContent = '저장 실패'; s.classList.add('err'); }
       const now = Date.now();
-      if (now - _saveWarnT > 6000) { _saveWarnT = now; U.toast('⚠ 브라우저 저장 공간이 부족해 자동 저장에 실패했어요 — 프로젝트에서 WAV로 내보내 백업하세요'); }
+      if (now - _saveWarnT > 6000) { _saveWarnT = now; U.toast('저장 공간이 부족해 자동 저장에 실패했어요 — 프로젝트에서 WAV로 내보내 백업하세요'); }
     };
-    // nav tabs
+    // bottom nav (3 tabs)
     el('nav').addEventListener('click', e => {
       const b = e.target.closest('[data-view]');
       if (b) App.setView(b.dataset.view);
+    });
+    // 악기 category bar (피아노 · MPC · 스텝 · 마이크)
+    const cats = el('instCats');
+    if (cats) cats.addEventListener('click', e => {
+      const b = e.target.closest('[data-inst]');
+      if (b) App.setInst(b.dataset.inst);
     });
     el('tracksSubtabs').addEventListener('click', e => {
       const b = e.target.closest('[data-sub]');
@@ -49,14 +64,17 @@
       Store.project.metronome = !Store.project.metronome; Store.touch(true);
       App.updateTransport();
       if (Store.ui.view === 'project') Project.render();
-      U.toast(Store.project.metronome ? '🥁 메트로놈 ON — 재생하면 박마다 클릭 소리가 나요' : '메트로놈 OFF');
+      U.toast(Store.project.metronome ? '메트로놈 ON — 재생하면 박마다 클릭 소리가 나요' : '메트로놈 OFF');
     });
     el('bpmDown').addEventListener('click', () => App.nudgeBpm(-1));
     el('bpmUp').addEventListener('click', () => App.nudgeBpm(1));
     const bv = document.querySelector('.bpm-val');
     if (bv) { bv.style.cursor = 'pointer'; bv.title = '탭 템포 — 두드려서 BPM 맞추기'; bv.addEventListener('click', () => App.tapTempo()); }
     el('projBtn').addEventListener('click', () => App.openProject());
-    el('openProjBtn').addEventListener('click', () => App.openProject());
+    const gb = el('guideBtn');
+    if (gb) gb.addEventListener('click', () => App.openGuide());
+    const gback = el('guideBack');
+    if (gback) gback.addEventListener('click', () => App.closeGuide());
     el('soloBadge').addEventListener('click', () => {
       if (window.Undo) Undo.mark();
       Store.project.tracks.forEach(t => { t.solo = false; t.mute = false; });
@@ -75,6 +93,12 @@
     window.addEventListener('pagehide', () => { try { Store.persistNow(); } catch (_) {} });
     // iOS notification shade / app switcher / swipe-up can swallow pointerup — never leave notes/FX hanging
     document.addEventListener('touchstart', () => { _touchSeq++; }, { capture: true, passive: true });
+    // v7: synchronous iOS Safari / PWA audio unlock on every user gesture + auto-resume after returning to the app
+    const _unlockAudio = () => { try { if (window.Engine && Engine.unlock) Engine.unlock(); } catch (_) {} };
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, _unlockAudio, { capture: true, passive: true }));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) _unlockAudio(); });
+    window.addEventListener('pageshow', _unlockAudio);
+    window.addEventListener('focus', _unlockAudio);
     // v6: iOS Safari long-press magnifier loupe / callout guard on pure pointer-driven performance surfaces.
     // preventDefault on touchstart still lets pointerdown/pointermove/pointerup run (multi-touch playing, glissando, slides),
     // while blocking the native long-press loupe, text selection and double-tap zoom.
@@ -100,7 +124,7 @@
 
     if (window.Undo && Undo.init) Undo.init();
     if (window.Hotkeys && Hotkeys.init) Hotkeys.init();
-    App.setView((window.Embed && Embed.startView && Embed.startView()) || 'piano');
+    App.setView((window.Embed && Embed.startView && Embed.startView()) || 'instruments');
     App.updateTransport();
     App._loop();
     // async: load persisted audio buffers → regenerate missing library loops → refresh if needed
@@ -108,14 +132,17 @@
       if (n) { App.refreshVisible(); if (Store.ui.view === 'tracks' && Store.ui.subview === 'arrange') Arrange.render(); }
     });
     // debug/test hooks
-    window.JJAM = { App, Store, Engine, Transport, Piano, Mpc: window.Mpc, Arrange, Roll, Mixer, Mic, XyFx, Project, Library, Help, Loops, Hotkeys: window.Hotkeys, JJAMTheme: window.JJAMTheme };
+    window.JJAM = { App, Store, Engine, Transport, Piano, Mpc: window.Mpc, Arrange, Roll, Mixer, Mic, KeyDetect: window.KeyDetect, XyFx, Project, Library, Help, Loops, Hotkeys: window.Hotkeys, JJAMTheme: window.JJAMTheme };
   };
 
   /** v6: which loop-recording kind applies to the current screen (for the topbar 쌓기/테이크 toggle). */
   App.recLoopKindNow = function () {
-    const v = Store.ui.view, sub = Store.ui.subview;
-    if (v === 'tracks' && sub === 'mic') return 'mic';
-    if (v === 'mpc') return 'drum';
+    if (Store.ui.view === 'instruments') {
+      const c = Store.ui.instCat || 'piano';
+      if (c === 'mic') return 'mic';
+      if (c === 'mpc' || c === 'step') return 'drum';
+      return 'midi';
+    }
     return 'midi';
   };
   App.recLoopModeNow = function () {
@@ -129,11 +156,11 @@
     Store.ui.recLoopMode = next; Store.saveUi();
     App.updateTransport();
     U.toast(next === 'overdub'
-      ? '🔁 루프 녹음 · 쌓기(Overdub) — 한 클립에 겹쳐 쌓고, 다음 패스부터 바로 재생돼요'
-      : '🔁 루프 녹음 · 테이크(Takes) — 패스마다 Take가 새로 생기고 이전 테이크는 자동 음소거돼요');
+      ? '루프 녹음 · 쌓기(Overdub) — 한 클립에 겹쳐 쌓고, 다음 패스부터 바로 재생돼요'
+      : '루프 녹음 · 테이크(Takes) — 패스마다 Take가 새로 생기고 이전 테이크는 자동 음소거돼요');
   };
 
-  /** v6: open a track's INSERT FX panel directly from the Arrange inspector and return cleanly to Arrange on close. */
+  /** v6/v7: open a track's INSERT FX plugin rack directly from a track header and return cleanly on close. */
   App.openTrackFx = function (trackId, returnSub) {
     if (!window.Mixer) return;
     App.releaseAllInputs();
@@ -163,7 +190,7 @@
     this._taps.push(now);
     if (this._taps.length > 6) this._taps.shift();
     const n = this._taps.length;
-    if (n < 2) { U.toast('🥁 탭 템포 — 원하는 박자에 맞춰 계속 두드려 주세요'); return; }
+    if (n < 2) { U.toast('탭 템포 — 원하는 박자에 맞춰 계속 두드려 주세요'); return; }
     const iv = (this._taps[n - 1] - this._taps[0]) / (n - 1);
     if (!(iv > 120)) return;
     const bpm = U.clamp(Math.round(60000 / iv), 40, 220);
@@ -173,7 +200,7 @@
       p.bpm = bpm; Store.touch(true); App.updateTransport();
       if (Store.ui.view === 'tracks' && Store.ui.subview === 'arrange') Arrange.render();
       if (Store.ui.view === 'project') Project.render();
-      U.toast(`🥁 TAP TEMPO · ${bpm} BPM`);
+      U.toast('TAP TEMPO · ' + bpm + ' BPM');
     }
   };
 
@@ -185,41 +212,83 @@
     try { if (window.Piano && Piano.releaseAll) Piano.releaseAll(); } catch (_) {}
     try { if (window.Mpc && Mpc.releaseAll) Mpc.releaseAll(); } catch (_) {}
     try { if (window.XyFx && XyFx.releaseAll) XyFx.releaseAll(); } catch (_) {}
+    try { if (window.MiniPiano && MiniPiano.releaseAll) MiniPiano.releaseAll(); } catch (_) {}
   };
 
-  App.setView = function (name) {
+  /** v7: switch instrument category inside 악기 (piano · mpc · step · mic). */
+  App.setInst = function (cat) {
+    if (!INST.includes(cat)) cat = 'piano';
+    if (Store.ui.view !== 'instruments') { App.setView('instruments', { inst: cat }); return; }
+    const prevCat = Store.ui.instCat || 'piano';
+    if (prevCat === 'mic' && cat !== 'mic') { try { if (window.KeyDetect && KeyDetect.stop) KeyDetect.stop(); } catch (_) {} }
+    if (prevCat !== cat) App.releaseAllInputs();
+    Store.ui.instCat = cat;
+    Store.ui.mpcMode = cat === 'step' ? 'step' : (cat === 'mpc' ? 'pad' : Store.ui.mpcMode);
+    Store.saveUi();
+    const shown = cat === 'piano' ? 'view-piano' : cat === 'mic' ? 'view-mic' : 'view-mpc';
+    U.$$('#instCats [data-inst]').forEach(b => {
+      const on = b.dataset.inst === cat;
+      b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    U.$$('#view-instruments .inst-sub').forEach(v => v.classList.toggle('active', v.id === shown));
+    if (cat === 'mic') {
+      if (prevCat !== 'mic' || !(window.Mic && Mic._active)) Mic.show(); else Mic.render();
+    } else if (prevCat === 'mic') {
+      Mic.hide();
+    }
+    if (cat === 'piano') Piano.show();
+    else if (cat === 'mpc' || cat === 'step') Mpc.show();
+    App.updateTransport();
+    if (window.Embed && Embed.sync) Embed.sync();
+    if (window.MiniPiano && MiniPiano.sync) MiniPiano.sync();
+  };
+
+  App.setView = function (name, opts) {
+    opts = opts || {};
     if (name === 'project') return App.openProject();
     if (name === 'library') return App.openLibrary();
-    if (!['piano', 'mpc', 'tracks', 'xyfx', 'guide'].includes(name)) name = 'piano';
-    // never carry held keys / pads / FX across a view switch
-    if (name !== Store.ui.view) App.releaseAllInputs();
+    // legacy aliases → 악기 categories
+    if (name === 'piano') { name = 'instruments'; opts.inst = 'piano'; }
+    else if (name === 'mpc') { name = 'instruments'; opts.inst = 'mpc'; }
+    else if (name === 'mic') { name = 'instruments'; opts.inst = 'mic'; }
+    if (!['instruments', 'tracks', 'xyfx', 'guide'].includes(name)) name = 'instruments';
+    const prev = Store.ui.view;
+    if (name !== prev) App.releaseAllInputs();
     // hide active module loops when leaving
-    if (Store.ui.view === 'tracks') { if (Store.ui.subview === 'mixer') Mixer.hide(); if (Store.ui.subview === 'mic') Mic.hide(); }
-    if (Store.ui.view === 'xyfx' && name !== 'xyfx') { XyFx.hide(); }
-    if (Store.ui.view === 'library') Library.hide();
-    if (name !== 'tracks' && window.Mixer) { Mixer._returnSub = null; }
+    if (prev === 'tracks' && Store.ui.subview === 'mixer') Mixer.hide();
+    if (prev === 'instruments' && Store.ui.instCat === 'mic' && name !== 'instruments') {
+      try { if (window.KeyDetect && KeyDetect.stop) KeyDetect.stop(); } catch (_) {}
+      Mic.hide();
+    }
+    if (prev === 'xyfx' && name !== 'xyfx') XyFx.hide();
+    if (prev === 'library') Library.hide();
+    if (name !== 'tracks' && window.Mixer) { Mixer._returnSub = null; Store.ui.fxOpen = false; }
     Store.ui.view = name;
     U.$$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
     U.$$('#nav [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === name));
     document.body.dataset.view = name;
-    if (name === 'piano') Piano.show();
-    else if (name === 'mpc') Mpc.show();
+    if (name === 'instruments') App.setInst(opts.inst || Store.ui.instCat || 'piano');
     else if (name === 'tracks') App.setSub(Store.ui.subview || 'arrange');
     else if (name === 'xyfx') XyFx.show();
     else if (name === 'guide') Help.show();
     App.updateTransport();
-    if (window.Embed && Embed.active && Embed.sync) Embed.sync();
+    if (window.Embed && Embed.sync) Embed.sync();
     if (window.MiniPiano && MiniPiano.sync) MiniPiano.sync();
   };
 
   App.setSub = function (sub) {
-    if (!['arrange', 'roll', 'mixer', 'mic'].includes(sub)) sub = 'arrange';
+    if (sub === 'mic') return App.setView('instruments', { inst: 'mic' });
+    if (!['arrange', 'roll', 'mixer'].includes(sub)) sub = 'arrange';
     const prev = Store.ui.subview;
-    if (Store.ui.view !== 'tracks') { Store.ui.view = 'tracks'; U.$$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-tracks')); U.$$('#nav [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === 'tracks')); document.body.dataset.view = 'tracks'; }
-    if (prev === 'mixer' && sub !== 'mixer') Mixer.hide();
-    if (prev === 'mixer' && sub !== 'mixer' && window.Mixer) Mixer._returnSub = null;
-    if (prev === 'mic' && sub !== 'mic') Mic.hide();
+    if (Store.ui.view !== 'tracks') {
+      Store.ui.view = 'tracks';
+      U.$$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-tracks'));
+      U.$$('#nav [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === 'tracks'));
+      document.body.dataset.view = 'tracks';
+    }
+    if (prev === 'mixer' && sub !== 'mixer') { Mixer.hide(); Store.ui.fxOpen = false; if (window.Mixer) Mixer._returnSub = null; }
     Store.ui.subview = sub;
+    Store.saveUi();
     U.$$('#tracksSubtabs [data-sub]').forEach(b => b.classList.toggle('on', b.dataset.sub === sub));
     U.$$('#view-tracks .subview').forEach(v => v.classList.toggle('active', v.id === 'sub-' + sub));
     if (sub === 'arrange') { Arrange.show(); }
@@ -230,7 +299,6 @@
     }
     if (sub === 'roll') { Roll.show(); }
     else if (sub === 'mixer') { Mixer.show(); }
-    else if (sub === 'mic') { Mic.show(); }
     App.updateTransport();
     if (window.MiniPiano && MiniPiano.sync) MiniPiano.sync();
   };
@@ -242,13 +310,24 @@
     Roll.show();
   };
 
+  App.openGuide = function () {
+    if (Store.ui.view !== 'guide') App._guideBack = { view: Store.ui.view, instCat: Store.ui.instCat, subview: Store.ui.subview };
+    App.setView('guide');
+  };
+  App.closeGuide = function () {
+    const b = App._guideBack || { view: 'instruments', instCat: 'piano', subview: 'arrange' };
+    if (b.view === 'tracks') { App.setView('tracks'); App.setSub(b.subview || 'arrange'); }
+    else if (b.view === 'instruments') App.setView('instruments', { inst: b.instCat || 'piano' });
+    else App.setView(b.view || 'instruments');
+  };
+
   App.openProject = function () {
     App.releaseAllInputs();
-    if (!['project', 'library'].includes(Store.ui.view)) App._backView = Store.ui.view;
-    if (Store.ui.view === 'tracks' && Store.ui.subview === 'mixer') Mixer.hide();
-    if (Store.ui.view === 'tracks' && Store.ui.subview === 'mic') Mic.hide();
-    if (Store.ui.view === 'library') Library.hide();
+    if (!['project', 'library'].includes(Store.ui.view)) { App._backView = Store.ui.view; App._backInstCat = Store.ui.instCat; App._backSub = Store.ui.subview; }
+    if (Store.ui.view === 'instruments' && Store.ui.instCat === 'mic') { try { if (window.KeyDetect && KeyDetect.stop) KeyDetect.stop(); } catch (_) {} Mic.hide(); }
+    if (Store.ui.view === 'tracks' && Store.ui.subview === 'mixer') { Mixer.hide(); Store.ui.fxOpen = false; }
     if (Store.ui.view === 'xyfx') XyFx.hide();
+    if (Store.ui.view === 'library') Library.hide();
     Store.ui.view = 'project';
     U.$$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-project'));
     U.$$('#nav [data-view]').forEach(b => b.classList.remove('on'));
@@ -257,9 +336,9 @@
   };
   App.openLibrary = function () {
     App.releaseAllInputs();
-    if (!['project', 'library'].includes(Store.ui.view)) App._backView = Store.ui.view;
-    if (Store.ui.view === 'tracks' && Store.ui.subview === 'mixer') { Mixer.hide(); }
-    if (Store.ui.view === 'tracks' && Store.ui.subview === 'mic') Mic.hide();
+    if (!['project', 'library'].includes(Store.ui.view)) { App._backView = Store.ui.view; App._backInstCat = Store.ui.instCat; App._backSub = Store.ui.subview; }
+    if (Store.ui.view === 'instruments' && Store.ui.instCat === 'mic') { try { if (window.KeyDetect && KeyDetect.stop) KeyDetect.stop(); } catch (_) {} Mic.hide(); }
+    if (Store.ui.view === 'tracks' && Store.ui.subview === 'mixer') { Mixer.hide(); Store.ui.fxOpen = false; }
     if (Store.ui.view === 'xyfx') XyFx.hide();
     Store.ui.view = 'library';
     U.$$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-library'));
@@ -269,16 +348,22 @@
   };
   App.goBack = function () {
     Library.hide();
-    App.setView(App._backView || 'piano');
+    const b = App._backView || 'instruments';
+    if (b === 'tracks') { App.setView('tracks'); App.setSub(App._backSub || 'arrange'); }
+    else if (b === 'instruments') App.setView('instruments', { inst: App._backInstCat || 'piano' });
+    else App.setView(b);
   };
 
   /* ---------- recording context ---------- */
   App.recordContext = function () {
     const v = Store.ui.view, sub = Store.ui.subview;
-    if (v === 'piano') return { type: 'midi', track: Piano.recordTarget() };
-    if (v === 'mpc') return { type: 'drum', track: Store.ensureDrumTrack() };
+    if (v === 'instruments') {
+      const c = Store.ui.instCat || 'piano';
+      if (c === 'mic') return { type: 'mic' };
+      if (c === 'mpc' || c === 'step') return { type: 'drum', track: Store.ensureDrumTrack() };
+      return { type: 'midi', track: Piano.recordTarget() };
+    }
     if (v === 'tracks') {
-      if (sub === 'mic') return { type: 'mic' };
       if (sub === 'roll' && Roll.clipId) {
         const f = Store.findClip(Roll.clipId);
         if (f) return { type: f.track.type === 'drum' ? 'drum' : 'midi', track: f.track };
@@ -300,7 +385,7 @@
     if (ctx.type === 'mic') { Mic.start(); return; }
     if (ctx.type === 'midi' || ctx.type === 'drum') {
       if (!ctx.track) { U.toast('녹음할 트랙이 없어요'); return; }
-      Transport.startRecOn(ctx.track).then(() => { App.updateTransport(); if (Store.ui.view === 'mpc') Mpc.render(); });
+      Transport.startRecOn(ctx.track).then(() => { App.updateTransport(); if (App.isMpcView()) Mpc.render(); });
       return;
     }
   };
@@ -388,7 +473,7 @@
       if (window.Transport && Transport.recording && Roll.isOpen && Roll.isOpen() && Roll.onRecFrame) { try { Roll.onRecFrame(beat); } catch (_) {} }
     }
     if (window.XyFx) XyFx.onBeat(beat);
-    if (Store.ui.view === 'mpc' && window.Mpc && Mpc.onBeat) { try { Mpc.onBeat(beat); } catch (_) {} }
+    if (App.isMpcView() && window.Mpc && Mpc.onBeat) { try { Mpc.onBeat(beat); } catch (_) {} }
     if (window.Transport && Transport.recording) App.updateRecPill();
   };
 
@@ -404,27 +489,28 @@
       if (bar) { bar.style.width = Math.min(100, Math.sqrt(sq / buf.length) * 170) + '%'; bar.classList.toggle('hot', pk > 0.97); }
     }
     // recursive sync of rec UI state
-    const sig = (Transport.recording ? 'R' : '') + (Transport.playing ? 'P' : '') + ((window.Mic && Mic.isRecording()) ? 'M' : '') + (Store.ui.xyAutoRec ? 'X' : '') + (Store.ui.view || '') + (Store.ui.subview || '');
+    const sig = (Transport.recording ? 'R' : '') + (Transport.playing ? 'P' : '') + ((window.Mic && Mic.isRecording()) ? 'M' : '') + (Store.ui.xyAutoRec ? 'X' : '') + (Store.ui.view || '') + (Store.ui.instCat || '') + (Store.ui.subview || '');
     if (sig !== App._stateSig) {
       App._stateSig = sig;
       App._syncRecUI();
-      if (Store.ui.view === 'mpc') Mpc.render();
+      if (App.isMpcView()) Mpc.render();
       if (Store.ui.view === 'xyfx' && window.XyFx) { try { XyFx.render(); } catch (_) {} }
-      if (Store.ui.view === 'tracks' && Store.ui.subview === 'mixer') { /* nothing */ }
     }
     App._raf = requestAnimationFrame(App._loop);
   };
 
   App.onResize = function () {
     const v = Store.ui.view;
-    if (v === 'piano') Piano.render();
-    else if (v === 'mpc') Mpc.render();
-    else if (v === 'tracks') {
+    if (v === 'instruments') {
+      const c = Store.ui.instCat || 'piano';
+      if (c === 'piano') Piano.render();
+      else if (c === 'mic') Mic.render();
+      else Mpc.render();
+    } else if (v === 'tracks') {
       const sub = Store.ui.subview;
       if (sub === 'arrange') Arrange.show();
       else if (sub === 'roll') { if (window.Roll) Roll.unmount(); Roll.show(); }
       else if (sub === 'mixer') { Mixer.render(); }
-      else if (sub === 'mic') { Mic.render(); }
     } else if (v === 'xyfx') XyFx.render();
     else if (v === 'guide') Help.render();
     else if (v === 'project') Project.render();
@@ -434,14 +520,16 @@
 
   App.refreshVisible = function () {
     const v = Store.ui.view;
-    if (v === 'piano') Piano.render();
-    else if (v === 'mpc') Mpc.render();
-    else if (v === 'tracks') {
+    if (v === 'instruments') {
+      const c = Store.ui.instCat || 'piano';
+      if (c === 'piano') Piano.render();
+      else if (c === 'mic') Mic.render();
+      else Mpc.render();
+    } else if (v === 'tracks') {
       const sub = Store.ui.subview;
       if (sub === 'arrange') Arrange.show();
       else if (sub === 'roll') Roll.refreshIfMounted();
       else if (sub === 'mixer') Mixer.render();
-      else if (sub === 'mic') Mic.render();
     } else if (v === 'xyfx') XyFx.render();
     else if (v === 'project') Project.render();
     else if (v === 'library') Library.render();

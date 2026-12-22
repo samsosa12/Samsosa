@@ -47,7 +47,7 @@
     </section>
 
     <section class="pcard">
-      <h3>🎨 피아노 스킨 테마 <span class="muted">· 피아노 스킨 색에 맞춰 건반·패드·내비 색이 따라 변해요</span></h3>
+      <h3>피아노 스킨 테마 <span class="muted">· 피아노 스킨 색에 맞춰 건반·패드·내비 색이 따라 변해요</span></h3>
       <div class="theme-picker">${(window.JJAMTheme ? JJAMTheme.LIST.map(id => {
         const pr = JJAMTheme.PRESETS[id]; const on = ((window.JJAMTheme.current() || {}).id) === id;
         return `<button class="theme-opt ${on ? 'on' : ''}" data-pjtheme="${id}" style="--tc:${pr.accent};--tc2:${pr.accent2}"><i></i><b>${U.esc(pr.name)}</b><span>${pr.accent}</span></button>`;
@@ -58,9 +58,9 @@
     <section class="pcard">
       <h3>${U.icon('save', 16)} 저장 & 불러오기 <span class="muted">· 이 브라우저에 자동 저장돼요</span></h3>
       <div class="pf-row">
-        <button class="btn-accent" id="pjSave">💾 현재 프로젝트 저장</button>
+        <button class="btn-accent" id="pjSave">현재 프로젝트 저장</button>
         <button class="btn-ghost" id="pjNewEmpty">＋ 새 빈 프로젝트</button>
-        <button class="btn-ghost" id="pjNewDemo">✨ 스타터 비트</button>
+        <button class="btn-ghost" id="pjNewDemo">스타터 비트</button>
       </div>
       <div class="lib-list">${lib.length ? lib.map(it => `
         <div class="lib-item ${it.id === p.id ? 'cur' : ''}">
@@ -74,8 +74,8 @@
     <section class="pcard">
       <h3>${U.icon('save', 16)} JSON 백업 · 기기 간 이동 <span class="muted">· 노트·클립·믹스·마스터·XY 자동화 전부 포함</span></h3>
       <div class="pf-row">
-        <button class="btn-ghost" id="pjExpJson">⬇ 프로젝트 JSON 내보내기</button>
-        <button class="btn-ghost" id="pjImpJsonBtn">⬆ JSON 불러오기</button>
+        <button class="btn-ghost" id="pjExpJson">프로젝트 JSON 내보내기</button>
+        <button class="btn-ghost" id="pjImpJsonBtn">JSON 불러오기</button>
         <input type="file" id="pjImpJson" accept=".json,application/json" hidden>
         <span class="muted" id="pjJsonInfo">${p.tracks.length}트랙 · 노트 ${p.tracks.reduce((s, t) => s + (t.clips || []).reduce((a, c) => a + ((c.notes && c.notes.length) || 0), 0), 0)}개 · ${p.bpm} BPM</span>
       </div>
@@ -93,7 +93,7 @@
       ${m.bypass ? `<div class="warnbox"><span class="wb-txt">▲ Master FX 바이패스(B)가 켜져 있어 EQ·컴프·리미터 없이 그대로 렌더됩니다.</span></div>` : ''}
       ${p.tracks.length > 0 && mutedCount === p.tracks.length ? `<div class="warnbox red"><span class="wb-txt">▲ 모든 트랙이 음소거 상태라 무음이 됩니다.</span></div>` : ''}
       <div class="pf-row exp-row">
-        <button class="btn-accent big" id="expBtn">⬇ WAV 내보내기 (전체 믹스 · 마스터링 적용)</button>
+        <button class="btn-accent big" id="expBtn">WAV 내보내기 (전체 믹스 · 마스터링 적용)</button>
         <span class="muted" id="expSoloHint">${anySolo ? '기본 = 전체 믹스 (솔로 무시)' : '포함 트랙: ' + p.tracks.filter(t => !t.mute).length + '개'}</span>
       </div>
       <div class="exp-result" id="expResult">${Pj._lastExport ? Pj._resultHtml(Pj._lastExport) : ''}</div>
@@ -115,7 +115,7 @@
         <span>클립 샘플 <b>${r.clipCount}</b></span><span>포함 트랙 <b>${r.tracks}</b>개</span>
         <span>${r.bypass ? '마스터 바이패스' : '마스터 체인 ✓'}</span><span>${r.silent ? '무음' : '무음 아님 ✓'}</span>
       </div>
-      ${r.silent ? `<div class="muted">트랙 음소거와 클립 상태를 확인해 주세요.</div>` : `<button class="btn-ghost sm" id="expAgain">⬇ 다시 다운로드</button>`}
+      ${r.silent ? `<div class="muted">트랙 음소거와 클립 상태를 확인해 주세요.</div>` : `<button class="btn-ghost sm" id="expAgain">다시 다운로드</button>`}
     </div>`;
   };
 
@@ -126,7 +126,7 @@
       const saved = Store.saveToLibrary(name);
       Pj._lastExport = null;
       Pj.render();
-      U.toast(saved && saved.saved === false ? '⚠ 저장 공간이 부족해 목록에 저장하지 못했어요 — WAV로 내보내 백업하세요' : '💾 프로젝트를 저장했어요');
+      U.toast(saved && saved.saved === false ? '저장 공간이 부족해 목록에 저장하지 못했어요 — WAV로 내보내 백업하세요' : '프로젝트를 저장했어요');
       if (window.App) App.updateTransport();
       return;
     }
@@ -137,7 +137,7 @@
         if (window.Piano) { try { Piano.render(); } catch (_) {} }
         if (window.Embed && Embed.sync) Embed.sync();
         Pj.render();
-        U.toast('🎨 피아노 스킨 · ' + ((JJAMTheme.PRESETS[id] || {}).name || id));
+        U.toast('피아노 스킨 · ' + ((JJAMTheme.PRESETS[id] || {}).name || id));
       }
       return;
     }
@@ -173,7 +173,7 @@
           if (copy.data && typeof copy.data === 'object') { copy.data.id = copy.id; copy.data.name = copy.name; copy.data.updatedAt = copy.updatedAt; }
           const ok = Store.addLibraryItem(copy);
           Pj.render();
-          U.toast(ok ? `⧉ "${copy.name}" 복제 저장됨` : '⚠ 저장 공간이 부족해 복제하지 못했어요');
+          U.toast(ok ? `"${copy.name}" 복제 저장됨` : '⚠ 저장 공간이 부족해 복제하지 못했어요');
         }
       }
       return;
@@ -215,7 +215,7 @@
     try {
       const text = await file.text();
       const ok = Store.importProjectJSON(text);
-      if (!ok) { U.toast('⚠ JSON을 읽지 못했어요 — JJ:AM DAW 프로젝트 백업 파일인지 확인해 주세요'); return false; }
+      if (!ok) { U.toast('JSON을 읽지 못했어요 — JJ:AM DAW 프로젝트 백업 파일인지 확인해 주세요'); return false; }
       if (window.App) { App.updateTransport(); App.refreshVisible(); }
       if (window.Arrange) Arrange.render();
       if (window.Piano) Piano.render();
@@ -224,9 +224,9 @@
       if (Store.ui.view === 'project') Pj.render();
       const p = Store.project;
       const notes = p.tracks.reduce((s, t) => s + (t.clips || []).reduce((a, c) => a + ((c.notes && c.notes.length) || 0), 0), 0);
-      U.toast(`⬆ 프로젝트 불러옴 · ${p.tracks.length}트랙 · 노트 ${notes}개`);
+      U.toast(`프로젝트 불러옴 · ${p.tracks.length}트랙 · 노트 ${notes}개`);
       return true;
-    } catch (e) { U.toast('⚠ JSON을 읽지 못했어요'); return false; }
+    } catch (e) { U.toast('JSON을 읽지 못했어요'); return false; }
   };
 
   Pj.exportWav = async function () {
@@ -258,13 +258,13 @@
         Pj._lastExport = { filename, url: null, bytes: 0, duration: res.duration, peakDb: peakDb === -120 ? -120 : peakDb, rmsDb, clipCount: res.clipCount, tracks: included.length, silent: true, bypass: !!p.master.bypass };
       }
       if (out) out.innerHTML = Pj._resultHtml(Pj._lastExport);
-      U.toast(silent ? '⚠ 무음입니다 — 내보내지 않았어요' : `⬇ WAV 완성 · Peak ${peakDb.toFixed(1)} dBFS · ${(Pj._lastExport.bytes / 1048576).toFixed(1)}MB`);
+      U.toast(silent ? '무음입니다 — 내보내지 않았어요' : `WAV 완성 · Peak ${peakDb.toFixed(1)} dBFS · ${(Pj._lastExport.bytes / 1048576).toFixed(1)}MB`);
     } catch (e) {
-      if (out) out.innerHTML = `<div class="exp-ok silent"><b>⚠ 내보내기 실패</b><div class="muted">${U.esc(String(e && e.message || e))}</div></div>`;
+      if (out) out.innerHTML = `<div class="exp-ok silent"><b>내보내기 실패</b><div class="muted">${U.esc(String(e && e.message || e))}</div></div>`;
       U.toast('내보내기 실패');
     } finally {
       Pj._exporting = false;
-      if (btn) { btn.disabled = false; btn.textContent = '⬇ WAV 내보내기 (전체 믹스 · 마스터링 적용)'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'WAV 내보내기 (전체 믹스 · 마스터링 적용)'; }
     }
   };
 
@@ -298,8 +298,8 @@
         <div class="lc-btns">
           <button class="btn-ghost sm" data-lplay="${d.id}">▶ 듣기</button>
           <button class="btn-accent sm" data-ladd="${d.id}">＋ 트랙에 넣기</button>
-          <button class="btn-ghost sm" data-lslice="${d.id}">🥁 16패드로</button>
-          <button class="btn-ghost sm" data-lsamp="${d.id}">🎹 샘플러로</button>
+          <button class="btn-ghost sm" data-lslice="${d.id}">16패드로</button>
+          <button class="btn-ghost sm" data-lsamp="${d.id}">샘플러로</button>
         </div>
       </div>`;
     }).join('') + `</div>`;
@@ -391,7 +391,7 @@
       if (!res) { U.toast('슬라이스 실패'); return; }
       if (window.App) App.setView('mpc');
       if (window.Mpc) Mpc.render();
-      U.toast(`🥁 ${res.count}개 슬라이스 → "${res.track.name}" 트랙 · MPC 패드에서 두드려 보세요`);
+      U.toast(`${res.count}개 슬라이스 → "${res.track.name}" 트랙 · MPC 패드에서 두드려 보세요`);
       return;
     }
     const samp = e.target.closest('[data-lsamp]');
@@ -403,7 +403,7 @@
       if (!t) { U.toast('샘플러 생성 실패'); return; }
       if (window.App) App.setView('piano');
       if (window.Piano) Piano.render();
-      U.toast(`🎹 "${d.name}" 샘플러 트랙 완성 — 건반으로 멜로디를 연주해 보세요`);
+      U.toast(`"${d.name}" 샘플러 트랙 완성 — 건반으로 멜로디를 연주해 보세요`);
       return;
     }
   };

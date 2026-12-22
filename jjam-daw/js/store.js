@@ -4,18 +4,66 @@
   'use strict';
   const U = window.U;
 
-  const COLORS = ['#22d3ee', '#ff5ecf', '#b6ff3b', '#ffb020', '#8b7bff', '#ff6b5e', '#3ee6a8', '#f4f06c'];
+  const COLORS = ['#4da3b8', '#d17a4f', '#8fae63', '#d3a84a', '#908cc4', '#c96a63', '#58a38a', '#b3a274'];
   const LS = { project: 'jjamdaw.project.v1', ui: 'jjamdaw.ui.v1', lib: 'jjamdaw.library.v1' };
   const DB_NAME = 'jjamdaw', DB_VER = 1, AUDIO_STORE = 'audio';
 
+  function defaultFilter() { return { type: 'lowpass', freq: 18000, q: 0.7, mix: 1 }; }
+  function defaultEqBands() {
+    return [
+      { type: 'lowshelf', freq: 80, q: 0.7 },
+      { type: 'peaking', freq: 400, q: 1.0 },
+      { type: 'peaking', freq: 2200, q: 1.0 },
+      { type: 'highshelf', freq: 9000, q: 0.7 },
+    ];
+  }
+  const EQ_BAND_TYPES = ['lowshelf', 'peaking', 'highshelf', 'lowpass', 'highpass'];
+  const FX_TYPES = ['eq', 'comp', 'tape', 'filter', 'reverb', 'delay'];
   function defaultFx() {
     return {
       eq: [0, 0, 0, 0],
-      comp: { on: false, thr: -18, ratio: 3, atk: 10, rel: 140 },
-      sat: 0, crush: 0, wow: 0,
-      reverb: 0.12, delay: 0,
+      eqBands: defaultEqBands(),
+      comp: { on: false, thr: -18, ratio: 3, atk: 10, rel: 140, makeup: 0, knee: 6 },
+      sat: 0, crush: 0, wow: 0, tapeMix: 1,
+      reverb: 0, reverbDecay: 2.4, reverbPre: 0.02,
+      delay: 0, delayDiv: '1/8', delayFb: 0.36, delayTone: 3200,
+      filter: defaultFilter(),
       bypass: false,
+      rack: [], // v7: empty plugin rack by default — user adds only what they want
     };
+  }
+  /** v7: derive plugin rack slots for a legacy (pre-v7) track from the FX values that were actually active/non-default. */
+  function deriveRackFromFx(fx, uid) {
+    const rack = [];
+    const add = type => rack.push({ id: (uid || 'fx') + '_' + type, type, on: true, open: false, tab: 'ctl' });
+    if ((fx.eq || []).some(v => Math.abs(+v || 0) > 0.05)) add('eq');
+    if (fx.comp && fx.comp.on) add('comp');
+    if ((+fx.sat || 0) > 0.05 || (+fx.crush || 0) > 0.05 || (+fx.wow || 0) > 0.05) add('tape');
+    const f = fx.filter || {};
+    if (f && ((f.type && f.type !== 'lowpass') || Math.abs((+f.freq || 18000) - 18000) > 1 || Math.abs((+f.q || 0.7) - 0.7) > 0.01)) add('filter');
+    if ((+fx.reverb || 0) > 0.005) add('reverb');
+    if ((+fx.delay || 0) > 0.005) add('delay');
+    return rack;
+  }
+  function sanitizeRack(raw, uid) {
+    if (!Array.isArray(raw)) return null;
+    const out = [];
+    const seen = {};
+    for (const s of raw) {
+      if (!s || typeof s !== 'object' || FX_TYPES.indexOf(s.type) < 0) continue;
+      if (seen[s.type]) continue;
+      seen[s.type] = 1;
+      out.push({
+        id: (typeof s.id === 'string' && s.id) ? s.id : ((uid || 'fx') + '_' + s.type),
+        type: s.type, on: s.on !== false, open: !!s.open, tab: s.tab === 'preset' ? 'preset' : 'ctl',
+      });
+    }
+    return out;
+  }
+  function fxTypeActive(fx, type) {
+    if (!fx || !Array.isArray(fx.rack)) return true; // legacy flat model → every stored value is live
+    for (const s of fx.rack) if (s && s.type === type && s.on !== false) return true;
+    return false;
   }
   function defaultLoopRegion() { return { enabled: false, startBar: 0, endBar: 1 }; }
   const BAR_STEPS = [4, 8, 16, 32, 64, 128];
@@ -38,11 +86,12 @@
       preset: 'grand', kit: 'boombap',
       autoQuantize: true, noteRepeat: false, repeatRate: '1/8',
       sustain: false,
-      armedTrackId: null, selectedClipId: null, mixFxTrackId: null, fxOpen: false,
+      armedTrackId: null, selectedClipId: null, mixFxTrackId: null, fxOpen: false, fxPanel: 'track',
       micClipId: null, lastRollClipId: null, micTrackId: null,
       mpcMode: 'pad', stepBar: 0, mpcDrumId: null,
       xyMode: 'filter', xyLatch: false, xyAutoRec: false, xyX: 0.5, xyY: 0.5,
-      view: 'piano', subview: 'arrange',
+      view: 'instruments', instCat: 'piano', subview: 'arrange',
+      pianoDrawer: null,
       miniPiano: false,
       recLoopMode: 'auto',
     };
@@ -50,24 +99,25 @@
 
   /* ---------- demo / empty projects ---------- */
   function buildDemoProject() {
-    const fx = (o) => Object.assign(defaultFx(), o || {});
+    // starter tracks keep their legacy reverb/delay sends alive as populated rack slots (never lose sound)
+    const fx = (o) => { const m = Object.assign(defaultFx(), o || {}); m.rack = deriveRackFromFx(m); return m; };
     const drums = {
-      id: U.uid('t'), name: '드럼', type: 'drum', color: '#ffb020', kit: 'boombap', padEdits: {},
+      id: U.uid('t'), name: '드럼', type: 'drum', color: '#4da3b8', kit: 'boombap', padEdits: {},
       mute: false, solo: false, volDb: -5, pan: 0, fx: fx({ reverb: .06 }),
       clips: [],
     };
     const rhodes = {
-      id: U.uid('t'), name: '로즈', type: 'synth', color: '#22d3ee', preset: 'rhodes',
+      id: U.uid('t'), name: '로즈', type: 'synth', color: '#d17a4f', preset: 'rhodes',
       mute: false, solo: false, volDb: -7, pan: -0.12, fx: fx({ reverb: .22, delay: .06 }),
       clips: [],
     };
     const bass = {
-      id: U.uid('t'), name: '베이스', type: 'synth', color: '#b6ff3b', preset: 'bass',
+      id: U.uid('t'), name: '베이스', type: 'synth', color: '#8fae63', preset: 'bass',
       mute: false, solo: false, volDb: -6, pan: 0, fx: fx({ reverb: .02 }),
       clips: [],
     };
     const pluck = {
-      id: U.uid('t'), name: '플럭', type: 'synth', color: '#ff5ecf', preset: 'pluck',
+      id: U.uid('t'), name: '플럭', type: 'synth', color: '#908cc4', preset: 'pluck',
       mute: false, solo: false, volDb: -9, pan: 0.22, fx: fx({ delay: .3, reverb: .18 }),
       clips: [],
     };
@@ -171,10 +221,48 @@
       if (typeof t.id !== 'string' || !t.id) t.id = U.uid('t');
       if (typeof t.name !== 'string' || !t.name) t.name = t.type === 'drum' ? '드럼' : t.type === 'audio' ? '보컬' : t.type === 'sampler' ? '샘플러' : '신스';
       if (!['drum', 'synth', 'sampler', 'audio'].includes(t.type)) t.type = 'synth';
-      t.fx = Object.assign(defaultFx(), (t.fx && typeof t.fx === 'object') ? t.fx : {});
+      const rawFx = (t.fx && typeof t.fx === 'object') ? t.fx : null;
+      const legacyRack = rawFx ? !Array.isArray(rawFx.rack) : true;
+      t.fx = Object.assign(defaultFx(), rawFx || {});
       t.fx.eq = numArr(t.fx.eq, 4, -12, 12);
+      // EQ per-band frequency / Q / filter type
+      const dEq = defaultEqBands();
+      const rawEqB = Array.isArray(t.fx.eqBands) ? t.fx.eqBands : [];
+      t.fx.eqBands = dEq.map((d, i) => {
+        const src = (rawEqB[i] && typeof rawEqB[i] === 'object') ? rawEqB[i] : {};
+        return {
+          type: EQ_BAND_TYPES.includes(src.type) ? src.type : d.type,
+          freq: clampNum(src.freq, 20, 20000, d.freq),
+          q: clampNum(src.q, 0.1, 18, d.q),
+        };
+      });
       t.fx.comp = Object.assign(defaultFx().comp, (t.fx.comp && typeof t.fx.comp === 'object') ? t.fx.comp : {});
+      t.fx.comp.thr = clampNum(t.fx.comp.thr, -48, 0, -18);
+      t.fx.comp.ratio = clampNum(t.fx.comp.ratio, 1, 20, 3);
+      t.fx.comp.atk = clampNum(t.fx.comp.atk, 0, 100, 10);
+      t.fx.comp.rel = clampNum(t.fx.comp.rel, 10, 600, 140);
+      t.fx.comp.makeup = clampNum(t.fx.comp.makeup, -18, 18, 0);
+      t.fx.comp.knee = clampNum(t.fx.comp.knee, 0, 40, 6);
+      t.fx.filter = Object.assign(defaultFilter(), (t.fx.filter && typeof t.fx.filter === 'object') ? t.fx.filter : {});
+      if (!['lowpass', 'highpass', 'bandpass'].includes(t.fx.filter.type)) t.fx.filter.type = 'lowpass';
+      t.fx.filter.freq = clampNum(t.fx.filter.freq, 40, 20000, 18000);
+      t.fx.filter.q = clampNum(t.fx.filter.q, 0.2, 20, 0.7);
+      t.fx.filter.mix = clampNum(t.fx.filter.mix, 0, 1, 1);
+      t.fx.sat = clampNum(t.fx.sat, 0, 24, 0); t.fx.crush = clampNum(t.fx.crush, 0, 1, 0); t.fx.wow = clampNum(t.fx.wow, 0, 1, 0);
+      t.fx.tapeMix = clampNum(t.fx.tapeMix, 0, 1, 1);
+      t.fx.reverb = clampNum(t.fx.reverb, 0, 1, 0);
+      t.fx.reverbDecay = clampNum(t.fx.reverbDecay, 0.4, 6, 2.4);
+      t.fx.reverbPre = clampNum(t.fx.reverbPre, 0, 0.25, 0.02);
+      t.fx.delay = clampNum(t.fx.delay, 0, 1, 0);
+      if (!['1/4', '1/8', '1/16', '1/8d'].includes(t.fx.delayDiv)) t.fx.delayDiv = '1/8';
+      t.fx.delayFb = clampNum(t.fx.delayFb, 0, 0.85, 0.36);
+      t.fx.delayTone = clampNum(t.fx.delayTone, 400, 16000, 3200);
       t.fx.bypass = !!t.fx.bypass;
+      // v7: legacy flat FX → populate only the plugins that were actually active (sound preserved); clean tracks stay empty
+      const sr = sanitizeRack(t.fx.rack, t.id);
+      // empty rack on a track whose FX values are non-default (pre-v7/starter) → derive active slots, never lose sound
+      if (sr === null || (sr.length === 0 && deriveRackFromFx(t.fx, t.id).length > 0)) t.fx.rack = deriveRackFromFx(t.fx, t.id);
+      else t.fx.rack = sr;
       // v6: role of audio tracks — vocal (mic) vs dedicated sample/resample tracks
       if (t.type === 'audio' && t.vocal == null) t.vocal = (String(t.name || '').indexOf('보컬') >= 0) || t.color === '#ff6b5e';
       if (t.volDb == null || !isFinite(+t.volDb)) t.volDb = t.vol != null ? (20 * Math.log10(Math.max(0.01, +t.vol || 1))) : -4;
@@ -221,9 +309,15 @@
     if (typeof u.kit !== 'string') u.kit = 'boombap';
     if (!['chord', 'scale'].includes(u.padMode)) u.padMode = 'chord';
     if (!['1/4', '1/8', '1/16', '1/32'].includes(u.repeatRate)) u.repeatRate = '1/8';
-    if (!['arrange', 'roll', 'mixer', 'mic'].includes(u.subview)) u.subview = 'arrange';
+    // v7: legacy subview 'mic' moved into 악기 → 마이크
+    if (u.subview === 'mic') { u.view = 'instruments'; u.instCat = 'mic'; u.subview = 'arrange'; }
+    if (!['arrange', 'roll', 'mixer'].includes(u.subview)) u.subview = 'arrange';
+    if (!['piano', 'mpc', 'step', 'mic'].includes(u.instCat)) u.instCat = 'piano';
+    if (!['sound', 'scale', 'chord', 'skin'].includes(u.pianoDrawer)) u.pianoDrawer = null;
+    if (!['track', 'master'].includes(u.fxPanel)) u.fxPanel = 'track';
+    if (!['instruments', 'tracks', 'xyfx'].includes(u.view)) u.view = 'instruments';
     if (!['filter', 'tape', 'stutter', 'wash'].includes(u.xyMode)) u.xyMode = 'filter';
-    u.view = 'piano'; u.fxOpen = false;
+    u.fxOpen = false;
     return u;
   }
 
@@ -311,6 +405,7 @@
 
   const Store = {
     COLORS, defaultFx, defaultMaster, defaultUi, LS, BAR_STEPS, MAX_BARS, defaultLoopRegion,
+    FX_TYPES, defaultFilter, defaultEqBands, EQ_BAND_TYPES, fxTypeActive, deriveRackFromFx,
     project: null, ui: defaultUi(), audioCache,
     onChange: new Set(),
     _saveTimer: null, _uiTimer: null,
@@ -351,9 +446,12 @@
       if (this.ui.mpcDrumId && !this.project.tracks.some(t => t.id === this.ui.mpcDrumId && t.type === 'drum')) this.ui.mpcDrumId = null;
       if (this.ui.micTrackId && !this.project.tracks.some(t => t.id === this.ui.micTrackId && t.type === 'audio' && t.vocal)) this.ui.micTrackId = null;
       if (this.ui.mixFxTrackId && !this.project.tracks.some(t => t.id === this.ui.mixFxTrackId)) this.ui.mixFxTrackId = null;
-      this.ui.view = 'piano'; // default launch screen is always the Piano
+      this.ui.view = 'instruments'; // default launch screen is always the Piano (inside 악기)
+      this.ui.instCat = 'piano';
       this.ui.subview = this.ui.subview || 'arrange';
       this.ui.fxOpen = false;
+      this.ui.pianoDrawer = null;
+      this.ui.mpcMode = 'pad';
       return this;
     },
     async loadAudioAll() {
@@ -590,7 +688,7 @@
       if (t && t.type === 'audio' && t.vocal) return t;
       t = this.project.tracks.find(x => x.type === 'audio' && x.vocal) || null;
       if (t) { this.ui.micTrackId = t.id; return t; }
-      t = this.addTrack('audio', { name: '보컬', color: '#ff6b5e' });
+      t = this.addTrack('audio', { name: '보컬', color: '#c96a63' });
       t.vocal = true;
       this.ui.micTrackId = t.id;
       return t;

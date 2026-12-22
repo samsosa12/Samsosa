@@ -82,12 +82,7 @@
     area.addEventListener('pointercancel', up);
     area.addEventListener('lostpointercapture', up);
 
-    // mode seg
-    el('mpcModeSeg').addEventListener('click', e => {
-      const b = e.target.closest('[data-mode]');
-      if (!b) return;
-      Store.ui.mpcMode = b.dataset.mode; Store.saveUi(); M.render();
-    });
+    // v7: MPC pads ↔ Step sequencer are chosen from the 악기 category bar (MPC · 스텝)
     el('mpcTarget').addEventListener('change', e => {
       const v = e.target.value;
       if (!v) { const t = Store.addTrack('drum', { kit: Store.ui.kit || 'boombap', name: '드럼' }); Store.ui.mpcDrumId = t.id; Store.ui.armedTrackId = t.id; }
@@ -126,7 +121,6 @@
       if (window.Arrange) Arrange.redrawClips();
     });
     el('mpcAutoQuant').addEventListener('click', () => { Store.ui.autoQuantize = !Store.ui.autoQuantize; Store.saveUi(); M.render(); });
-    el('mpcLibBtn').addEventListener('click', () => { if (window.App) App.openLibrary(); });
 
     // pad editor sliders
     M._mkEditor();
@@ -154,8 +148,18 @@
       const play = e.target.closest('.srow-play');
       if (play) { e.stopPropagation(); M._auditionPad(+play.dataset.pad); }
     });
-    el('stepBarPrev').addEventListener('click', () => { Store.ui.stepBar = Math.max(0, (Store.ui.stepBar || 0) - 1); Store.saveUi(); M.renderStep(); });
-    el('stepBarNext').addEventListener('click', () => { Store.ui.stepBar = Math.min(Store.project.bars - 1, (Store.ui.stepBar || 0) + 1); Store.saveUi(); M.renderStep(); });
+    const stepLoopBtn = el('stepLoopBtn');
+    if (stepLoopBtn) stepLoopBtn.addEventListener('click', () => M.toggleStepLoop());
+    el('stepBarPrev').addEventListener('click', () => {
+      Store.ui.stepBar = Math.max(0, (Store.ui.stepBar || 0) - 1); Store.saveUi();
+      if (M._stepLoopOn) M.pinStepLoopBar();
+      M.renderStep();
+    });
+    el('stepBarNext').addEventListener('click', () => {
+      Store.ui.stepBar = Math.min(Store.project.bars - 1, (Store.ui.stepBar || 0) + 1); Store.saveUi();
+      if (M._stepLoopOn) M.pinStepLoopBar();
+      M.renderStep();
+    });
     el('stepCopyNext').addEventListener('click', () => {
       const t = track(); if (!t) { U.toast('드럼 트랙이 없어요'); return; }
       const bars = Store.project.bars || 8, bar = Store.ui.stepBar || 0;
@@ -257,8 +261,6 @@
     const ui = Store.ui;
     const t = track();
     M.renderSnapRow();
-    // mode seg
-    U.$$('#mpcModeSeg [data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === (ui.mpcMode || 'pad')));
     // target select
     const drums = Store.project.tracks.filter(x => x.type === 'drum');
     el('mpcTarget').innerHTML = drums.map(x => `<option value="${x.id}" ${t && t.id === x.id ? 'selected' : ''}>◉ ${U.esc(x.name)}</option>`).join('')
@@ -272,16 +274,75 @@
     const recBtn = el('mpcRecBtn');
     const recing = Transport.recording && Transport.recMode === 'drum';
     recBtn.classList.toggle('on', recing);
-    recBtn.innerHTML = recing ? '■ 녹음 중지' : '● 라이브 녹음';
+    recBtn.innerHTML = recing ? '■ 녹음 중지' : '● 드럼 녹음';
 
     const padMode = (ui.mpcMode || 'pad') === 'pad';
     el('mpcPadArea').hidden = !padMode;
     el('mpcStepArea').hidden = padMode;
     if (padMode) M.renderPads(); else M.renderStep();
     if (!M.ptr.size) el('mpcReadout').textContent = padMode
-      ? (recing ? '● 라이브 녹음 중' : (ui.noteRepeat ? '위아래로 밀면 1/4→1/32' : '아래일수록 세게'))
-      : (recing ? '● 라이브 녹음 중' : '칸을 탭·드래그해 칠하기');
+      ? (recing ? '● 녹음 중' : (ui.noteRepeat ? '위아래로 밀면 1/4→1/32' : '아래일수록 세게'))
+      : (recing ? '● 녹음 중' : '칸을 탭·드래그해 칠하기');
     M.renderPadEdit();
+  };
+
+  /* ---------- v7: Step Sequencer 1-bar loop — reuses the global Cycle Loop (Store.project.loopRegion) ---------- */
+  M._stepLoopOn = false;
+  M._stepLoopPrev = null;
+  M.pinStepLoopBar = function () {
+    const p = Store.project;
+    const bar = U.clamp(Store.ui.stepBar || 0, 0, (p.bars || 8) - 1);
+    Store.setLoopRegion({ enabled: true, startBar: bar, endBar: bar });
+    // make sure global loop is ON so Transport actually wraps inside the cycle region
+    if (!p.loop) { p.loop = true; Store.touch(); if (window.App && App.updateTransport) App.updateTransport(); }
+    // keep playback locked to the edited bar: if playing outside it, restart at the bar start
+    if (window.Transport && Transport.playing) {
+      const b = bar * 4;
+      const cur = Transport.current();
+      if (cur < b - 0.01 || cur >= b + 4 - 0.01) { try { Transport.pause(); Transport.play(b); } catch (_) {} }
+    } else if (window.Transport) {
+      Transport.playhead = bar * 4;
+      if (window.App && App.updateTransport) App.updateTransport();
+    }
+    if (window.Arrange && Store.ui.view === 'tracks' && Store.ui.subview === 'arrange') { try { Arrange.render(); } catch (_) {} }
+    return bar;
+  };
+  M.toggleStepLoop = function () {
+    const p = Store.project;
+    const btn = el('stepLoopBtn');
+    if (M._stepLoopOn) {
+      // OFF: restore whatever cycle-loop state existed before the pin
+      M._stepLoopOn = false;
+      const prev = M._stepLoopPrev || { enabled: false, startBar: 0, endBar: 1 };
+      const prevLoop = M._stepLoopPrevLoop == null ? true : M._stepLoopPrevLoop;
+      M._stepLoopPrev = null; M._stepLoopPrevLoop = null;
+      if (window.Undo) Undo.mark();
+      p.loopRegion = { enabled: !!prev.enabled, startBar: prev.startBar | 0, endBar: prev.endBar | 0 };
+      p.loop = !!prevLoop;
+      Store.touch();
+      if (btn) { btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false'); }
+      if (window.App && App.updateTransport) App.updateTransport();
+      M.renderStep();
+      if (window.Arrange && Store.ui.view === 'tracks' && Store.ui.subview === 'arrange') { try { Arrange.render(); } catch (_) {} }
+      U.toast('마디 루프 OFF — 이전 구간 루프 설정으로 복귀');
+      return;
+    }
+    // ON: remember previous state, then pin the cycle region to [stepBar, stepBar]
+    M._stepLoopPrev = JSON.parse(JSON.stringify(Object.assign({ enabled: false, startBar: 0, endBar: 1 }, p.loopRegion || {})));
+    M._stepLoopPrevLoop = !!p.loop;
+    M._stepLoopOn = true;
+    const bar = M.pinStepLoopBar();
+    if (btn) { btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); }
+    M.renderStep();
+    U.toast('마디 루프 ON — ' + (bar + 1) + '마디만 반복 재생해요 (‹ › 로 마디를 넘기면 루프도 함께 이동)');
+  };
+  M.renderStepLoopBtn = function () {
+    const btn = el('stepLoopBtn'); if (!btn) return;
+    const bar = U.clamp(Store.ui.stepBar || 0, 0, (Store.project.bars || 8) - 1);
+    const lr = Store.project.loopRegion || {};
+    const pinned = M._stepLoopOn && lr.enabled && (lr.startBar | 0) === bar && (lr.endBar | 0) === bar;
+    btn.classList.toggle('on', pinned);
+    btn.setAttribute('aria-pressed', pinned ? 'true' : 'false');
   };
 
   M.renderSnapRow = function () {
@@ -459,6 +520,7 @@
     el('stepBarLabel').textContent = `마디 ${bar + 1} / ${bars}`;
     el('stepBarPrev').disabled = bar <= 0;
     el('stepBarNext').disabled = bar >= bars - 1;
+    M.renderStepLoopBtn();
     const beatBar = bar * 4;
     const rows = [];
     // header
@@ -488,23 +550,44 @@
     }
     el('stepGrid').innerHTML = head + rows.join('');
     M._ph = { bar: -1, step: -1 };
-    if (Transport.playing && Store.ui.view === 'mpc') { try { M.onBeat(Transport.current()); } catch (_) {} }
+    if (Transport.playing && window.App && App.isMpcView && App.isMpcView()) { try { M.onBeat(Transport.current()); } catch (_) {} }
   };
 
-  /* ---------- v6: live step-sequencer playhead (follows the active bar + cyan column highlight) ---------- */
+  /* ---------- v7: clean DAW step playhead — single ruler marker + subtle column wash + 2px line
+     (no neon borders around every cell). ON steps at the playhead get a crisp brightness pulse. ---------- */
   M._applyPh = function (step) {
     const sg = el('stepGrid'); if (!sg) return;
     U.$$('.ph', sg).forEach(e => e.classList.remove('ph'));
-    if (step < 0) return;
-    U.$$('.scell[data-step="' + step + '"], .snum[data-step="' + step + '"]', sg).forEach(e => e.classList.add('ph'));
+    U.$$('.hit', sg).forEach(e => e.classList.remove('hit'));
+    let overlay = sg.querySelector('.step-ph');
+    if (step < 0 || step > 15) { if (overlay) overlay.style.display = 'none'; return; }
+    const snum = sg.querySelector('.snum[data-step="' + step + '"]');
+    if (snum) snum.classList.add('ph');
+    // crisp pulse ONLY on programmed (ON) steps at the current column
+    U.$$('.scell.on[data-step="' + step + '"]', sg).forEach(e => e.classList.add('hit'));
+    if (!overlay) { overlay = document.createElement('div'); overlay.className = 'step-ph'; overlay.setAttribute('aria-hidden', 'true'); sg.appendChild(overlay); }
+    const gr = sg.getBoundingClientRect();
+    const head = sg.querySelector('.shead');
+    const sr = (snum || (head && head.querySelector('.snum[data-step="' + step + '"]')) || { getBoundingClientRect: () => null }).getBoundingClientRect();
+    if (!sr) return;
+    const headRect = head ? head.getBoundingClientRect() : null;
+    overlay.style.display = 'block';
+    overlay.style.left = (sr.left - gr.left) + 'px';
+    overlay.style.width = sr.width + 'px';
+    overlay.style.top = (headRect ? (headRect.bottom - gr.top) : 0) + 'px';
+    overlay.style.bottom = '0px';
   };
   M._clearPh = function () {
-    if (!M._ph || M._ph.step < 0) { M._ph = { bar: -1, step: -1 }; return; }
-    const sg = el('stepGrid'); if (sg) U.$$('.ph', sg).forEach(e => e.classList.remove('ph'));
+    const sg = el('stepGrid');
+    if (sg) {
+      U.$$('.ph', sg).forEach(e => e.classList.remove('ph'));
+      U.$$('.hit', sg).forEach(e => e.classList.remove('hit'));
+      const ov = sg.querySelector('.step-ph'); if (ov) ov.style.display = 'none';
+    }
     M._ph = { bar: -1, step: -1 };
   };
   M.onBeat = function (beat) {
-    if (Store.ui.view !== 'mpc' || (Store.ui.mpcMode || 'pad') !== 'step') return;
+    if (!(window.App && App.isMpcView && App.isMpcView()) || (Store.ui.mpcMode || 'pad') !== 'step') return;
     if (!Transport.playing) { M._clearPh(); return; }
     const grid = el('stepGrid'); if (!grid) return;
     const bars = Store.project.bars || 8;

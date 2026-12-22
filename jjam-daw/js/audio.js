@@ -217,7 +217,7 @@
      ============================================================ */
   const PAD_NAMES = ['KICK', 'SNARE', 'HAT', 'O.HAT', 'CLAP', 'RIM', 'SHAKER', 'TAMB', 'TOM LO', 'TOM HI', 'CRASH', 'PERC', 'COWBELL', 'VINYL', '808 SUB', 'ZAP'];
   const PAD_GROUPS = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3];
-  const GROUP_COLORS = ['#ffb020', '#ff5ecf', '#22d3ee', '#8b7bff'];
+  const GROUP_COLORS = ['#d3a84a', '#c98a92', '#5da7ba', '#908cc4'];
   const PAD_CHOKE = { 2: 'hat', 3: 'hat' };
 
   const KITS = {
@@ -735,9 +735,23 @@
 
   function createStrip(ctx, track, buses, offline) {
     const input = ctx.createGain();
+    // v7: Filter plugin insert with true dry/wet mix — neutral (dry only) until its rack slot is ON
+    const filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 20000; filt.Q.value = 0.7;
+    const filtWet = ctx.createGain(); filtWet.gain.value = 0;
+    const filtDry = ctx.createGain(); filtDry.gain.value = 1;
+    const tapeIn = ctx.createGain();
+    input.connect(filt); filt.connect(filtWet); filtWet.connect(tapeIn);
+    input.connect(filtDry); filtDry.connect(tapeIn);
+    // Tape / Color stage with dry/wet mix (SAT drive + auto gain comp · bitcrush · wow/flutter at output)
     const sat = ctx.createWaveShaper(); sat.oversample = '2x';
     const satComp = ctx.createGain();
     const crush = ctx.createWaveShaper(); crush.oversample = 'none';
+    const tapeWet = ctx.createGain(); tapeWet.gain.value = 0;
+    const tapeDry = ctx.createGain(); tapeDry.gain.value = 1;
+    const tapeOut = ctx.createGain();
+    tapeIn.connect(sat); sat.connect(satComp); satComp.connect(crush); crush.connect(tapeWet); tapeWet.connect(tapeOut);
+    tapeIn.connect(tapeDry); tapeDry.connect(tapeOut);
+    // 4-band EQ (per-band frequency / Q / type are live-editable)
     const eq = EQ_BANDS.map(b => {
       const f = ctx.createBiquadFilter();
       f.type = b.type; f.frequency.value = b.f; f.Q.value = b.q; f.gain.value = 0;
@@ -759,55 +773,139 @@
     const revSend = ctx.createGain(); revSend.gain.value = 0;
     const dlySend = ctx.createGain(); dlySend.gain.value = 0;
 
-    input.connect(sat); sat.connect(satComp); satComp.connect(crush);
-    crush.connect(eq[0]); eq[0].connect(eq[1]); eq[1].connect(eq[2]); eq[2].connect(eq[3]);
+    tapeOut.connect(eq[0]); eq[0].connect(eq[1]); eq[1].connect(eq[2]); eq[2].connect(eq[3]);
     eq[3].connect(dry); dry.connect(sum);
     eq[3].connect(comp); comp.connect(compGain); compGain.connect(sum);
     sum.connect(gate); gate.connect(fader); fader.connect(pan); pan.connect(wowDelay); wowDelay.connect(buses.masterIn);
-    pan.connect(revSend); revSend.connect(buses.reverbIn);
-    pan.connect(dlySend); dlySend.connect(buses.delayIn);
     wowLfo1.connect(wowG1); wowG1.connect(wowDelay.delayTime);
     wowLfo2.connect(wowG2); wowG2.connect(wowDelay.delayTime);
     try { wowLfo1.start(); wowLfo2.start(); } catch (_) {}
+
+    // v7: per-track REVERB insert (send amount · decay via IR · pre-delay)
+    const revPre = ctx.createDelay(0.3); revPre.delayTime.value = 0.02;
+    const revConv = ctx.createConvolver();
+    const revReturn = ctx.createGain(); revReturn.gain.value = 0.85;
+    pan.connect(revSend); revSend.connect(revPre); revPre.connect(revConv); revConv.connect(revReturn); revReturn.connect(buses.masterIn);
+
+    // v7: per-track DELAY insert (send amount · synced time · feedback · tone lowpass)
+    const dly = ctx.createDelay(2.2); dly.delayTime.value = 0.3;
+    const dlyTone = ctx.createBiquadFilter(); dlyTone.type = 'lowpass'; dlyTone.frequency.value = 3200; dlyTone.Q.value = 0.5;
+    const dlyWet = ctx.createGain(); dlyWet.gain.value = 0.8;
+    const dlyFb = ctx.createGain(); dlyFb.gain.value = 0;
+    pan.connect(dlySend); dlySend.connect(dly); dly.connect(dlyTone); dlyTone.connect(dlyWet); dlyWet.connect(buses.masterIn);
+    dlyTone.connect(dlyFb); dlyFb.connect(dly);
+
     let analyser = null;
     if (!offline) {
       analyser = ctx.createAnalyser(); analyser.fftSize = 512; analyser.smoothingTimeConstant = 0.2;
       pan.connect(analyser);
     }
-    return { id: track.id, input, sat, satComp, crush, eq, dry, comp, compGain, sum, gate, fader, pan, wowDelay, wowG1, wowG2, revSend, dlySend, analyser, _snap: '' };
+    return { id: track.id, input, filt, filtWet, filtDry, tapeWet, tapeDry, sat, satComp, crush, eq, dry, comp, compGain, sum, gate, fader, pan, wowDelay, wowG1, wowG2, revSend, revPre, revConv, dlySend, dly, dlyTone, dlyWet, dlyFb, analyser, _snap: '', _irSec: 0, _irCache: null };
   }
+
+  const DELAY_DIV = { '1/4': 1, '1/8': 0.5, '1/16': 0.25, '1/8d': 0.75 };
+  const EQ_TYPES_VALID = ['lowshelf', 'highshelf', 'peaking', 'lowpass', 'highpass'];
 
   function updateStrip(strip, track, info, force) {
     const fx = track.fx || {};
     const eq = fx.eq || [0, 0, 0, 0];
-    const comp = fx.comp || { on: false, thr: -18, ratio: 3, atk: 10, rel: 140 };
+    const eqBands = Array.isArray(fx.eqBands) && fx.eqBands.length === 4 ? fx.eqBands : null;
+    const comp = Object.assign({ on: false, thr: -18, ratio: 3, atk: 10, rel: 140, makeup: 0, knee: 6 }, fx.comp || {});
     const bypass = !!fx.bypass;
+    // v7: plugin rack — a plugin only affects the sound when its slot is inserted AND ON
+    const hasRack = Array.isArray(fx.rack);
+    const fxOn = type => !hasRack || fx.rack.some(s => s && s.type === type && s.on !== false);
+    const eqOn = !bypass && fxOn('eq');
+    const compSlot = !bypass && fxOn('comp');
+    const tapeOn = !bypass && fxOn('tape');
+    const revOn = !bypass && fxOn('reverb');
+    const dlyOn = !bypass && fxOn('delay');
+    const filtOn = !bypass && fxOn('filter');
+    const ff = Object.assign({ type: 'lowpass', freq: 18000, q: 0.7, mix: 1 }, fx.filter || {});
+    const beatDur = info.beatDur || 60 / (((window.Store && Store.project && Store.project.bpm) || 90));
     const audible = !track.mute && (info.ignoreSolo || !info.anySolo || track.solo);
-    const snap = JSON.stringify([fx.sat, fx.crush, fx.wow, eq, comp, fx.reverb, fx.delay, bypass, track.volDb, track.pan, audible]);
+    const rackSig = hasRack ? fx.rack.map(s => s.type + (s.on === false ? '0' : '1')).join(',') : '*';
+    const snap = JSON.stringify([fx.sat, fx.crush, fx.wow, fx.tapeMix, eq, eqBands, comp, fx.reverb, fx.reverbDecay, fx.reverbPre, fx.delay, fx.delayDiv, fx.delayFb, fx.delayTone, bypass, ff.type, ff.freq, ff.q, ff.mix, rackSig, Math.round(beatDur * 10000), track.volDb, track.pan, audible]);
     if (!force && strip._snap === snap) return;
     strip._snap = snap;
 
-    // v6: FX bypass keeps all slider values in the model but routes the dry signal (EQ flat · comp off · no color/sends)
-    const satDb = bypass ? 0 : clamp(fx.sat || 0, 0, 24);
+    // ---- Filter insert (true dry/wet) ----
+    if (strip.filt) {
+      const fMix = filtOn ? clamp(ff.mix == null ? 1 : ff.mix, 0, 1) : 0;
+      strip.filtWet.gain.value = fMix;
+      strip.filtDry.gain.value = 1 - fMix;
+      if (filtOn) {
+        strip.filt.type = ['lowpass', 'highpass', 'bandpass'].includes(ff.type) ? ff.type : 'lowpass';
+        strip.filt.frequency.value = clamp(+ff.freq || 18000, 40, 20000);
+        strip.filt.Q.value = clamp(+ff.q == null ? 0.7 : +ff.q, 0.2, 20);
+      } else {
+        strip.filt.type = 'lowpass'; strip.filt.frequency.value = 20000; strip.filt.Q.value = 0.7;
+      }
+    }
+    // ---- Tape / Color insert (SAT drive + compensation, crush, wow, dry/wet) ----
+    const satDb = tapeOn ? clamp(fx.sat || 0, 0, 24) : 0;
     strip.sat.curve = makeSatCurve(satDb);
     strip.satComp.gain.value = satDb > 0.05 ? 1 / Math.sqrt(Math.pow(10, satDb / 20)) : 1;
-    strip.crush.curve = makeCrushCurve(bypass ? 0 : (fx.crush || 0));
-    for (let i = 0; i < 4; i++) strip.eq[i].gain.value = bypass ? 0 : clamp(+eq[i] || 0, -12, 12);
+    strip.crush.curve = makeCrushCurve(tapeOn ? (fx.crush || 0) : 0);
+    const tMix = tapeOn ? clamp(fx.tapeMix == null ? 1 : fx.tapeMix, 0, 1) : 0;
+    strip.tapeWet.gain.value = tMix;
+    strip.tapeDry.gain.value = 1 - tMix;
+    // ---- 4-band EQ (per-band freq / Q / type live) ----
+    for (let i = 0; i < 4; i++) {
+      const def = EQ_BANDS[i];
+      const band = eqBands ? eqBands[i] : null;
+      if (band) {
+        const ty = EQ_TYPES_VALID.includes(band.type) ? band.type : def.type;
+        if (strip.eq[i].type !== ty) strip.eq[i].type = ty;
+        strip.eq[i].frequency.value = clamp(+band.freq || def.f, 20, 20000);
+        strip.eq[i].Q.value = clamp(band.q == null ? def.q : +band.q, 0.1, 18);
+      } else {
+        if (strip.eq[i].type !== def.type) strip.eq[i].type = def.type;
+        strip.eq[i].frequency.value = def.f; strip.eq[i].Q.value = def.q;
+      }
+      strip.eq[i].gain.value = eqOn ? clamp(+eq[i] || 0, -12, 12) : 0;
+    }
+    // ---- Compressor (thr · ratio · attack · release · knee · makeup) ----
     strip.comp.threshold.value = clamp(comp.thr, -60, 0);
     strip.comp.ratio.value = clamp(comp.ratio, 1, 20);
     strip.comp.attack.value = clamp(comp.atk, 0, 200) / 1000;
     strip.comp.release.value = clamp(comp.rel, 5, 1000) / 1000;
-    const on = !bypass && !!comp.on;
+    strip.comp.knee.value = clamp(comp.knee == null ? 6 : comp.knee, 0, 40);
+    const on = compSlot && !!comp.on;
     strip.dry.gain.value = on ? 0 : 1;
-    const makeup = on ? Math.pow(10, ((-clamp(comp.thr, -60, 0)) * (1 - 1 / clamp(comp.ratio, 1, 20)) * 0.28) / 20) : 0;
-    strip.compGain.gain.value = makeup;
+    const autoMk = Math.pow(10, ((-clamp(comp.thr, -60, 0)) * (1 - 1 / clamp(comp.ratio, 1, 20)) * 0.28) / 20);
+    const userMk = Math.pow(10, clamp(comp.makeup || 0, -18, 18) / 20);
+    strip.compGain.gain.value = on ? autoMk * userMk : 0;
+    // ---- fader / pan / gate ----
     strip.gate.gain.value = audible ? 1 : 0;
     strip.fader.gain.value = dbToLin(clamp(track.volDb == null ? -4 : track.volDb, -60, 12));
     strip.pan.pan.value = clamp(track.pan || 0, -1, 1);
-    strip.revSend.gain.value = bypass ? 0 : clamp(fx.reverb || 0, 0, 1) * 0.9;
-    strip.dlySend.gain.value = bypass ? 0 : clamp(fx.delay || 0, 0, 1) * 0.8;
+    // ---- Reverb insert (send · decay IR · pre-delay) ----
+    strip.revSend.gain.value = revOn ? clamp(fx.reverb || 0, 0, 1) * 0.9 : 0;
+    strip.revPre.delayTime.value = clamp(fx.reverbPre == null ? 0.02 : fx.reverbPre, 0, 0.25);
+    if (revOn && strip.revConv) {
+      const sec = clamp(fx.reverbDecay == null ? 2.4 : fx.reverbDecay, 0.4, 6);
+      const key = Math.round(sec * 10) / 10;
+      if (!strip._irCache) strip._irCache = new Map();
+      if (strip._irSec !== key) {
+        strip._irSec = key;
+        let buf = strip._irCache.get(key);
+        if (!buf) {
+          const cctx = strip.revConv.context || strip.revConv._ctx || null;
+          if (cctx && typeof cctx.createBuffer === 'function') { buf = makeReverbIR(cctx, key, 3.2); strip._irCache.set(key, buf); }
+        }
+        if (buf) strip.revConv.buffer = buf;
+      }
+    }
+    // ---- Delay insert (send · synced time · feedback · tone) ----
+    strip.dlySend.gain.value = dlyOn ? clamp(fx.delay || 0, 0, 1) * 0.8 : 0;
+    const div = DELAY_DIV[fx.delayDiv] || 0.5;
+    strip.dly.delayTime.value = clamp(beatDur * div, 0.02, 2.1);
+    strip.dlyFb.gain.value = dlyOn ? clamp(fx.delayFb == null ? 0.36 : fx.delayFb, 0, 0.85) : 0;
+    strip.dlyTone.frequency.value = clamp(fx.delayTone || 3200, 400, 16000);
+    // ---- Wow / Flutter (tape pitch wobble at strip output) ----
     strip.wowDelay.delayTime.value = 0.012;
-    const wow = bypass ? 0 : clamp(fx.wow || 0, 0, 1);
+    const wow = tapeOn ? clamp(fx.wow || 0, 0, 1) * tMix : 0;
     strip.wowG1.gain.value = wow * 0.0032;
     strip.wowG2.gain.value = wow * 0.0014;
   }
@@ -888,7 +986,7 @@
     updateMaster(master, project.master, true);
     const buses = buildBuses(ctx, master.masterIn, project.bpm);
     const anySolo = project.tracks.some(t => t.solo);
-    const info = { anySolo, ignoreSolo: !!opts.ignoreSolo };
+    const info = { anySolo, ignoreSolo: !!opts.ignoreSolo, beatDur: 60 / (project.bpm || 90) };
     const strips = new Map();
     for (const t of project.tracks) {
       const s = createStrip(ctx, t, buses, offline);
@@ -1061,8 +1159,28 @@
     const perf = createPerf(ctx, safety.input, 60 / bpm);
     const graph = buildGraph(ctx, project, perf.inp, { live: true, offline: false, ignoreSolo: false });
     live = { ctx, perf, graph, chokes: new Map(), safety };
+    try { ctx.onstatechange = () => { if (ctx.state === 'running' && window.App && App.updateTransport) { try { App.updateTransport(); } catch (_) {} } }; } catch (_) {}
     if (ctx.state === 'suspended') { ctx.resume().catch(() => {}); }
     return ctx;
+  }
+
+  /** v7: synchronous iOS Safari / PWA audio unlock — call INSIDE a user gesture.
+      Resumes the AudioContext (does not await) and plays a 1-sample silent buffer to open the output path. */
+  function unlock() {
+    let a = null;
+    try { a = ac(); } catch (_) { return null; }
+    try { if (a.state !== 'running' && a.resume) { const pr = a.resume(); if (pr && pr.catch) pr.catch(() => {}); } } catch (_) {}
+    try {
+      const now = (window.performance ? performance.now() : Date.now());
+      if (!unlock._last || now - unlock._last > 350) {
+        unlock._last = now;
+        const b = a.createBuffer(1, 1, a.sampleRate);
+        const src = a.createBufferSource();
+        src.buffer = b; src.connect(a.destination);
+        try { src.start(0); } catch (_) {}
+      }
+    } catch (_) {}
+    return a;
   }
 
   function sync(project) {
@@ -1077,7 +1195,7 @@
       live.graph = graph;
       live.perf.beatDur = 60 / project.bpm;
     } else {
-      const info = { anySolo: project.tracks.some(t => t.solo), ignoreSolo: false };
+      const info = { anySolo: project.tracks.some(t => t.solo), ignoreSolo: false, beatDur: 60 / (project.bpm || 90) };
       for (const t of project.tracks) {
         const s = live.graph.strips.get(t.id);
         if (s) updateStrip(s, t, info);
@@ -1340,7 +1458,7 @@
   window.Engine = {
     SR, PRESETS, PRESET_ORDER, KITS, KIT_ORDER, PAD_NAMES, PAD_GROUPS, GROUP_COLORS, PAD_CHOKE,
     EQ_BANDS, MASTER_EQ_BANDS,
-    ac, now() { return ac().currentTime; }, resume() { try { return ac().resume(); } catch (_) {} },
+    ac, now() { return ac().currentTime; }, resume() { try { return ac().resume(); } catch (_) {} }, unlock,
     sync, disposeLive, liveStrip, liveMasterIn() { return live ? live.graph.master.masterIn : null; },
     setBend, getBend() { return liveBend; }, buildClipToneChain, clipRateOf, softClick,
     livePerf() { return live ? live.perf : null; },

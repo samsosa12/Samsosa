@@ -59,8 +59,8 @@
     if (E._bar) {
       E._bar.innerHTML =
         '<div class="eb-seg" id="ebSeg">' +
-          '<button data-eb="piano" class="on"><i>🎹</i>피아노</button>' +
-          '<button data-eb="mpc"><i>🥁</i>MPC</button>' +
+          '<button data-eb="piano" class="on"><i></i>피아노</button>' +
+          '<button data-eb="mpc"><i></i>MPC</button>' +
         '</div>' +
         '<div class="eb-ctl" id="ebCtl"></div>' +
         '<button id="ebRec" class="eb-btn rec eb-rec" aria-label="녹음"><i></i>REC</button>' +
@@ -206,7 +206,7 @@
     const ctl = el('ebCtl');
     if (ctl) {
       if (isTracks) {
-        ctl.innerHTML = '<span class="eb-title">🎚 트랙 스튜디오</span>';
+        ctl.innerHTML = '<span class="eb-title">트랙 스튜디오</span>';
       } else if (cur === 'mpc') {
         const kit = Store.ui.kit || 'boombap';
         ctl.innerHTML = '<select id="ebKit" class="eb-select" aria-label="킷">' +
