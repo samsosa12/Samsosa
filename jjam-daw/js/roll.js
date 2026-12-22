@@ -705,7 +705,7 @@
     const endMax = Math.max(...added.map(n => n.start + (n.dur == null ? 0.25 : n.dur)));
     if (endMax > clip.length) clip.length = Math.ceil(endMax / 4) * 4;
     const endAbs = clip.start + clip.length;
-    if (endAbs > Store.project.bars * 4 && Store.project.bars < 32) Store.project.bars = Math.min(32, Math.ceil(endAbs / 4) * 4);
+    Store.expandBarsTo(endAbs);
     R.selSet = new Set(added.map(n => n.id)); R.selNoteId = added[added.length - 1].id;
     Store.touch();
     R.renderNotes(); R.renderNoteBar();
@@ -738,7 +738,7 @@
     const endMax = Math.max(...added.map(n => n.start + n.dur));
     if (endMax > clip.length) clip.length = Math.ceil(endMax / 4) * 4;
     const endAbs = clip.start + clip.length;
-    if (endAbs > Store.project.bars * 4 && Store.project.bars < 32) Store.project.bars = Math.min(32, Math.ceil(endAbs / 4) * 4);
+    Store.expandBarsTo(endAbs);
     R.selSet = new Set(added.map(n => n.id)); R.selNoteId = added[added.length - 1].id;
     Store.touch();
     if (f === R.ctx()) { R.renderNotes(); R.renderNoteBar(); }
@@ -758,7 +758,7 @@
     if (op === 'len') {
       clip.length = Math.min(128, clip.length + 4);
       const end = clip.start + clip.length;
-      if (end > Store.project.bars * 4 && Store.project.bars < 32) Store.project.bars = Math.min(32, Math.ceil(end / 4) * 4);
+      Store.expandBarsTo(end);
       Store.touch(); R.render(); U.toast('클립을 4박 늘렸어요');
     } else if (op === 'dup') {
       const c = Store.duplicateClip(clip.id);
@@ -787,7 +787,7 @@
       clip.notes.sort((a, b) => a.start - b.start);
       if (clip.length < b2) clip.length = b2;
       const end = clip.start + clip.length;
-      if (end > Store.project.bars * 4 && Store.project.bars < 32) Store.project.bars = Math.min(32, Math.ceil(end / 4) * 4);
+      Store.expandBarsTo(end);
       Store.touch(); R.render(); U.toast(`마디 ${srcBar + 1} → ${srcBar + 2} 복제 완료`);
     } else if (op === 'del') {
       Store.deleteClip(clip.id);

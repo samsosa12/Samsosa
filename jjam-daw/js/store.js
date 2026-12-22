@@ -14,8 +14,12 @@
       comp: { on: false, thr: -18, ratio: 3, atk: 10, rel: 140 },
       sat: 0, crush: 0, wow: 0,
       reverb: 0.12, delay: 0,
+      bypass: false,
     };
   }
+  function defaultLoopRegion() { return { enabled: false, startBar: 0, endBar: 1 }; }
+  const BAR_STEPS = [4, 8, 16, 32, 64, 128];
+  const MAX_BARS = 128;
   function defaultMaster() {
     return {
       volDb: 0,
@@ -40,6 +44,7 @@
       xyMode: 'filter', xyLatch: false, xyAutoRec: false, xyX: 0.5, xyY: 0.5,
       view: 'piano', subview: 'arrange',
       miniPiano: false,
+      recLoopMode: 'auto',
     };
   }
 
@@ -117,6 +122,7 @@
 
     return {
       v: 2, id: U.uid('p'), name: '스타터 비트', bpm: 90, bars: 8, swing: 0.18, loop: true, metronome: false,
+      loopRegion: defaultLoopRegion(),
       master: defaultMaster(), fxAuto: null,
       tracks: [drums, rhodes, bass, pluck],
       demo: true, createdAt: U.nowIso(), updatedAt: U.nowIso(),
@@ -125,6 +131,7 @@
   function buildEmptyProject(name) {
     return {
       v: 2, id: U.uid('p'), name: name || '새 프로젝트', bpm: 100, bars: 8, swing: 0, loop: true, metronome: false,
+      loopRegion: defaultLoopRegion(),
       master: defaultMaster(), fxAuto: null, tracks: [],
       createdAt: U.nowIso(), updatedAt: U.nowIso(),
     };
@@ -141,9 +148,18 @@
     if (!project || typeof project !== 'object' || Array.isArray(project)) return buildDemoProject();
     if (project.v == null) project.v = 2;
     project.bpm = clampNum(project.bpm, 40, 220, 90);
-    project.bars = [4, 8, 16, 32].includes(project.bars) ? project.bars : (clampNum(project.bars, 4, 32, 8) | 0);
+    project.bars = BAR_STEPS.includes(project.bars) ? project.bars : (clampNum(project.bars, 4, MAX_BARS, 8) | 0);
     project.swing = clampNum(project.swing, 0, 0.6, 0);
     if (project.loop == null) project.loop = true;
+    // v6: custom cycle loop region { enabled, startBar, endBar } (0-indexed, inclusive bars)
+    const lr = (project.loopRegion && typeof project.loopRegion === 'object' && !Array.isArray(project.loopRegion)) ? project.loopRegion : {};
+    const maxBar = Math.max(0, (project.bars | 0) - 1);
+    project.loopRegion = {
+      enabled: !!lr.enabled,
+      startBar: Math.max(0, Math.min(maxBar, clampNum(lr.startBar, 0, MAX_BARS - 1, 0) | 0)),
+      endBar: 0,
+    };
+    project.loopRegion.endBar = Math.max(project.loopRegion.startBar, Math.min(maxBar, clampNum(lr.endBar, 0, MAX_BARS - 1, Math.min(1, maxBar)) | 0));
     project.name = (typeof project.name === 'string' && project.name.trim()) ? project.name.slice(0, 30) : '제목 없음';
     if (typeof project.id !== 'string' || !project.id) project.id = U.uid('p');
     if (!project.master || typeof project.master !== 'object' || Array.isArray(project.master)) project.master = {};
@@ -158,6 +174,9 @@
       t.fx = Object.assign(defaultFx(), (t.fx && typeof t.fx === 'object') ? t.fx : {});
       t.fx.eq = numArr(t.fx.eq, 4, -12, 12);
       t.fx.comp = Object.assign(defaultFx().comp, (t.fx.comp && typeof t.fx.comp === 'object') ? t.fx.comp : {});
+      t.fx.bypass = !!t.fx.bypass;
+      // v6: role of audio tracks — vocal (mic) vs dedicated sample/resample tracks
+      if (t.type === 'audio' && t.vocal == null) t.vocal = (String(t.name || '').indexOf('보컬') >= 0) || t.color === '#ff6b5e';
       if (t.volDb == null || !isFinite(+t.volDb)) t.volDb = t.vol != null ? (20 * Math.log10(Math.max(0.01, +t.vol || 1))) : -4;
       t.volDb = clampNum(t.volDb, -60, 12, -4);
       t.pan = clampNum(t.pan, -1, 1, 0); t.mute = !!t.mute; t.solo = !!t.solo;
@@ -193,7 +212,8 @@
     u.keyRoot = clampNum(u.keyRoot, 0, 11, 0) | 0;
     u.padMode = u.padMode === 'scale' ? 'scale' : 'chord';
     u.arpRate = clampNum(u.arpRate, 0.0625, 1, 0.25);
-    u.stepBar = clampNum(u.stepBar, 0, 31, 0) | 0;
+    u.stepBar = clampNum(u.stepBar, 0, MAX_BARS - 1, 0) | 0;
+    if (!['auto', 'overdub', 'takes'].includes(u.recLoopMode)) u.recLoopMode = 'auto';
     u.xyX = clampNum(u.xyX, 0, 1, 0.5); u.xyY = clampNum(u.xyY, 0, 1, 0.5);
     ['scaleLock', 'arp', 'strum', 'autoQuantize', 'noteRepeat', 'sustain', 'fxOpen', 'xyLatch', 'xyAutoRec', 'focusPiano', 'miniPiano'].forEach(k => { u[k] = !!u[k]; });
     if (typeof u.scale !== 'string') u.scale = 'minor';
@@ -290,7 +310,7 @@
   }
 
   const Store = {
-    COLORS, defaultFx, defaultMaster, defaultUi, LS,
+    COLORS, defaultFx, defaultMaster, defaultUi, LS, BAR_STEPS, MAX_BARS, defaultLoopRegion,
     project: null, ui: defaultUi(), audioCache,
     onChange: new Set(),
     _saveTimer: null, _uiTimer: null,
@@ -329,7 +349,7 @@
       this.ui = sanitizeUi(u);
       if (this.ui.armedTrackId && !this.project.tracks.some(t => t.id === this.ui.armedTrackId)) this.ui.armedTrackId = null;
       if (this.ui.mpcDrumId && !this.project.tracks.some(t => t.id === this.ui.mpcDrumId && t.type === 'drum')) this.ui.mpcDrumId = null;
-      if (this.ui.micTrackId && !this.project.tracks.some(t => t.id === this.ui.micTrackId && t.type === 'audio')) this.ui.micTrackId = null;
+      if (this.ui.micTrackId && !this.project.tracks.some(t => t.id === this.ui.micTrackId && t.type === 'audio' && t.vocal)) this.ui.micTrackId = null;
       if (this.ui.mixFxTrackId && !this.project.tracks.some(t => t.id === this.ui.mixFxTrackId)) this.ui.mixFxTrackId = null;
       this.ui.view = 'piano'; // default launch screen is always the Piano
       this.ui.subview = this.ui.subview || 'arrange';
@@ -381,6 +401,31 @@
       return n;
     },
     async removeAudioRecord(id) { audioCache.delete(id); idbDel(id).catch(() => {}); },
+
+    /** v6: expand project bars (4→8→16→32→64→128) so a clip/note ending at `endBeat` fits. */
+    expandBarsTo(endBeat) {
+      const p = this.project; if (!p) return false;
+      const need = Math.ceil((+endBeat || 0) / 4);
+      if (need <= p.bars || p.bars >= MAX_BARS) return false;
+      const next = BAR_STEPS.find(b => b >= Math.max(p.bars, need)) || MAX_BARS;
+      if (next === p.bars) return false;
+      p.bars = next;
+      return true;
+    },
+    /** v6: set/clamp the custom cycle loop region (marks Undo, persists). */
+    setLoopRegion(patch) {
+      const p = this.project; if (!p) return null;
+      if (window.Undo) Undo.mark();
+      const cur = p.loopRegion || defaultLoopRegion();
+      const maxBar = Math.max(0, (p.bars | 0) - 1);
+      let s = patch && patch.startBar != null ? clampNum(patch.startBar, 0, maxBar, 0) | 0 : cur.startBar | 0;
+      let e = patch && patch.endBar != null ? clampNum(patch.endBar, 0, maxBar, maxBar) | 0 : cur.endBar | 0;
+      s = Math.max(0, Math.min(maxBar, s)); e = Math.max(0, Math.min(maxBar, e));
+      if (e < s) { if (patch && patch.endBar != null && !(patch.startBar != null)) s = e; else e = s; }
+      p.loopRegion = { enabled: patch && patch.enabled != null ? !!patch.enabled : !!cur.enabled, startBar: s, endBar: e };
+      this.touch();
+      return p.loopRegion;
+    },
 
     /* ---- project library ---- */
     _lib() {
@@ -465,6 +510,7 @@
         mute: false, solo: false, volDb: opts.volDb == null ? -4 : opts.volDb, pan: 0, fx: defaultFx(), clips: [],
       };
       if (type === 'drum') { t.kit = opts.kit || 'boombap'; t.padEdits = {}; if (opts.slices) t.slices = opts.slices; }
+      if (type === 'audio') t.vocal = String(opts.name || '보컬').indexOf('보컬') >= 0;
       if (type === 'synth') t.preset = opts.preset || 'grand';
       if (type === 'sampler') { t.preset = 'grand'; t.sampler = opts.sampler || null; }
       return t;
@@ -539,13 +585,32 @@
       return t;
     },
     ensureVocalTrack() {
+      // v6: vocal track is identified by t.vocal — dedicated sample/resample audio tracks never collide with it
       let t = this.ui.micTrackId ? this.track(this.ui.micTrackId) : null;
-      if (t && t.type === 'audio') return t;
-      t = this.project.tracks.filter(x => x.type === 'audio').pop() || null;
+      if (t && t.type === 'audio' && t.vocal) return t;
+      t = this.project.tracks.find(x => x.type === 'audio' && x.vocal) || null;
       if (t) { this.ui.micTrackId = t.id; return t; }
       t = this.addTrack('audio', { name: '보컬', color: '#ff6b5e' });
+      t.vocal = true;
       this.ui.micTrackId = t.id;
       return t;
+    },
+    /** v6: new dedicated audio track (sample import / resample) — never the vocal track. */
+    addAudioTrack(name, opts) {
+      opts = opts || {};
+      const base = String(name || '오디오').trim().slice(0, 22) || '오디오';
+      let nm = base, n = 2;
+      while (this.project.tracks.some(t => t.type === 'audio' && t.name === nm)) nm = (base.slice(0, 19) + ' ' + (n++)).slice(0, 24);
+      const t = this.addTrack('audio', { name: nm, color: opts.color });
+      t.vocal = false;
+      return t;
+    },
+    /** v6: reuse a dedicated audio track with this exact name, or create it (library loops). */
+    ensureAudioTrackNamed(name) {
+      const nm = String(name || '루프').trim().slice(0, 22) || '루프';
+      let t = this.project.tracks.find(x => x.type === 'audio' && !x.vocal && x.name === nm) || null;
+      if (t) { this.ui.armedTrackId = t.id; return t; }
+      return this.addAudioTrack(nm);
     },
 
     /* ---- clip helpers ---- */
@@ -574,8 +639,7 @@
       if (window.Undo) Undo.mark();
       opts = opts || {};
       start = Math.max(0, U.snapBeat(start == null ? 0 : start, 1));
-      const barsNeeded = Math.ceil((start + (length || 4)) / 4);
-      while (barsNeeded > this.project.bars && this.project.bars < 32) this.project.bars = Math.min(32, this.project.bars * 2 || 8);
+      if (opts.noExpand !== true) this.expandBarsTo(start + (length || 4));
       length = Math.max(1, length || Math.min(16, this.project.bars * 4 - start) || 4);
       const clip = { id: U.uid('c'), start, length, notes: [], name: opts.name || '' };
       if (opts.audio) {
@@ -606,7 +670,7 @@
       clip.notes.push(note);
       if (rel + dur > clip.length) clip.length = Math.ceil((rel + dur) / 4) * 4 || 4;
       const end = clip.start + clip.length;
-      if (end > this.project.bars * 4 && this.project.bars < 32) this.project.bars = Math.min(32, Math.ceil(end / 4) * 4);
+      this.expandBarsTo(end);
       this.touch();
       return note;
     },
@@ -639,7 +703,7 @@
       copy.id = U.uid('c');
       if (copy.notes) copy.notes.forEach(n => { n.id = U.uid('n'); });
       copy.start = src.start + src.length;
-      if (copy.start + copy.length > this.project.bars * 4 && this.project.bars < 32) this.project.bars = Math.min(32, Math.ceil((copy.start + copy.length) / 4) * 4);
+      this.expandBarsTo(copy.start + (copy.type === 'audio' ? this.clipDurBeats(copy) : copy.length));
       copy.name = (src.name || '클립') + ' 복사';
       f.track.clips.push(copy);
       f.track.clips.sort((a, b) => a.start - b.start);
@@ -650,7 +714,7 @@
       const f = this.findClip(clipId);
       if (!f) return null;
       const c = f.clip;
-      if (c.type === 'audio') return null;
+      if (c.type === 'audio') return this.splitAudioClip(f.track, c, beat);
       if (beat <= c.start + 0.05 || beat >= c.start + c.length - 0.05) return null;
       if (window.Undo) Undo.mark();
       const rel = beat - c.start;
@@ -669,6 +733,40 @@
       c.length = rel;
       f.track.clips.push(right);
       f.track.clips.sort((a, b) => a.start - b.start);
+      this.touch();
+      return right;
+    },
+    /** v6: non-destructive audio clip split at absolute `beat` — two clips share the same audioId with adjusted inPoint/outPoint. */
+    splitAudioClip(track, c, beat) {
+      const durB = this.clipDurBeats(c);
+      if (beat <= c.start + 0.05 || beat >= c.start + durB - 0.05) return null;
+      const data = this.audioCache.get(c.audioId);
+      const bd = 60 / this.project.bpm, rate = this.clipPitchRate(c);
+      const inP = c.inPoint || 0, outP = c.outPoint == null ? (data ? data.duration : inP + durB * bd * rate) : c.outPoint;
+      const relBeats = beat - c.start;
+      const cut = inP + relBeats * bd * rate; // buffer seconds
+      if (cut <= inP + 0.01 || cut >= outP - 0.01) return null;
+      if (window.Undo) Undo.mark();
+      const relOutSec = relBeats * bd;
+      const rightDurSec = (outP - cut) / rate;
+      // split edges are hard cuts: left loses fadeOut, right loses fadeIn (outer fades kept, clamped to half of each side)
+      const origFi = c.fadeIn || 0, origFo = c.fadeOut || 0;
+      const leftOutSec = relOutSec;
+      c.fadeIn = Math.round(Math.min(origFi, leftOutSec / 2) * 100) / 100;
+      c.fadeOut = 0;
+      c.outPoint = Math.round(cut * 1000) / 1000;
+      c.length = Math.round(relBeats * 1000) / 1000;
+      const right = JSON.parse(JSON.stringify(c));
+      right.id = U.uid('c');
+      right.start = Math.round(beat * 1000) / 1000;
+      right.inPoint = Math.round(cut * 1000) / 1000;
+      right.outPoint = Math.round(outP * 1000) / 1000;
+      right.length = Math.max(0.05, Math.round((durB - relBeats) * 1000) / 1000);
+      right.fadeIn = 0;
+      right.fadeOut = Math.round(Math.min(origFo, rightDurSec / 2) * 100) / 100;
+      delete right.take; // split halves are not takes
+      track.clips.push(right);
+      track.clips.sort((a, b) => a.start - b.start);
       this.touch();
       return right;
     },

@@ -7,7 +7,7 @@
 
   const X = {
     _raf: null, _active: false, _eqCtx: null, _sl: new Map(), _trackSl: new Map(),
-    _peakHold: new Map(), _masterHold: 0, _clipUntil: 0, _fxTrackId: null,
+    _peakHold: new Map(), _masterHold: 0, _clipUntil: 0, _fxTrackId: null, _returnSub: null,
   };
   const el = id => document.getElementById(id);
   function db() { return Store.project.master; }
@@ -18,6 +18,26 @@
   }
   const posToDb = p => -60 + p * 72; // -60..+12 dB
   const dbToPos = d => U.clamp(((d == null ? -4 : d) + 60) / 72, 0, 1);
+
+  /* ---------- v6: 1-tap Track FX presets ---------- */
+  function defComp(thr, ratio, atk, rel) { return { on: true, thr: thr, ratio: ratio, atk: atk, rel: rel }; }
+  const FX_PRESETS = [
+    { id: 'reset', name: '초기화', apply: fx => { Object.assign(fx, Store.defaultFx()); } },
+    { id: 'vocal', name: '보컬 클린', apply: fx => { Object.assign(fx, Store.defaultFx(), { eq: [-2, 0, 1.5, 3], comp: defComp(-20, 3.2, 8, 120), sat: 1, crush: 0, wow: 0, reverb: 0.18, delay: 0.08 }); } },
+    { id: 'lofi', name: '따뜻한 로파이', apply: fx => { Object.assign(fx, Store.defaultFx(), { eq: [2.5, 1.5, -1.5, -4.5], comp: defComp(-22, 2.5, 18, 200), sat: 5, crush: 0.16, wow: 0.45, reverb: 0.22, delay: 0.1 }); } },
+    { id: 'punch', name: '펀치 드럼', apply: fx => { Object.assign(fx, Store.defaultFx(), { eq: [4, -1, 1.5, 2.5], comp: defComp(-24, 5, 4, 90), sat: 4.5, crush: 0.05, wow: 0, reverb: 0.06, delay: 0 }); } },
+    { id: 'wide', name: '넓은 신스', apply: fx => { Object.assign(fx, Store.defaultFx(), { eq: [-1, 0.5, 1.5, 3], comp: { on: false, thr: -18, ratio: 3, atk: 10, rel: 140 }, sat: 1.5, crush: 0, wow: 0.08, reverb: 0.32, delay: 0.3 }); } },
+    { id: 'phone', name: '전화기 필터', apply: fx => { Object.assign(fx, Store.defaultFx(), { eq: [-12, 5, -9, -12], comp: defComp(-26, 4, 5, 80), sat: 4, crush: 0.36, wow: 0, reverb: 0.05, delay: 0 }); } },
+  ];
+  function applyFxPreset(t, id) {
+    const p = FX_PRESETS.find(x => x.id === id); if (!p || !t) return;
+    if (window.Undo) Undo.mark();
+    p.apply(t.fx);
+    t.fx.bypass = false;
+    Store.touch();
+    X.render();
+    U.toast('🎚 FX 프리셋 · ' + p.name);
+  }
 
   X.init = function () {
     X._sl.set('masterFader', U.makeSlider({
@@ -40,18 +60,19 @@
     for (const t of p.tracks) {
       const selFx = Store.ui.mixFxTrackId === t.id && Store.ui.fxPanel !== 'master';
       const fx = t.fx || {};
-      const hasFx = (fx.eq || []).some(v => Math.abs(v) > 0.05) || fx.comp?.on || fx.sat > 0.05 || fx.crush > 0.05 || fx.wow > 0.05 || fx.delay > 0.05;
-      html += `<div class="mstrip ${selFx ? 'sel' : ''} ${Store.ui.armedTrackId === t.id ? 'armed' : ''}" data-track="${t.id}" style="--tc:${t.color}">
+      const fxByp = !!fx.bypass;
+      const hasFx = (fx.eq || []).some(v => Math.abs(v) > 0.05) || fx.comp?.on || fx.sat > 0.05 || fx.crush > 0.05 || fx.wow > 0.05 || fx.delay > 0.05 || fx.reverb > 0.13;
+      html += `<div class="mstrip ${selFx ? 'sel' : ''} ${Store.ui.armedTrackId === t.id ? 'armed' : ''} ${fxByp ? 'byp' : ''}" data-track="${t.id}" style="--tc:${t.color}">
         <div class="ms-color"></div>
         <div class="ms-name" title="${U.esc(t.name)}">${U.esc(t.name)}</div>
         <div class="ms-ms"><button class="ms m ${t.mute ? 'on' : ''}" data-mact="mute">M</button><button class="ms s ${t.solo ? 'on' : ''}" data-mact="solo">S</button></div>
-        <div class="ms-panwrap"><div class="ms-pan" id="pan_${t.id}"></div><span class="ms-panv">${t.pan === 0 ? 'C' : (t.pan < 0 ? 'L' : 'R') + Math.round(Math.abs(t.pan) * 100)}</span></div>
+        <div class="ms-panwrap"><div class="ms-pan" id="pan_${t.id}"></div><button class="ms-panv pan-reset" data-panreset="${t.id}" title="탭하면 팬을 중앙(C)으로 리셋">${t.pan === 0 ? 'C' : (t.pan < 0 ? 'L' : 'R') + Math.round(Math.abs(t.pan) * 100)}</button></div>
         <div class="ms-faderrow">
           <div class="ms-fader" id="fader_${t.id}"></div>
           <div class="ms-meter"><div class="ms-rms"></div><div class="ms-peak" data-meter="${t.id}"></div></div>
         </div>
         <div class="ms-db">${U.fmtDb(t.volDb == null ? -4 : t.volDb)}</div>
-        <button class="ms-fxbtn ${hasFx ? 'act' : ''} ${selFx ? 'sel' : ''}" data-fx="${t.id}">FX</button>
+        <button class="ms-fxbtn ${hasFx ? 'act' : ''} ${selFx ? 'sel' : ''} ${fxByp ? 'byp' : ''}" data-fx="${t.id}" title="${fxByp ? '트랙 FX 바이패스됨 — 탭해서 열기' : 'INSERT FX 열기'}">${fxByp ? 'FX OFF' : 'FX'}</button>
       </div>`;
     }
     stripsHost.innerHTML = html;
@@ -112,6 +133,7 @@
   /* ---------- FX panel ---------- */
   X.renderFx = function () {
     const host = el('mixerFx'); if (!host) return;
+    EQ_UI.cv = null; EQ_UI.gains = null; EQ_UI.bands = null; EQ_UI.drag = null; EQ_UI.tipEl = null;
     const landscape = U.isWideSplit();
     const open = landscape || Store.ui.fxOpen;
     host.hidden = !open;
@@ -121,22 +143,42 @@
     if (mixerBody) mixerBody.classList.toggle('master-open', isMaster && open);
     const t = fxTrack();
     if (!isMaster && !t) { host.innerHTML = `<div class="fxp-empty">효과를 편집할 트랙이 없어요</div>`; return; }
-    const closeBtn = landscape ? '' : `<button class="fxp-close icon-btn sm" id="fxClose" title="닫기">✕</button>`;
+    const backToArr = X._returnSub === 'arrange';
+    const closeBtn = backToArr
+      ? `<button class="btn-ghost sm fxp-close fxp-back" id="fxClose" title="닫고 바로 편곡으로 돌아가기">‹ 편곡</button>`
+      : (landscape ? '' : `<button class="fxp-close icon-btn sm" id="fxClose" title="닫기">✕</button>`);
+    const mpOn = !!(window.MiniPiano && MiniPiano.isOpen());
+    const mpBtn = `<button class="toggle-chip sm fxp-mp ${mpOn ? 'on' : ''}" id="mixFxMiniPianoBtn" aria-pressed="${mpOn}" title="미니 건반 — EQ·컴프·새추를 만지면서 바로 연주해 들어보기 (이 트랙으로 연결)">🎹 건반</button>`;
     if (isMaster) {
       host.innerHTML = `<div class="fxp">
-        <div class="fxp-head"><b>MASTER RACK</b><span class="fxp-track">마스터링 체인</span>${closeBtn}</div>
+        <div class="fxp-head"><b>MASTER RACK</b><span class="fxp-track">마스터링 체인</span>${mpBtn}${closeBtn}</div>
         <div class="fxp-body" id="fxpBody"></div>
       </div>`;
       X._buildMasterRack(el('fxpBody'));
     } else {
       host.innerHTML = `<div class="fxp">
-        <div class="fxp-head"><b>INSERT FX</b><span class="fxp-track" style="color:${t.color}">● ${U.esc(t.name)}</span>${closeBtn}</div>
+        <div class="fxp-head"><b>INSERT FX</b><span class="fxp-track" style="color:${t.color}">● ${U.esc(t.name)}</span><button class="toggle-chip sm fxp-byp ${t.fx.bypass ? 'on warn' : ''}" id="fxBypassBtn" aria-pressed="${t.fx.bypass ? 'true' : 'false'}" title="이 트랙 FX 전체 바이패스 — ON/OFF를 바꿔도 슬라이더 값은 그대로 유지돼요">${t.fx.bypass ? '⏻ FX 우회' : 'FX ON'}</button>${mpBtn}${closeBtn}</div>
         <div class="fxp-body" id="fxpBody"></div>
       </div>`;
       X._buildTrackFx(el('fxpBody'), t);
     }
     const cb = el('fxClose');
-    if (cb) cb.addEventListener('click', () => { Store.ui.fxOpen = false; X.renderFx(); });
+    if (cb) cb.addEventListener('click', () => {
+      Store.ui.fxOpen = false;
+      const rs = X._returnSub; X._returnSub = null;
+      if (rs === 'arrange' && Store.ui.view === 'tracks' && Store.ui.subview === 'mixer') { if (window.App) App.setSub('arrange'); }
+      else X.renderFx();
+    });
+    const mb = el('mixFxMiniPianoBtn');
+    if (mb) mb.addEventListener('click', () => { if (window.MiniPiano) { MiniPiano.toggle(); mb.classList.toggle('on', MiniPiano.isOpen()); mb.setAttribute('aria-pressed', MiniPiano.isOpen() ? 'true' : 'false'); } });
+    const bb = el('fxBypassBtn');
+    if (bb && !isMaster && t) bb.addEventListener('click', () => {
+      if (window.Undo) Undo.mark();
+      t.fx.bypass = !t.fx.bypass;
+      Store.touch();
+      X.render();
+      U.toast(t.fx.bypass ? '⏻ ' + t.name + ' FX 바이패스 — 드라이 소리 (슬라이더 값 유지)' : '🎛 ' + t.name + ' FX ON — 슬라이더 값 그대로 복귀');
+    });
   };
 
   function kSlider(parent, opts) {
@@ -157,9 +199,13 @@
   X._buildTrackFx = function (body, t) {
     const fx = t.fx;
     body.innerHTML = `
+      <section class="fx-sec fx-presets-sec">
+        <div class="fx-title">원터치 프리셋 <span class="fx-sub">탭해서 바로 적용</span></div>
+        <div class="fx-presets" id="fxPresets">${FX_PRESETS.map(p => `<button class="fx-pch" data-fxpreset="${p.id}">${p.name}</button>`).join('')}</div>
+      </section>
       <section class="fx-sec eqsec">
-        <div class="fx-title">4-BAND EQ <span class="fx-sub">80 · 400 · 2.2k · 9k Hz</span></div>
-        <canvas class="eq-curve" id="fxEqCurve"></canvas>
+        <div class="fx-title">4-BAND EQ <span class="fx-sub">80 · 400 · 2.2k · 9k Hz — 커브 위 점을 위아래로 끌어 조절 · 더블탭 = 0 dB</span></div>
+        <div class="eq-wrap"><canvas class="eq-curve" id="fxEqCurve"></canvas><div class="eq-tip" id="fxEqTip" hidden></div></div>
         <div class="fx-grid4" id="fxEqCtl"></div>
       </section>
       <section class="fx-sec">
@@ -175,13 +221,17 @@
         <div class="fx-grid2" id="fxSendCtl"></div>
       </section>`;
     const eqCtl = el('fxEqCtl');
+    X._eqSliders = [];
     Engine.EQ_BANDS.forEach((b, i) => {
-      kSlider(eqCtl, {
+      const k = kSlider(eqCtl, {
         label: b.label + ' ' + b.freq, min: -12, max: 12, step: 0.5, value: fx.eq[i] || 0, bipolar: true,
         format: v => (v > 0 ? '+' : '') + v.toFixed(1),
         input: v => { fx.eq[i] = v; Store.touch(); drawEqCurve(el('fxEqCurve'), Engine.EQ_BANDS, fx.eq, t.color); },
       });
+      X._eqSliders.push(k);
     });
+    const pre = el('fxPresets');
+    if (pre) pre.addEventListener('click', e => { const b = e.target.closest('[data-fxpreset]'); if (b) applyFxPreset(t, b.dataset.fxpreset); });
     const compCtl = el('fxCompCtl');
     kSlider(compCtl, { label: 'THR', min: -48, max: 0, step: 0.5, value: fx.comp.thr, format: v => v.toFixed(0) + 'dB', input: v => { fx.comp.thr = v; Store.touch(); } });
     kSlider(compCtl, { label: 'RATIO', min: 1, max: 20, step: 0.5, value: fx.comp.ratio, format: v => v.toFixed(1) + ':1', input: v => { fx.comp.ratio = v; Store.touch(); } });
@@ -195,8 +245,99 @@
     const sndCtl = el('fxSendCtl');
     kSlider(sndCtl, { label: 'REVERB', min: 0, max: 1, step: 0.01, value: fx.reverb || 0, format: v => Math.round(v * 100) + '%', input: v => { fx.reverb = v; Store.touch(); } });
     kSlider(sndCtl, { label: 'DELAY', min: 0, max: 1, step: 0.01, value: fx.delay || 0, format: v => Math.round(v * 100) + '%', input: v => { fx.delay = v; Store.touch(); } });
+    bindEqCanvas(el('fxEqCurve'), Engine.EQ_BANDS, fx.eq, t.color);
     drawEqCurve(el('fxEqCurve'), Engine.EQ_BANDS, fx.eq, t.color);
   };
+
+  /* ---------- v6: touch-draggable 4-band EQ curve nodes (FabFilter-style) ---------- */
+  const EQ_UI = { cv: null, bands: null, gains: null, color: null, drag: null, tipEl: null, lastT: 0, lastBand: -1, lastX: 0, lastY: 0 };
+  const EQ_F_MIN = 20, EQ_F_MAX = 20000;
+  function eqXPos(f, w) { return U.clamp(Math.log(f / EQ_F_MIN) / Math.log(EQ_F_MAX / EQ_F_MIN), 0, 1) * w; }
+  function eqYPos(db, h, padPx) { return h / 2 - U.clamp(db, -18, 18) / 18 * (h / 2 - padPx); }
+  function eqFmtDb(v) { v = Math.round(v * 10) / 10; return (v > 0 ? '+' : '') + v.toFixed(1); }
+
+  function bindEqCanvas(cv, bands, gains, color) {
+    if (!cv) return;
+    EQ_UI.cv = cv; EQ_UI.bands = bands; EQ_UI.gains = gains; EQ_UI.color = color; EQ_UI.drag = null;
+    EQ_UI.tipEl = el('fxEqTip');
+    if (EQ_UI.tipEl) EQ_UI.tipEl.hidden = true;
+    const hit = (clientX, clientY) => {
+      const r = cv.getBoundingClientRect();
+      const x = clientX - r.left, y = clientY - r.top;
+      let best = -1, bd = 1e9;
+      for (let i = 0; i < bands.length; i++) {
+        const nx = eqXPos(bands[i].f, r.width), ny = eqYPos(gains[i] || 0, r.height, 2);
+        const d = Math.hypot(x - nx, y - ny);
+        if (d <= 28 && d < bd) { bd = d; best = i; }
+      }
+      return { band: best, x, y, r };
+    };
+    const showTip = band => {
+      const tip = EQ_UI.tipEl; if (!tip) return;
+      const r = cv.getBoundingClientRect(); if (!r.width) return;
+      const nx = eqXPos(bands[band].f, r.width), ny = eqYPos(gains[band] || 0, r.height, 2);
+      tip.hidden = false;
+      tip.textContent = bands[band].freq + 'Hz · ' + eqFmtDb(gains[band] || 0) + ' dB';
+      tip.style.left = U.clamp(nx, 46, Math.max(46, r.width - 46)) + 'px';
+      tip.style.top = U.clamp(ny - 12, 22, r.height) + 'px';
+    };
+    const syncSlider = band => {
+      const k = X._eqSliders && X._eqSliders[band]; if (!k) return;
+      k.sl.set(gains[band] || 0);
+      if (k.val) k.val.textContent = (gains[band] > 0 ? '+' : '') + (+gains[band] || 0).toFixed(1);
+    };
+    cv.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      const h0 = hit(e.clientX, e.clientY);
+      if (h0.band < 0) return;
+      const now = performance.now();
+      // double-tap a node → reset that single band to 0 dB
+      if (now - EQ_UI.lastT < 340 && EQ_UI.lastBand === h0.band && Math.hypot(e.clientX - EQ_UI.lastX, e.clientY - EQ_UI.lastY) < 26) {
+        EQ_UI.lastT = 0; EQ_UI.lastBand = -1;
+        if (window.Undo) Undo.mark();
+        gains[h0.band] = 0;
+        Store.touch();
+        syncSlider(h0.band);
+        drawEqCurve(cv, bands, gains, color);
+        showTip(h0.band);
+        clearTimeout(EQ_UI._tipT); EQ_UI._tipT = setTimeout(() => { if (EQ_UI.tipEl) EQ_UI.tipEl.hidden = true; }, 1000);
+        U.toast('🎛 EQ ' + bands[h0.band].freq + 'Hz → 0 dB 리셋', 'info');
+        return;
+      }
+      EQ_UI.lastT = now; EQ_UI.lastBand = h0.band; EQ_UI.lastX = e.clientX; EQ_UI.lastY = e.clientY;
+      if (window.Undo) Undo.mark();
+      EQ_UI.drag = { band: h0.band, pointerId: e.pointerId };
+      try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+      cv.classList.add('grabbing');
+      showTip(h0.band);
+    });
+    cv.addEventListener('pointermove', e => {
+      const d = EQ_UI.drag; if (!d || e.pointerId !== d.pointerId) return;
+      e.preventDefault();
+      const r = cv.getBoundingClientRect();
+      const y = e.clientY - r.top;
+      const half = Math.max(4, r.height / 2 - 2);
+      let v = (r.height / 2 - y) / half * 18;
+      v = Math.round(U.clamp(v, -12, 12) * 2) / 2;
+      if (v !== gains[d.band]) {
+        gains[d.band] = v;
+        Store.touch(); // Engine.sync() → live audio strip EQ updates immediately
+        syncSlider(d.band);
+        drawEqCurve(cv, bands, gains, color);
+      }
+      showTip(d.band);
+    });
+    const end = e => {
+      const d = EQ_UI.drag; if (!d || (e && e.pointerId != null && e.pointerId !== d.pointerId)) return;
+      EQ_UI.drag = null;
+      cv.classList.remove('grabbing');
+      clearTimeout(EQ_UI._tipT); EQ_UI._tipT = setTimeout(() => { if (EQ_UI.tipEl) EQ_UI.tipEl.hidden = true; }, 700);
+    };
+    cv.addEventListener('pointerup', end);
+    cv.addEventListener('pointercancel', end);
+    cv.addEventListener('lostpointercapture', end);
+  }
+  X._eqUi = EQ_UI;
 
   X._buildMasterRack = function (body) {
     const m = db();
@@ -277,6 +418,28 @@
     // line
     ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
     ctx.strokeStyle = color; ctx.lineWidth = 2 * dpr; ctx.lineJoin = 'round'; ctx.stroke();
+    // v6: draggable band nodes (only on the Track FX 4-band EQ canvas)
+    if (EQ_UI.cv === cv && EQ_UI.gains === gains && EQ_UI.bands === bands) {
+      for (let bi = 0; bi < bands.length; bi++) {
+        const x = eqXPos(bands[bi].f, w);
+        const y = eqYPos(gains[bi] || 0, h, 2 * dpr);
+        const active = EQ_UI.drag && EQ_UI.drag.band === bi;
+        const rad = (active ? 12.5 : 10) * dpr;
+        // soft halo (visual cue that the node is grabbable)
+        ctx.beginPath(); ctx.arc(x, y, rad + (active ? 7 : 4.5) * dpr, 0, Math.PI * 2);
+        ctx.fillStyle = active ? hexA(color, 0.34) : 'rgba(8,11,20,.66)'; ctx.fill();
+        if (active) { ctx.strokeStyle = hexA(color, 0.75); ctx.lineWidth = 1.5 * dpr; ctx.stroke(); }
+        ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2);
+        ctx.fillStyle = active ? '#ffffff' : color; ctx.fill();
+        ctx.lineWidth = 2 * dpr; ctx.strokeStyle = active ? color : 'rgba(255,255,255,.92)'; ctx.stroke();
+        const g = Math.round((gains[bi] || 0) * 10) / 10;
+        ctx.fillStyle = active ? '#0a0e18' : '#06080f';
+        ctx.font = '800 ' + Math.round(8.5 * dpr) + 'px ui-monospace, SFMono-Regular, monospace';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(g), x, y + 0.5 * dpr);
+      }
+      ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+    }
   }
   function hexA(hex, a) {
     const hh = (hex || '#22d3ee').replace('#', '');
@@ -294,8 +457,20 @@
 
   X.initEvents = function () {
     el('mixerStrips').addEventListener('click', e => {
+      const pr = e.target.closest('[data-panreset]');
+      if (pr) {
+        const t = Store.track(pr.dataset.panreset); if (!t) return;
+        e.stopPropagation();
+        if (Math.abs(t.pan || 0) < 0.001) { U.toast('이미 팬 중앙(C)이에요'); return; }
+        if (window.Undo) Undo.mark();
+        t.pan = 0; Store.touch(); X.render();
+        if (window.Arrange && Store.ui.view === 'tracks' && Store.ui.subview === 'arrange') Arrange.render();
+        U.toast('🎯 팬 중앙(C)으로 리셋 · ' + t.name);
+        return;
+      }
       const fxBtn = e.target.closest('[data-fx]');
       if (fxBtn) {
+        X._returnSub = null;
         Store.ui.mixFxTrackId = fxBtn.dataset.fx; Store.ui.fxPanel = 'track'; Store.ui.fxOpen = true;
         X.render(); return;
       }
@@ -311,6 +486,7 @@
       const strip = e.target.closest('.mstrip');
       if (strip && !e.target.closest('.sl')) {
         const t = Store.track(strip.dataset.track); if (!t) return;
+        X._returnSub = null;
         Store.ui.mixFxTrackId = t.id; Store.ui.fxPanel = 'track'; Store.ui.armedTrackId = t.id;
         Store.saveUi(); X.render();
       }

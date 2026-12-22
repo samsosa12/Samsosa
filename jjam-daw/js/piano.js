@@ -103,6 +103,13 @@
       if (!keyEl) return;
       e.preventDefault();
       try { P._kb.setPointerCapture(e.pointerId); } catch (_) {}
+      // v6: starting a slide on an out-of-scale (grey) key keeps a silent tracking entry so sliding into the
+      // next in-scale key immediately plays it (no dead glissando at the scale edge)
+      if (keyEl.classList.contains('out')) {
+        if (P.ptr.has(e.pointerId)) P._releaseEntry(e.pointerId, true);
+        P.ptr.set(e.pointerId, { midi: null, vel: 0, handle: null, el: keyEl, track: null, pointerId: e.pointerId });
+        return;
+      }
       P._pressKey(e.pointerId, keyEl, e);
     });
     P._kb.addEventListener('pointermove', e => {
@@ -112,6 +119,9 @@
       const under = document.elementFromPoint(e.clientX, e.clientY);
       const keyEl = under && under.closest ? under.closest('.wkey,.bkey') : null;
       if (keyEl && keyEl !== ent.el) {
+        // v6: do NOT kill the slide when the finger crosses an .out (scale-locked) key —
+        // keep the current note sounding until the finger enters the next playable in-scale key
+        if (keyEl.classList.contains('out')) return;
         P._releaseEntry(e.pointerId, true);
         P._pressKey(e.pointerId, keyEl, e);
       }
@@ -519,7 +529,7 @@
     }
     try { ent.handle && ent.handle.release && ent.handle.release(); } catch (_) {}
     if (ent.el && !others) ent.el.classList.remove('down', 'sus');
-    if (ent.track && Transport.recording) Transport.noteOff(ent.track, ent.midi);
+    if (ent.track && Transport.recording && ent.midi != null) Transport.noteOff(ent.track, ent.midi);
   };
 
   /* ---------- chord / scale pads ---------- */
@@ -631,7 +641,8 @@
           Engine.triggerTrack(ac, out, tr || { type: 'synth', preset: currentPreset() }, midi, 0.72, when, dur, false);
         } catch (_) {}
         if (ent.track && Transport.recording && Transport.recMode === 'midi' && Transport.recTrackId === ent.track.id) {
-          const beatAbs = Math.max(0, Transport.startBeat + (when - Transport.startTime) / Transport.beatDur());
+          const lin = Transport.startBeat + (when - Transport.startTime) / Transport.beatDur();
+          const beatAbs = Transport.recBeatAt(lin);
           Transport._addRecNote(ent.track, midi, beatAbs, dur / Transport.beatDur(), 0.72);
         }
         ent.idx++;

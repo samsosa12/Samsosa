@@ -265,7 +265,8 @@
   }
 
   function addLoopAsClip(audioMeta, loopDur, name, startBeat) {
-    const track = Store.armed() && Store.armed().type === 'audio' ? Store.armed() : Store.ensureVocalTrack();
+    // v6: library loops land on a dedicated audio track named after the loop (never the vocal track)
+    const track = Store.ensureAudioTrackNamed(name || '루프');
     const start = Math.max(0, Math.floor((startBeat == null ? Transport.current() : startBeat) / 4) * 4);
     const beats = U.clamp(loopDur / (60 / Store.project.bpm), 1, 64);
     const clip = Store.addClip(track, start, Math.round(beats / 4) * 4 || 4, {

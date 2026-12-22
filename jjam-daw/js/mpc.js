@@ -14,6 +14,7 @@
     _stepPaint: null,   // { adding:bool, visited:Set }
     _selPad: 0,
     _root: null,
+    _ph: { bar: -1, step: -1 },
   };
   const el = id => document.getElementById(id);
 
@@ -34,6 +35,17 @@
 
   M.init = function () {
     M._root = el('view-mpc');
+    // v6: compact snap / grid selector synced with Arrange · Roll
+    const snapRow = el('mpcSnapRow');
+    if (snapRow) snapRow.addEventListener('click', e => {
+      const b = e.target.closest('[data-mpcsnap]'); if (!b) return;
+      Store.ui.snap = +b.dataset.mpcsnap; Store.saveUi();
+      M.renderSnapRow();
+      if (window.Arrange) { try { Arrange.renderTools(); Arrange.updateGrid(); } catch (_) {} }
+      if (window.Roll) { try { R(); } catch (_) {} }
+      const lab = ({ 4: '1마디', 2: '1/2', 1: '1/4', 0.5: '1/8', 0.25: '1/16', 0.125: '1/32' })[Store.ui.snap] || Store.ui.snap;
+      U.toast('스냅 ' + lab + ' — MPC · 편곡 · 피아노 롤 공통');
+    });
     // pads
     const area = el('mpcPadArea');
     area.addEventListener('pointerdown', e => {
@@ -244,6 +256,7 @@
     if (!M._root) return;
     const ui = Store.ui;
     const t = track();
+    M.renderSnapRow();
     // mode seg
     U.$$('#mpcModeSeg [data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === (ui.mpcMode || 'pad')));
     // target select
@@ -269,6 +282,17 @@
       ? (recing ? '● 라이브 녹음 중' : (ui.noteRepeat ? '위아래로 밀면 1/4→1/32' : '아래일수록 세게'))
       : (recing ? '● 라이브 녹음 중' : '칸을 탭·드래그해 칠하기');
     M.renderPadEdit();
+  };
+
+  M.renderSnapRow = function () {
+    const host = el('mpcSnapRow'); if (!host) return;
+    const snap = Store.ui.snap == null ? 0.25 : Store.ui.snap;
+    U.$$('[data-mpcsnap]', host).forEach(b => b.classList.toggle('on', +b.dataset.mpcsnap === snap));
+    const note = el('mpcSnapNote');
+    if (note) {
+      const lab = ({ 4: '1마디', 2: '1/2마디', 1: '1박', 0.5: '1/8', 0.25: '1/16', 0.125: '1/32' })[snap];
+      note.textContent = snap > 0 ? ((lab || ('스냅 ' + snap)) + ' 그리드') : '스냅 Off (마디선만)';
+    }
   };
 
   M._syncRateChips = function (rate) {
@@ -363,7 +387,8 @@
       const out = strip ? strip.input : Engine.liveMasterIn();
       Engine.playDrumAt(ac, out, pt, pad, vel, when, { liveChoke: true });
       if (t && Transport.recording && Transport.recMode === 'drum' && Transport.recTrackId === t.id) {
-        const beatAbs = Transport.startBeat + (when - Transport.startTime) / Transport.beatDur();
+        const lin = Transport.startBeat + (when - Transport.startTime) / Transport.beatDur();
+        const beatAbs = Transport.recBeatAt(lin);
         const step = Store.ui.autoQuantize ? 0.25 : 0.01;
         Store.addNote(t, Transport.recClipId, Math.round(beatAbs / step) * step, 36 + pad, 0.25, vel);
       }
@@ -438,7 +463,7 @@
     const rows = [];
     // header
     let head = '<div class="shead"><div class="srow-label">PAD</div>';
-    for (let s = 0; s < 16; s++) head += `<div class="snum ${s % 4 === 0 ? 'beat' : ''}">${s % 4 === 0 ? (s / 4 + 1) : '·'}</div>`;
+    for (let s = 0; s < 16; s++) head += `<div class="snum ${s % 4 === 0 ? 'beat' : ''}" data-step="${s}">${s % 4 === 0 ? (s / 4 + 1) : '·'}</div>`;
     head += '</div>';
     for (let p = 0; p < 16; p++) {
       const color = Engine.padColor(t, p);
@@ -462,6 +487,39 @@
       rows.push(row);
     }
     el('stepGrid').innerHTML = head + rows.join('');
+    M._ph = { bar: -1, step: -1 };
+    if (Transport.playing && Store.ui.view === 'mpc') { try { M.onBeat(Transport.current()); } catch (_) {} }
+  };
+
+  /* ---------- v6: live step-sequencer playhead (follows the active bar + cyan column highlight) ---------- */
+  M._applyPh = function (step) {
+    const sg = el('stepGrid'); if (!sg) return;
+    U.$$('.ph', sg).forEach(e => e.classList.remove('ph'));
+    if (step < 0) return;
+    U.$$('.scell[data-step="' + step + '"], .snum[data-step="' + step + '"]', sg).forEach(e => e.classList.add('ph'));
+  };
+  M._clearPh = function () {
+    if (!M._ph || M._ph.step < 0) { M._ph = { bar: -1, step: -1 }; return; }
+    const sg = el('stepGrid'); if (sg) U.$$('.ph', sg).forEach(e => e.classList.remove('ph'));
+    M._ph = { bar: -1, step: -1 };
+  };
+  M.onBeat = function (beat) {
+    if (Store.ui.view !== 'mpc' || (Store.ui.mpcMode || 'pad') !== 'step') return;
+    if (!Transport.playing) { M._clearPh(); return; }
+    const grid = el('stepGrid'); if (!grid) return;
+    const bars = Store.project.bars || 8;
+    const b = Math.max(0, beat || 0);
+    const bar = Math.floor(b / 4 + 1e-9);
+    if (bar >= bars) return;
+    const step = U.clamp(Math.floor((b % 4) * 4 + 1e-6), 0, 15);
+    if (bar !== (Store.ui.stepBar || 0)) {
+      Store.ui.stepBar = bar; Store.saveUi();
+      M.renderStep();
+      return; // renderStep re-enters onBeat with the new bar
+    }
+    if (M._ph && M._ph.bar === bar && M._ph.step === step) return;
+    M._applyPh(step);
+    M._ph = { bar, step };
   };
 
   M._stepDown = function (cell, e) {

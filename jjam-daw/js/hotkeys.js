@@ -102,7 +102,7 @@
       track.clips.push(copy);
       track.clips.sort((a, b) => a.start - b.start);
       const end = copy.start + (window.Store ? Store.clipDurBeats(copy) : (copy.length || 4));
-      if (end > Store.project.bars * 4 && Store.project.bars < 32) Store.project.bars = Math.min(32, Math.ceil(end / 4) * 4);
+      Store.expandBarsTo(end);
       Store.ui.selectedClipId = copy.id;
       Store.touch(); Store.saveUi();
       if (window.App) App.refreshVisible();

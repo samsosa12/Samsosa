@@ -16,7 +16,7 @@
   function headerW() { return U.isDesktop() ? 104 : U.isLandscapePhone() ? 84 : 108; }
   function rowH() { return U.isDesktop() ? 56 : U.isLandscapePhone() ? 52 : 62; }
   function isSplit() { return U.isWideSplit(); }
-  function rulerH() { return 22; }
+  function rulerH() { return U.isLandscapePhone() ? 32 : 38; }
   function clipSnap() { return (Store.ui.snap && Store.ui.snap > 0) ? Store.ui.snap : 0.25; }
   const ARR_SNAPS = [{ l: '1', v: 4, n: '1마디' }, { l: '1/2', v: 2 }, { l: '1/4', v: 1 }, { l: '1/8', v: 0.5 }, { l: '1/16', v: 0.25 }, { l: '1/32', v: 0.125 }, { l: 'Off', v: 0 }];
   function snapName(label, v) { return +v === 4 ? '1마디' : label; }
@@ -28,6 +28,11 @@
 
   A.init = function () {
     A.scroll = el('arrScroll'); A.content = el('arrContent');
+    const takeRow = el('arrTakeRow');
+    if (takeRow) takeRow.addEventListener('click', e => {
+      const b = e.target.closest('[data-take-clip]'); if (!b) return;
+      A.activateTake(b.dataset.takeClip);
+    });
     el('arrAddBtn').addEventListener('click', () => { A._addOpen = !A._addOpen; A._addType = null; A.renderDrawer(); });
     el('arrAddClipBtn').addEventListener('click', A.addClipToArmed);
     el('arrLoopBtn').addEventListener('click', () => {
@@ -136,6 +141,16 @@
     // ruler
     html += `<div class="arr-ruler" style="height:${rH}px;left:${hw}px;width:${totalW}px">`;
     for (let b = 0; b < p.bars; b++) html += `<span class="arr-barnum" style="left:${b * 4 * P}px">${b + 1}</span>`;
+    // v6: amber Cycle Loop Region bar along the ruler (thumb-friendly, draggable)
+    const lr = p.loopRegion || { enabled: false, startBar: 0, endBar: 1 };
+    const cy0 = Math.max(0, Math.min(p.bars - 1, lr.startBar | 0));
+    const cy1 = Math.max(cy0, Math.min(p.bars - 1, lr.endBar | 0));
+    const cyW = (cy1 - cy0 + 1) * 4 * P;
+    html += `<div class="arr-cycle ${lr.enabled ? 'on' : 'off'}" id="arrCycle" data-start-bar="${cy0}" data-end-bar="${cy1}" data-enabled="${lr.enabled ? '1' : '0'}" role="slider" aria-label="구간 루프 마디 ${cy0 + 1}~${cy1 + 1}" aria-valuetext="${cy0 + 1}~${cy1 + 1}마디" style="left:${cy0 * 4 * P}px;width:${Math.max(28, cyW - 2)}px" title="🔁 구간 루프 ${cy0 + 1}~${cy1 + 1}마디 — 탭해서 시작·끝 마디 설정 · 양끝을 끌어 조절 · 가운데를 끌어 이동">` +
+      `<span class="cyc-handle l" data-cyc-handle="start" aria-hidden="true">‹</span>` +
+      `<span class="cyc-lab" id="arrCycleLab">🔁 ${cy0 + 1}–${cy1 + 1}</span>` +
+      `<span class="cyc-handle r" data-cyc-handle="end" aria-hidden="true">›</span>` +
+      `</div>`;
     html += `</div><div class="arr-corner" style="width:${hw}px;height:${rH}px">마디</div>`;
     // rows
     if (!p.tracks.length) {
@@ -199,6 +214,7 @@
     if (Transport.recording) { try { A.onRecFrame(Transport.current()); } catch (_) {} }
     A.renderBottom();
     A.renderRight();
+    A.renderTakeRow();
     // keep ruler click handler bound (content re-created)
   };
 
@@ -321,7 +337,7 @@
     const snap = Store.ui.snap == null ? 0.25 : Store.ui.snap;
     const f = Store.ui.selectedClipId ? Store.findClip(Store.ui.selectedClipId) : null;
     const isAudio = !!(f && f.clip.type === 'audio');
-    const canSplit = !!(f && !isAudio);
+    const canSplit = !!f;
     const muted = !!(f && f.clip.mute);
     const erasing = A.tool === 'erase';
     const mpOpen = !!(window.MiniPiano && MiniPiano.isOpen());
@@ -338,7 +354,7 @@
         `</span>` +
         `<span class="atr-sep"></span>` +
         `<button class="arr-tool primary" data-arrtool="edit" ${f ? '' : 'disabled'} title="선택 클립 편집 — ${isAudio ? '마이크 보이스·페이드' : '피아노 롤'} (클립 더블탭)">✎ 편집</button>` +
-        `<button class="arr-tool" data-arrtool="split" ${canSplit ? '' : 'disabled'} title="재생선 위치에서 선택 클립 분할">✂ 분할</button>` +
+        `<button class="arr-tool" data-arrtool="split" ${canSplit ? '' : 'disabled'} title="재생선 위치에서 선택 클립 분할 — MIDI · 오디오 모두 비파괴 분할">✂ 분할</button>` +
         `<button class="arr-tool" data-arrtool="dup" ${f ? '' : 'disabled'} title="선택 클립 복제 (Ctrl/Cmd+D)">⧉ 복제</button>` +
         `<button class="arr-tool mute ${muted ? 'on' : ''}" data-arrtool="mute" ${f ? '' : 'disabled'} aria-label="${muted ? '음소거 해제' : '음소거'}" aria-pressed="${muted}" title="${muted ? '이 클립 음소거 해제' : '이 클립만 음소거'}">${muted ? '🔊' : '🔇'}</button>` +
         `<button class="arr-tool danger" data-arrtool="del" ${f ? '' : 'disabled'} title="선택 클립만 삭제 (Delete)">🗑 삭제</button>` +
@@ -399,17 +415,20 @@
       return;
     }
     if (op === 'split') {
-      if (clip.type === 'audio') { U.toast('오디오 클립은 분할 대신 양끝 핸들을 끌어 트림해 보세요'); return; }
       const ph = Transport.current();
       const step = (Store.ui.snap && Store.ui.snap > 0) ? Store.ui.snap : 0.25;
-      let at = (ph > clip.start + 0.1 && ph < clip.start + clip.length - 0.1) ? ph : clip.start + clip.length / 2;
+      const durB = Store.clipDurBeats(clip);
+      const endB = clip.start + durB;
+      let at = (ph > clip.start + 0.1 && ph < endB - 0.1) ? ph : clip.start + durB / 2;
       at = Math.round(at / step) * step;
+      if (at <= clip.start + 0.05 || at >= endB - 0.05) at = clip.start + durB / 2;
       const r = Store.splitClip(clip.id, at);
       if (r) {
         Store.ui.selectedClipId = r.id;
         A.render();
         if (window.Roll) { try { Roll.refreshIfMounted(); } catch (_) {} }
-        U.toast('✂ 클립을 ' + at.toFixed(2) + '박에서 분할했어요');
+        if (window.Mixer) { try { Mixer.render(); } catch (_) {} }
+        U.toast('✂ ' + (clip.type === 'audio' ? '오디오 클립' : '클립') + '을 ' + at.toFixed(2) + '박에서 분할했어요');
       } else U.toast('클립 안쪽에 재생선을 두고 분할해 주세요');
     } else if (op === 'dup') {
       const c = Store.duplicateClip(clip.id);
@@ -605,6 +624,8 @@
 
   A._onDown = function (e) {
     const tgt = e.target;
+    // v6: cycle loop region bar on the ruler (checked before ruler scrub)
+    if (tgt.closest('.arr-cycle')) { e.preventDefault(); A._startCycle(e); return; }
     // ruler scrub
     if (tgt.closest('.arr-ruler') || tgt.closest('.arr-corner')) { A._startScrub(e); return; }
     const ms = tgt.closest('[data-act]');
@@ -702,7 +723,7 @@
       if (d.mode === 'move' && d.newStart != null) {
         d.clip.start = d.newStart;
         const end = d.clip.start + Store.clipDurBeats(d.clip);
-        if (end > Store.project.bars * 4 && Store.project.bars < 32) Store.project.bars = Math.min(32, Math.ceil(end / 4) * 4);
+        Store.expandBarsTo(end);
         d.track.clips.sort((a, b) => a.start - b.start);
         Store.touch();
       } else if (d.mode === 'resize') {
@@ -741,6 +762,145 @@
       A.render();
       U.toast((d.clip.type === 'audio' ? '🎙 ' : '🎹 ') + Store.clipName(d.track, d.clip) + ' 선택 — ✎ 편집 · 양끝 핸들로 트림 · 더블탭으로 열기', 'info');
     }
+  };
+
+  /* ---------- v6: Cycle Loop Region (마디 구간 반복) on the ruler ---------- */
+  A._startCycle = function (e) {
+    const cy = el('arrCycle'); if (!cy) return;
+    const p = Store.project;
+    const hEl = e.target.closest('[data-cyc-handle]');
+    const kind = hEl ? (hEl.dataset.cycHandle === 'start' ? 'l' : 'r') : 'move';
+    const P = px(), barPx = 4 * P, maxBar = p.bars - 1;
+    const s0 = +cy.dataset.startBar || 0, e0 = +cy.dataset.endBar || 0;
+    const startX = e.clientX;
+    const wasOpen = !!A._cycPop;
+    A.closeCyclePop();
+    let moved = false, ns = s0, ne = e0;
+    const move = ev => {
+      const dx = ev.clientX - startX;
+      if (!moved && Math.abs(dx) < 6) return;
+      if (!moved) { moved = true; if (window.Undo) Undo.mark(); }
+      const d = Math.round(dx / barPx);
+      if (kind === 'move') { const span = e0 - s0; ns = U.clamp(s0 + d, 0, maxBar - span); ne = ns + span; }
+      else if (kind === 'l') { ns = U.clamp(s0 + d, 0, e0); ne = e0; }
+      else { ns = s0; ne = U.clamp(e0 + d, s0, maxBar); }
+      p.loopRegion = { enabled: true, startBar: ns, endBar: ne };
+      cy.style.left = (ns * barPx) + 'px';
+      cy.style.width = Math.max(28, (ne - ns + 1) * barPx - 2) + 'px';
+      cy.dataset.startBar = ns; cy.dataset.endBar = ne; cy.dataset.enabled = '1';
+      cy.classList.add('on'); cy.classList.remove('off');
+      const lab = el('arrCycleLab'); if (lab) lab.textContent = '🔁 ' + (ns + 1) + '–' + (ne + 1);
+      Store.touch();
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      if (moved) {
+        A.render();
+        U.toast('🔁 구간 루프 ' + (ns + 1) + '~' + (ne + 1) + '마디 — 루프 ON일 때 이 구간만 반복해요');
+      } else if (!wasOpen) {
+        A.openCyclePop();
+      }
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  };
+
+  A.openCyclePop = function () {
+    A.closeCyclePop();
+    const pop = document.createElement('div');
+    pop.id = 'arrCyclePop'; pop.className = 'cyc-pop';
+    pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '구간 루프 설정');
+    document.body.appendChild(pop);
+    A._cycPop = pop;
+    A.renderCyclePop();
+    pop.addEventListener('click', ev => { ev.stopPropagation(); const b = ev.target.closest('[data-cyc]'); if (b && !b.disabled) A.cycleAct(b.dataset.cyc); });
+    setTimeout(() => {
+      if (!A._cycPop) return;
+      A._cycDoc = ev => {
+        if (pop.contains(ev.target)) return;
+        if (ev.target && ev.target.closest && ev.target.closest('.arr-cycle')) return;
+        A.closeCyclePop();
+      };
+      document.addEventListener('pointerdown', A._cycDoc, true);
+    }, 0);
+  };
+  A.closeCyclePop = function () {
+    if (A._cycDoc) { try { document.removeEventListener('pointerdown', A._cycDoc, true); } catch (_) {} A._cycDoc = null; }
+    if (A._cycPop && A._cycPop.parentNode) A._cycPop.parentNode.removeChild(A._cycPop);
+    A._cycPop = null;
+  };
+  A.renderCyclePop = function () {
+    const pop = A._cycPop; if (!pop) return;
+    const p = Store.project, lr = p.loopRegion || Store.defaultLoopRegion();
+    const s = lr.startBar | 0, e = lr.endBar | 0, bars = p.bars;
+    pop.innerHTML = `<div class="cyc-pop-head"><b>🔁 구간 루프 (Cycle)</b><button class="icon-btn sm" data-cyc="close" aria-label="닫기">✕</button></div>
+      <div class="cyc-pop-row"><span class="cyc-lbl">시작 마디</span>
+        <button class="cyc-step" data-cyc="startDec" ${s <= 0 ? 'disabled' : ''} aria-label="시작 마디 줄이기">−</button>
+        <b class="cyc-val" id="cycStartVal">${s + 1}</b>
+        <button class="cyc-step" data-cyc="startInc" ${s >= e ? 'disabled' : ''} aria-label="시작 마디 늘리기">+</button></div>
+      <div class="cyc-pop-row"><span class="cyc-lbl">끝 마디</span>
+        <button class="cyc-step" data-cyc="endDec" ${e <= s ? 'disabled' : ''} aria-label="끝 마디 줄이기">−</button>
+        <b class="cyc-val" id="cycEndVal">${e + 1}</b>
+        <button class="cyc-step" data-cyc="endInc" ${e >= bars - 1 ? 'disabled' : ''} aria-label="끝 마디 늘리기">+</button></div>
+      <div class="cyc-pop-row"><button class="toggle-chip cyc-toggle ${lr.enabled ? 'on' : ''}" data-cyc="toggle">${lr.enabled ? '구간 루프 ON' : '구간 루프 OFF'}</button>
+        <button class="btn-ghost sm" data-cyc="all" style="flex:0 0 auto">전체 1~${bars}</button></div>
+      <div class="cyc-pop-hint">지금 <b>${s + 1}~${e + 1}마디</b> · 상단 루프 ON일 때 이 구간만 반복돼요. 눈금 위 노란 막대를 양끝으로 끌어 조절할 수도 있어요.</div>`;
+    const cy = el('arrCycle');
+    if (cy) {
+      const r = cy.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+      const pw = pop.offsetWidth, ph = pop.offsetHeight;
+      pop.style.left = Math.round(Math.min(vw - pw - 8, Math.max(8, r.left))) + 'px';
+      let top = r.bottom + 6; if (top + ph > vh - 8) top = Math.max(8, r.top - ph - 6);
+      pop.style.top = Math.round(top) + 'px';
+    }
+  };
+  A.cycleAct = function (act) {
+    const p = Store.project, lr = p.loopRegion || Store.defaultLoopRegion();
+    const s = lr.startBar | 0, e = lr.endBar | 0, maxBar = p.bars - 1;
+    if (act === 'close') { A.closeCyclePop(); return; }
+    if (act === 'toggle') {
+      Store.setLoopRegion({ enabled: !lr.enabled });
+      const on = p.loopRegion.enabled, s2 = p.loopRegion.startBar + 1, e2 = p.loopRegion.endBar + 1;
+      A.render(); A.renderCyclePop();
+      U.toast(on ? ('🔁 구간 루프 ON · ' + s2 + '~' + e2 + '마디 반복' + (p.loop ? '' : ' (상단 루프 버튼도 켜 주세요)')) : '구간 루프 OFF — 전체 곡 반복');
+      return;
+    }
+    if (act === 'all') { Store.setLoopRegion({ startBar: 0, endBar: maxBar, enabled: true }); A.render(); A.renderCyclePop(); U.toast('🔁 구간 루프 ON · 전체 1~' + p.bars + '마디'); return; }
+    if (act === 'startDec') Store.setLoopRegion({ startBar: s - 1 });
+    else if (act === 'startInc') Store.setLoopRegion({ startBar: Math.min(e, s + 1) });
+    else if (act === 'endDec') Store.setLoopRegion({ endBar: Math.max(s, e - 1) });
+    else if (act === 'endInc') Store.setLoopRegion({ endBar: Math.min(maxBar, e + 1) });
+    A.render(); A.renderCyclePop();
+  };
+
+  /* ---------- v6: Take switcher (Takes loop recording) ---------- */
+  A.activeTakeTrack = function () {
+    const f = Store.ui.selectedClipId ? Store.findClip(Store.ui.selectedClipId) : null;
+    return f ? f.track : (Store.armed() || null);
+  };
+  A.renderTakeRow = function () {
+    const host = el('arrTakeRow'); if (!host) return;
+    const t = A.activeTakeTrack();
+    const takes = t ? (t.clips || []).filter(c => c.take != null).sort((a, b) => a.take - b.take) : [];
+    if (!t || !takes.length) { host.hidden = true; host.innerHTML = ''; return; }
+    host.hidden = false;
+    host.innerHTML = `<span class="take-lab">테이크</span>` + takes.map(c =>
+      `<button class="take-chip ${!c.mute ? 'on' : ''}" data-take-clip="${c.id}" data-take-n="${c.take}" aria-pressed="${!c.mute}" title="탭해서 이 테이크만 활성화 (나머지는 음소거)">Take ${c.take}${c.mute ? ' 🔇' : ' ●'}</button>`).join('') +
+      `<span class="take-hint">탭 = 이 테이크만 재생</span>`;
+  };
+  A.activateTake = function (clipId) {
+    const f = Store.findClip(clipId); if (!f || f.clip.take == null) return;
+    if (window.Undo) Undo.mark();
+    const track = f.track;
+    for (const c of track.clips || []) if (c.take != null) c.mute = (c.id !== clipId);
+    Store.touch();
+    Store.saveUi();
+    A.render();
+    if (window.Mic && Store.ui.subview === 'mic') { try { Mic.render(); } catch (_) {} }
+    U.toast('🎙 Take ' + f.clip.take + ' 활성 — 나머지 테이크는 음소거');
   };
 
   A._startScrub = function (e) {
@@ -794,6 +954,14 @@
     }
     const cv = live.querySelector('.clip-cv');
     if (cv) drawRecLiveCanvas(cv, track, clip, sb, eb, now);
+    // v6: keep the live-rec clip label visible — never hidden behind the sticky track header
+    const lab = live.querySelector('.clip-label');
+    const sc0 = A.scroll;
+    if (lab && sc0) {
+      const liveLeft = hw + sb * P;
+      const visLeft = sc0.scrollLeft + hw; // content-x of the sticky header's right edge
+      lab.style.left = Math.max(6, Math.round(visLeft - liveLeft + 8)) + 'px';
+    }
     // gentle follow-scroll so the moving playhead (and recording row) always stays in view
     const sc = A.scroll;
     if (sc && sc.clientWidth) {
@@ -907,6 +1075,7 @@
           else U.toast('이 트랙에는 편집할 클립이 없어요 — ＋ 빈 클립으로 만드세요');
         }
         else if (act === 'mpc') { Store.ui.mpcDrumId = t.id; Store.ui.armedTrackId = t.id; if (window.App) App.setView('mpc'); }
+        else if (act === 'fx') { if (window.App) App.openTrackFx(t.id, 'arrange'); }
       }
       const ae = e.target.closest('[data-audio-edit]');
       if (ae) { Store.ui.micClipId = ae.dataset.audioEdit; if (window.App) App.setSub('mic'); if (window.Mic) Mic.render(); }
@@ -953,6 +1122,7 @@
         ${t.type !== 'audio' ? `<button class="btn-ghost sm" data-i="addclip">＋ 빈 클립</button>` : ''}
         ${hasMidi ? `<button class="btn-ghost sm" data-i="roll">피아노 롤</button>` : ''}
         ${t.type === 'drum' ? `<button class="btn-ghost sm" data-i="mpc">MPC에서 열기</button>` : ''}
+        <button class="btn-ghost sm insp-fxbtn" data-i="fx" title="이 트랙 INSERT FX 열기 — 닫으면 바로 편곡으로 돌아와요">🎛 FX</button>
       </div>
     </div>`;
     // sliders

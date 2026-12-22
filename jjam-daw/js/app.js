@@ -13,7 +13,7 @@
      with one finger and tapping the nav with another), the browser fires a synthetic click at
      the finger's coordinates on the NEW view — hitting random chips. Remember the touch
      sequence at switch time and swallow a click that came from that same old touch. */
-  let _touchSeq = 0, _ghostTouchSeq = -1, _ghostUntil = 0;
+  let _touchSeq = 0, _ghostTouchSeq = -1, _ghostUntil = 0, _lastPtrType = '';
 
   App.init = function () {
     Store.load();
@@ -43,6 +43,7 @@
     el('btnRec').addEventListener('click', () => { App.toggleRec(); });
     el('btnHome').addEventListener('click', () => { Transport.home(); App.onBeat(Transport.playhead); });
     el('btnLoop').addEventListener('click', () => { if (window.Undo) Undo.mark(); Store.project.loop = !Store.project.loop; Store.touch(true); App.updateTransport(); if (Store.ui.view === 'tracks' && Store.ui.subview === 'arrange') Arrange.render(); });
+    el('recLoopModeBtn').addEventListener('click', () => App.cycleRecLoopMode());
     el('btnMetro').addEventListener('click', () => {
       if (window.Undo) Undo.mark();
       Store.project.metronome = !Store.project.metronome; Store.touch(true);
@@ -74,8 +75,21 @@
     window.addEventListener('pagehide', () => { try { Store.persistNow(); } catch (_) {} });
     // iOS notification shade / app switcher / swipe-up can swallow pointerup — never leave notes/FX hanging
     document.addEventListener('touchstart', () => { _touchSeq++; }, { capture: true, passive: true });
+    // v6: iOS Safari long-press magnifier loupe / callout guard on pure pointer-driven performance surfaces.
+    // preventDefault on touchstart still lets pointerdown/pointermove/pointerup run (multi-touch playing, glissando, slides),
+    // while blocking the native long-press loupe, text selection and double-tap zoom.
+    const _noLoupeSel = '.keyboard, .mp-keys, .padgrid, #chordPads, .xy-pad, .bend-strip, #fxEqCurve';
+    document.addEventListener('touchstart', e => {
+      const t = e.target;
+      if (t && t.closest && t.closest(_noLoupeSel)) { if (e.cancelable) e.preventDefault(); }
+    }, { passive: false, capture: true });
+    document.addEventListener('selectstart', e => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (!/INPUT|TEXTAREA|SELECT/.test(tag)) e.preventDefault();
+    }, { capture: true });
+    document.addEventListener('pointerdown', e => { _lastPtrType = e.pointerType || 'mouse'; }, true);
     document.addEventListener('click', e => {
-      if (_ghostUntil && performance.now() < _ghostUntil && _touchSeq <= _ghostTouchSeq) {
+      if (_ghostUntil && performance.now() < _ghostUntil && _touchSeq <= _ghostTouchSeq && _lastPtrType !== 'mouse') {
         e.preventDefault(); e.stopPropagation(); _ghostUntil = 0;
       }
     }, true);
@@ -95,6 +109,38 @@
     });
     // debug/test hooks
     window.JJAM = { App, Store, Engine, Transport, Piano, Mpc: window.Mpc, Arrange, Roll, Mixer, Mic, XyFx, Project, Library, Help, Loops, Hotkeys: window.Hotkeys, JJAMTheme: window.JJAMTheme };
+  };
+
+  /** v6: which loop-recording kind applies to the current screen (for the topbar 쌓기/테이크 toggle). */
+  App.recLoopKindNow = function () {
+    const v = Store.ui.view, sub = Store.ui.subview;
+    if (v === 'tracks' && sub === 'mic') return 'mic';
+    if (v === 'mpc') return 'drum';
+    return 'midi';
+  };
+  App.recLoopModeNow = function () {
+    const m = Store.ui.recLoopMode;
+    if (m === 'overdub' || m === 'takes') return m;
+    return App.recLoopKindNow() === 'mic' ? 'takes' : 'overdub';
+  };
+  App.cycleRecLoopMode = function () {
+    const cur = App.recLoopModeNow();
+    const next = cur === 'overdub' ? 'takes' : 'overdub';
+    Store.ui.recLoopMode = next; Store.saveUi();
+    App.updateTransport();
+    U.toast(next === 'overdub'
+      ? '🔁 루프 녹음 · 쌓기(Overdub) — 한 클립에 겹쳐 쌓고, 다음 패스부터 바로 재생돼요'
+      : '🔁 루프 녹음 · 테이크(Takes) — 패스마다 Take가 새로 생기고 이전 테이크는 자동 음소거돼요');
+  };
+
+  /** v6: open a track's INSERT FX panel directly from the Arrange inspector and return cleanly to Arrange on close. */
+  App.openTrackFx = function (trackId, returnSub) {
+    if (!window.Mixer) return;
+    App.releaseAllInputs();
+    Store.ui.mixFxTrackId = trackId; Store.ui.fxPanel = 'track'; Store.ui.fxOpen = true; Store.saveUi();
+    if (!(Store.ui.view === 'tracks' && Store.ui.subview === 'mixer')) { App.setView('tracks'); App.setSub('mixer'); }
+    Mixer._returnSub = returnSub || null;
+    Mixer.render();
   };
 
   App.nudgeBpm = function (d) {
@@ -151,6 +197,7 @@
     if (Store.ui.view === 'tracks') { if (Store.ui.subview === 'mixer') Mixer.hide(); if (Store.ui.subview === 'mic') Mic.hide(); }
     if (Store.ui.view === 'xyfx' && name !== 'xyfx') { XyFx.hide(); }
     if (Store.ui.view === 'library') Library.hide();
+    if (name !== 'tracks' && window.Mixer) { Mixer._returnSub = null; }
     Store.ui.view = name;
     U.$$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
     U.$$('#nav [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === name));
@@ -170,6 +217,7 @@
     const prev = Store.ui.subview;
     if (Store.ui.view !== 'tracks') { Store.ui.view = 'tracks'; U.$$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-tracks')); U.$$('#nav [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === 'tracks')); document.body.dataset.view = 'tracks'; }
     if (prev === 'mixer' && sub !== 'mixer') Mixer.hide();
+    if (prev === 'mixer' && sub !== 'mixer' && window.Mixer) Mixer._returnSub = null;
     if (prev === 'mic' && sub !== 'mic') Mic.hide();
     Store.ui.subview = sub;
     U.$$('#tracksSubtabs [data-sub]').forEach(b => b.classList.toggle('on', b.dataset.sub === sub));
@@ -275,6 +323,15 @@
     el('bpmVal').textContent = p.bpm;
     el('projName').textContent = p.name;
     el('btnLoop').classList.toggle('on', !!p.loop);
+    const rlm = el('recLoopModeBtn'), rlmT = el('recLoopModeTxt');
+    if (rlm && rlmT) {
+      const mode = App.recLoopModeNow();
+      rlmT.textContent = mode === 'takes' ? '테이크' : '쌓기';
+      rlm.classList.toggle('takes', mode === 'takes');
+      rlm.classList.toggle('on', mode === 'takes');
+      rlm.setAttribute('aria-pressed', mode === 'takes' ? 'true' : 'false');
+      rlm.title = '루프 반복 녹음 모드: ' + (mode === 'takes' ? '테이크(Takes) — 패스마다 새 테이크' : '쌓기(Overdub) — 한 클립에 겹쳐 녹음') + ' · 탭해서 전환';
+    }
     if (el('btnMetro')) { el('btnMetro').classList.toggle('on', !!p.metronome); el('btnMetro').setAttribute('aria-pressed', p.metronome ? 'true' : 'false'); }
     const anySolo = p.tracks.some(t => t.solo);
     const soloN = p.tracks.filter(t => t.solo).length;
@@ -331,6 +388,7 @@
       if (window.Transport && Transport.recording && Roll.isOpen && Roll.isOpen() && Roll.onRecFrame) { try { Roll.onRecFrame(beat); } catch (_) {} }
     }
     if (window.XyFx) XyFx.onBeat(beat);
+    if (Store.ui.view === 'mpc' && window.Mpc && Mpc.onBeat) { try { Mpc.onBeat(beat); } catch (_) {} }
     if (window.Transport && Transport.recording) App.updateRecPill();
   };
 
@@ -351,6 +409,7 @@
       App._stateSig = sig;
       App._syncRecUI();
       if (Store.ui.view === 'mpc') Mpc.render();
+      if (Store.ui.view === 'xyfx' && window.XyFx) { try { XyFx.render(); } catch (_) {} }
       if (Store.ui.view === 'tracks' && Store.ui.subview === 'mixer') { /* nothing */ }
     }
     App._raf = requestAnimationFrame(App._loop);

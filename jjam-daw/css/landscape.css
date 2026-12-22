@@ -317,7 +317,7 @@ body.embed-instrument #keyboard { min-height: 0; border-radius: 11px; box-shadow
 body.embed-instrument .wkey { padding-bottom: 6px; }
 body.embed-instrument .wkey.root::after { bottom: 20px; }
 body.embed-instrument #view-mpc .mpc-wrap { padding: 5px 6px 6px; }
-body.embed-instrument #view-mpc .mpc-side, body.embed-instrument #view-mpc .mpc-modebar { display: none !important; }
+body.embed-instrument #view-mpc .mpc-side, body.embed-instrument #view-mpc .mpc-modebar, body.embed-instrument #view-mpc .mpc-snaprow { display: none !important; }
 body.embed-instrument #view-mpc .padgrid { min-height: 0; gap: 5px; }
 body.embed-instrument #view-mpc .mpad { border-radius: 11px; padding: 4px 6px; }
 body.embed-instrument #view-mpc .mpad b { font-size: 11px; }
@@ -379,4 +379,35 @@ body.embed-tracks #embedBar { border-radius: 0; border-left: none; border-right:
 }
 @media (max-width: 430px) and (orientation: portrait) {
   .step-legend { display: none; }
+}
+
+/* ================= v6 LANDSCAPE / DESKTOP POLISH ================= */
+@media (orientation: landscape) and (max-height: 540px) {
+  .arr-cycle { top: 9px; height: 20px; font-size: 9px; }
+  .arr-cycle .cyc-handle { width: 20px; }
+  #mpcSnapRow .chip.sm { min-height: 24px; padding: 3px 8px; font-size: 10px; }
+  .msr-note { display: none; }
+  .take-chip { min-height: 26px; padding: 3px 10px; font-size: 10px; }
+  .fxp-byp, .fxp-mp { min-height: 24px; padding: 3px 6px; font-size: 9px; }
+  .fx-pch { min-height: 26px; padding: 4px 7px; font-size: 9px; }
+  #fxEqCurve { height: 58px; }
+  body.mp-open.mp-host-mixer #sub-mixer { padding-bottom: calc(var(--mp-h) + 4px); }
+  body.mp-open.mp-host-mixer .mixer-body { grid-template-columns: minmax(0, 1fr) 316px 62px; }
+  body.mp-open.mp-host-mixer .fxp-head .fxp-close.btn-ghost.sm { min-height: 24px; padding: 3px 7px; font-size: 9.5px; }
+  body.mp-open.mp-host-mixer .ms-panv.pan-reset { min-height: 22px; padding: 1px 6px; }
+  body.mp-open.mp-host-xyfx .xy-wrap { padding-bottom: calc(var(--mp-h) + 8px); }
+  /* v5 polish → v6: larger Roll grid breathing room while the shared dock is open on landscape */
+  body.mp-open.mp-host-roll #sub-roll .roll-panel { padding-bottom: calc(var(--mp-h) + 2px); gap: 2px; padding-top: 2px; }
+  body.mp-open.mp-host-roll #sub-roll .roll-head { display: none; }
+  body.mp-open.mp-host-roll .roll-tools { row-gap: 2px; gap: 2px; }
+  body.mp-open.mp-host-roll .roll-notebar { min-height: 16px; }
+  body.mp-open.mp-host-roll .roll-main { min-height: 120px; }
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  #fxEqCurve { height: 92px; }
+  .fx-pch { min-height: 32px; font-size: 11px; }
+  .mpc-snaprow { gap: 6px; }
+  #mpcSnapRow .chip.sm { min-height: 30px; padding: 5px 11px; font-size: 12px; }
+  .take-chip { min-height: 34px; }
+  .cyc-step { width: 42px; height: 42px; }
 }

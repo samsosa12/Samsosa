@@ -36,7 +36,7 @@
       <div class="pf-row">
         <label>템포</label><button class="icon-btn sm" id="pjBpmDown">−</button><b class="mono" id="pjBpmVal">${p.bpm} BPM</b><button class="icon-btn sm" id="pjBpmUp">+</button><button class="btn-ghost sm" id="pjTap" title="박자에 맞춰 두드리면 BPM이 맞춰져요">🥁 TAP</button>
         <span class="sep"></span><label>마디</label>
-        <div class="chiprow">${[4, 8, 16, 32].map(b => `<button class="chip sm ${p.bars === b ? 'on' : ''}" data-pjbars="${b}">${b}마디</button>`).join('')}</div>
+        <div class="chiprow" id="pjBarsRow">${Store.BAR_STEPS.map(b => `<button class="chip sm ${p.bars === b ? 'on' : ''}" data-pjbars="${b}">${b}마디</button>`).join('')}</div>
       </div>
       <div class="pf-row">
         <label>스윙</label><div class="pj-sl" id="pjSwing"></div><b id="pjSwingV">${Math.round((p.swing || 0) * 100)}%</b>
@@ -147,7 +147,13 @@
     if (e.target.closest('#pjNewEmpty')) { Store.newProject('empty'); Pj.render(); if (window.App) { App.setView('tracks'); App.setSub('arrange'); App.updateTransport(); } U.toast('빈 프로젝트를 만들었어요'); return; }
     if (e.target.closest('#pjNewDemo')) { Store.newProject('demo'); Pj.render(); if (window.App) { App.updateTransport(); App.refreshVisible(); } U.toast('스타터 비트를 불러왔어요'); return; }
     const bars = e.target.closest('[data-pjbars]');
-    if (bars) { if (window.Undo) Undo.mark(); p.bars = +bars.dataset.pjbars; Store.touch(true); Pj.render(); if (window.Arrange) Arrange.render(); if (window.Mpc) Mpc.render(); return; }
+    if (bars) {
+      if (window.Undo) Undo.mark();
+      p.bars = +bars.dataset.pjbars;
+      // keep the custom cycle loop region inside the new song length
+      if (p.loopRegion) { const mx = p.bars - 1; p.loopRegion.startBar = Math.min(p.loopRegion.startBar | 0, mx); p.loopRegion.endBar = Math.max(p.loopRegion.startBar, Math.min(p.loopRegion.endBar | 0, mx)); }
+      Store.touch(true); Pj.render(); if (window.Arrange) Arrange.render(); if (window.Mpc) Mpc.render(); return;
+    }
     if (e.target.closest('#pjBpmDown')) { const n = U.clamp(p.bpm - 1, 40, 220); if (n !== p.bpm) { if (window.Undo) Undo.markCoalesced('bpm', 450); p.bpm = n; Store.touch(true); } Pj.render(); if (window.App) App.updateTransport(); return; }
     if (e.target.closest('#pjBpmUp')) { const n = U.clamp(p.bpm + 1, 40, 220); if (n !== p.bpm) { if (window.Undo) Undo.markCoalesced('bpm', 450); p.bpm = n; Store.touch(true); } Pj.render(); if (window.App) App.updateTransport(); return; }
     if (e.target.closest('#pjLoop')) { if (window.Undo) Undo.mark(); p.loop = !p.loop; Store.touch(true); Pj.render(); if (window.Arrange) Arrange.render(); if (window.App) App.updateTransport(); return; }

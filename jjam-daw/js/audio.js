@@ -781,31 +781,33 @@
     const fx = track.fx || {};
     const eq = fx.eq || [0, 0, 0, 0];
     const comp = fx.comp || { on: false, thr: -18, ratio: 3, atk: 10, rel: 140 };
+    const bypass = !!fx.bypass;
     const audible = !track.mute && (info.ignoreSolo || !info.anySolo || track.solo);
-    const snap = JSON.stringify([fx.sat, fx.crush, fx.wow, eq, comp, fx.reverb, fx.delay, track.volDb, track.pan, audible]);
+    const snap = JSON.stringify([fx.sat, fx.crush, fx.wow, eq, comp, fx.reverb, fx.delay, bypass, track.volDb, track.pan, audible]);
     if (!force && strip._snap === snap) return;
     strip._snap = snap;
 
-    const satDb = clamp(fx.sat || 0, 0, 24);
+    // v6: FX bypass keeps all slider values in the model but routes the dry signal (EQ flat · comp off · no color/sends)
+    const satDb = bypass ? 0 : clamp(fx.sat || 0, 0, 24);
     strip.sat.curve = makeSatCurve(satDb);
     strip.satComp.gain.value = satDb > 0.05 ? 1 / Math.sqrt(Math.pow(10, satDb / 20)) : 1;
-    strip.crush.curve = makeCrushCurve(fx.crush || 0);
-    for (let i = 0; i < 4; i++) strip.eq[i].gain.value = clamp(+eq[i] || 0, -12, 12);
+    strip.crush.curve = makeCrushCurve(bypass ? 0 : (fx.crush || 0));
+    for (let i = 0; i < 4; i++) strip.eq[i].gain.value = bypass ? 0 : clamp(+eq[i] || 0, -12, 12);
     strip.comp.threshold.value = clamp(comp.thr, -60, 0);
     strip.comp.ratio.value = clamp(comp.ratio, 1, 20);
     strip.comp.attack.value = clamp(comp.atk, 0, 200) / 1000;
     strip.comp.release.value = clamp(comp.rel, 5, 1000) / 1000;
-    const on = !!comp.on;
+    const on = !bypass && !!comp.on;
     strip.dry.gain.value = on ? 0 : 1;
     const makeup = on ? Math.pow(10, ((-clamp(comp.thr, -60, 0)) * (1 - 1 / clamp(comp.ratio, 1, 20)) * 0.28) / 20) : 0;
     strip.compGain.gain.value = makeup;
     strip.gate.gain.value = audible ? 1 : 0;
     strip.fader.gain.value = dbToLin(clamp(track.volDb == null ? -4 : track.volDb, -60, 12));
     strip.pan.pan.value = clamp(track.pan || 0, -1, 1);
-    strip.revSend.gain.value = clamp(fx.reverb || 0, 0, 1) * 0.9;
-    strip.dlySend.gain.value = clamp(fx.delay || 0, 0, 1) * 0.8;
+    strip.revSend.gain.value = bypass ? 0 : clamp(fx.reverb || 0, 0, 1) * 0.9;
+    strip.dlySend.gain.value = bypass ? 0 : clamp(fx.delay || 0, 0, 1) * 0.8;
     strip.wowDelay.delayTime.value = 0.012;
-    const wow = clamp(fx.wow || 0, 0, 1);
+    const wow = bypass ? 0 : clamp(fx.wow || 0, 0, 1);
     strip.wowG1.gain.value = wow * 0.0032;
     strip.wowG2.gain.value = wow * 0.0014;
   }

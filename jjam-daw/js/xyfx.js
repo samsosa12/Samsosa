@@ -58,6 +58,16 @@
       U.toast(Store.ui.xyLatch ? 'LATCH 고정 — 손을 떼도 유지돼요' : 'LATCH 해제 — 손을 떼면 원래대로 돌아와요');
     });
     el('xyRecBtn').addEventListener('click', () => X.toggleRec());
+    // v6: shared MiniPiano dock + live MIDI key record right in the FX tab
+    el('xyMiniPianoBtn').addEventListener('click', () => { if (window.MiniPiano) { MiniPiano.toggle(); X.render(); } });
+    el('xyKeyRecBtn').addEventListener('click', () => {
+      if (Transport.recording) { Transport.endRec(); if (window.App) App.updateTransport(); X.render(); return; }
+      if (window.Mic && Mic.isRecording()) { Mic.stop(); return; }
+      if (window.Undo) Undo.mark();
+      const t = Store.armedSynth() || Store.project.tracks.find(x => x.type === 'synth') || Store.ensureSynthTrack();
+      Transport.startRecOn(t).then(() => { if (window.App) App.updateTransport(); X.render(); });
+      U.toast('● 건반 녹음 — 건반을 치면서 다른 손으로 XY 패드를 움직여 보세요');
+    });
     el('xyClearBtn').addEventListener('click', () => {
       if (window.Undo) Undo.mark();
       Store.project.fxAuto = null; Store.touch();
@@ -171,6 +181,10 @@
       info.innerHTML = `자동화 있음 · <b>${MODES[auto.mode] ? MODES[auto.mode].kr : auto.mode}</b> · 포인트 ${auto.points.length}개 · 길이 ${(Math.max(...auto.points.map(p => p.beat))).toFixed(1)}박`;
     } else info.textContent = '자동화 없음 — ● 모션 녹음을 켜고 패드를 움직이면 타임라인에 기록돼요';
     el('xyClearBtn').disabled = !(auto && auto.points && auto.points.length);
+    const kr = el('xyKeyRecBtn');
+    if (kr) { const on = !!Transport.recording; kr.classList.toggle('on', on); kr.textContent = on ? '■ 건반 녹음 중지' : '● 건반 녹음'; }
+    const mb = el('xyMiniPianoBtn');
+    if (mb) { const on = !!(window.MiniPiano && MiniPiano.isOpen()); mb.classList.toggle('on', on); mb.setAttribute('aria-pressed', on ? 'true' : 'false'); }
     if (!X.touching) { el('xyDot').style.left = ((auto && auto.points && auto.points.length && Transport.playing ? X._autoVisX : X.x) * 100) + '%'; el('xyDot').style.top = ((1 - (auto && auto.points && auto.points.length && Transport.playing ? X._autoVisY : X.y)) * 100) + '%'; }
   };
 

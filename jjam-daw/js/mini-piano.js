@@ -20,9 +20,18 @@
   function octave() { return U.clamp(Store.ui.octave || 4, 1, 5); }
   function midiBase() { return 12 * (octave() + 1); }
   function hostName() {
+    if (Store.ui.view === 'xyfx') return 'xyfx';
     if (Store.ui.view !== 'tracks') return null;
     const sub = Store.ui.subview;
+    if (sub === 'mixer') return Store.ui.fxOpen || U.isWideSplit() ? 'mixer' : null;
     return (sub === 'arrange' || sub === 'roll') ? sub : null;
+  }
+  /** v6: mixer INSERT FX audition — play the track whose FX panel is open (when it is a playable synth/sampler). */
+  function mixerTrack() {
+    if (Store.ui.view !== 'tracks' || Store.ui.subview !== 'mixer') return null;
+    const t = Store.ui.mixFxTrackId ? Store.track(Store.ui.mixFxTrackId) : null;
+    if (t && (t.type === 'synth' || t.type === 'sampler')) return t;
+    return null;
   }
 
   MP.isOpen = function () { return !!Store.ui.miniPiano; };
@@ -34,6 +43,8 @@
       const rt = Store.track(Transport.recTrackId);
       if (rt && rt.type !== 'audio') return rt;
     }
+    const mt = mixerTrack();
+    if (mt) return mt;
     if (Store.ui.view === 'tracks' && Store.ui.subview === 'roll' && window.Roll && Roll.clipId) {
       const f = Store.findClip(Roll.clipId);
       if (f && (f.track.type === 'synth' || f.track.type === 'sampler')) return f.track;
@@ -41,12 +52,14 @@
     return Store.armedSynth() || Store.project.tracks.find(t => t.type === 'synth') || Store.project.tracks.find(t => t.type === 'sampler') || null;
   };
 
-  /** Resolve the playable track for key presses: rec track → Roll clip track → armed synth → first synth → new. */
+  /** Resolve the playable track for key presses: rec track → Mixer FX track → Roll clip track → armed synth → first synth → new. */
   MP.targetTrack = function () {
     if (window.Transport && Transport.recording && Transport.recMode === 'midi' && Transport.recTrackId) {
       const rt = Store.track(Transport.recTrackId);
       if (rt && rt.type !== 'audio') return rt;
     }
+    const mt = mixerTrack();
+    if (mt) { if (Store.ui.armedTrackId !== mt.id) { Store.ui.armedTrackId = mt.id; Store.saveUi(); } return mt; }
     if (Store.ui.view === 'tracks' && Store.ui.subview === 'roll' && window.Roll && Roll.clipId) {
       const f = Store.findClip(Roll.clipId);
       if (f && (f.track.type === 'synth' || f.track.type === 'sampler')) {
@@ -183,7 +196,7 @@
     if (!show) {
       if (MP._wasShown) MP.releaseAll();
       if (!d.hidden) d.hidden = true;
-      document.body.classList.remove('mp-open', 'mp-host-arrange', 'mp-host-roll');
+      document.body.classList.remove('mp-open', 'mp-host-arrange', 'mp-host-roll', 'mp-host-xyfx', 'mp-host-mixer');
       MP._wasShown = false;
     } else {
       const host = hostName();
@@ -191,6 +204,8 @@
       document.body.classList.add('mp-open');
       document.body.classList.toggle('mp-host-arrange', host === 'arrange');
       document.body.classList.toggle('mp-host-roll', host === 'roll');
+      document.body.classList.toggle('mp-host-xyfx', host === 'xyfx');
+      document.body.classList.toggle('mp-host-mixer', host === 'mixer');
       const nav = el('nav');
       const navH = (nav && getComputedStyle(nav).display !== 'none') ? Math.round(nav.getBoundingClientRect().height) : 0;
       d.style.bottom = navH + 'px';
@@ -198,7 +213,7 @@
       MP.renderHeader();
       MP._wasShown = true;
     }
-    U.$$('#arrToolsRow [data-arrtool="minipiano"], #rollMiniPianoBtn').forEach(b => {
+    U.$$('#arrToolsRow [data-arrtool="minipiano"], #rollMiniPianoBtn, #xyMiniPianoBtn, #mixFxMiniPianoBtn').forEach(b => {
       b.classList.toggle('on', MP.isOpen());
       b.setAttribute('aria-pressed', MP.isOpen() ? 'true' : 'false');
     });
@@ -208,7 +223,7 @@
     const next = force == null ? !MP.isOpen() : !!force;
     Store.ui.miniPiano = next; Store.saveUi();
     if (!next) { MP.releaseAll(); U.toast('🎹 미니 건반 닫힘', 'info'); }
-    else U.toast('🎹 미니 건반 열림 — 편곡·피아노 롤 아래에서 바로 연주·녹음', 'info');
+    else U.toast('🎹 미니 건반 열림 — 건반으로 연주하며 EQ · FX를 실시간으로 들어보세요', 'info');
     MP.sync();
     return next;
   };

@@ -38,6 +38,17 @@
     el('micFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) Mi.loadFile(f); e.target.value = ''; });
     el('micLibBtn').addEventListener('click', () => { if (window.App) App.openLibrary(); });
     el('micClipCtl').addEventListener('click', e => {
+      const tk = e.target.closest('[data-take-clip]');
+      if (tk) {
+        const id = tk.dataset.takeClip; const f = Store.findClip(id); if (!f) return;
+        if (window.Undo) Undo.mark();
+        for (const c of f.track.clips || []) if (c.take != null) c.mute = (c.id !== id);
+        Store.touch(); Store.ui.micClipId = id;
+        Mi.render();
+        if (window.Arrange) { try { Arrange.render(); } catch (_) {} }
+        U.toast('🎙 Take ' + f.clip.take + ' 활성 — 나머지 테이크는 음소거');
+        return;
+      }
       if (e.target.closest('#micAudition')) { Mi.audition(); return; }
       if (e.target.closest('#micRevBtn')) { const f = currentClip(); if (f) { Store.reverseClip(f.clip.id); Mi.render(); if (window.Arrange) Arrange.redrawClips(); U.toast(f.clip.reverse ? '클립 반전' : '반전 해제'); } return; }
       if (e.target.closest('#micPitchReset')) {
@@ -96,7 +107,9 @@
     const { track, clip } = f;
     const data = Store.audioCache.get(clip.audioId);
     const dur = data ? data.duration : 0;
-    host.innerHTML = `<div class="mc-head"><b>${U.esc(Store.clipName(track, clip))}</b><span class="muted">${U.esc(track.name)} · ${dur.toFixed(1)}초${clip.reverse ? ' · ↺ 반전' : ''}</span></div>
+    const takes = (track.clips || []).filter(c => c.take != null).sort((a, b) => a.take - b.take);
+    const takeRow = takes.length ? `<div class="take-row mic-take-row" id="micTakeRow"><span class="take-lab">테이크</span>${takes.map(c => `<button class="take-chip ${!c.mute ? 'on' : ''}" data-take-clip="${c.id}" data-take-n="${c.take}" aria-pressed="${!c.mute}" title="탭해서 이 테이크만 활성화">Take ${c.take}${c.mute ? ' 🔇' : ' ●'}</button>`).join('')}</div>` : '';
+    host.innerHTML = `<div class="mc-head"><b>${U.esc(Store.clipName(track, clip))}</b><span class="muted">${U.esc(track.name)} · ${dur.toFixed(1)}초${clip.reverse ? ' · ↺ 반전' : ''}</span></div>${takeRow}
       <div class="mc-row"><label>트림 시작</label><div class="mc-sl" id="mcTrimA"></div><b id="mcTrimAv">${(clip.inPoint || 0).toFixed(2)}s</b></div>
       <div class="mc-row"><label>트림 끝</label><div class="mc-sl" id="mcTrimB"></div><b id="mcTrimBv">${(clip.outPoint == null ? dur : clip.outPoint).toFixed(2)}s</b></div>
       <div class="mc-row"><label>게인</label><div class="mc-sl" id="mcGain"></div><b id="mcGainV">${U.fmtDb(U.linToDb(clip.gain == null ? 1 : clip.gain))}</b></div>
@@ -263,8 +276,8 @@
     Mi.counting = false;
     if (!Mi.stream) { Mi.render(); return; }
     // start transport playback so you can record over the beat
-    Transport.play(Transport.playhead);
-    Mi.captureStartBeat = Transport.playhead;
+    await Transport.play(Transport.playhead);
+    Mi.captureStartBeat = Transport.startBeat != null ? Transport.startBeat : Transport.playhead;
     try {
       const proc = ac.createScriptProcessor(4096, 1, 1);
       const zero = ac.createGain(); zero.gain.value = 0;
@@ -282,13 +295,94 @@
       proc.connect(zero); zero.connect(ac.destination);
       Mi.processor = proc; Mi.zeroGain = zero;
       Mi.recording = true;
-      Mi.setState('● 녹음 중', 'rec');
+      // v6: loop recording (Overdub 쌓기 / Takes 테이크) — the capture is segmented at every loop boundary
+      Mi._loopRec = !!(Transport.loopActive && Store.project.loop);
+      Mi._recLoopMode = Mi._loopRec ? Transport.loopKind('mic') : null;
+      Mi._segStartAc = ac.currentTime;
+      Mi._segCount = 0;
+      if (Mi._loopRec) {
+        const rg = Transport.loopRange();
+        const k = Math.floor((Transport.startBeat - rg.a) / rg.L + 1e-9) + 1;
+        Mi._nextWrapLin = rg.a + k * rg.L;
+      } else Mi._nextWrapLin = Infinity;
+      Mi.setState('● 녹음 중' + (Mi._loopRec ? (' · ' + (Mi._recLoopMode === 'takes' ? '테이크' : '쌓기')) : ''), 'rec');
       Mi.render();
     } catch (e) {
       Mi.recording = false;
       Mi.setState('녹음 시작 실패', 'err');
       Mi.render();
     }
+  };
+
+  function splitChunks(chunks, cut) {
+    const head = []; let left = cut; let i = 0;
+    for (; i < chunks.length; i++) {
+      const c = chunks[i];
+      if (left >= c.length) { head.push(c); left -= c.length; }
+      else if (left > 0) { head.push(c.subarray(0, left)); chunks[i] = c.subarray(left); left = 0; break; }
+      else break;
+    }
+    return { head, tail: chunks.slice(i) };
+  }
+
+  /** Finalize one loop-pass audio segment (Overdub)·or take (Takes) into a timeline clip at the cycle start. */
+  Mi._finalizeSegment = function (chunks, isLast) {
+    let total = 0; for (const c of chunks) total += c.length;
+    if (total < 512) return null;
+    const ac = Engine.ac(); const sr = ac.sampleRate;
+    const data = new Float32Array(total); let off = 0; for (const c of chunks) { data.set(c, off); off += c.length; }
+    const audioId = U.uid('a'); const durSec = total / sr;
+    Store.addAudioRecord(audioId, [data], sr);
+    const track = Store.ensureVocalTrack();
+    const rg = Transport.loopRange(); const bd = 60 / (Store.project.bpm || 90);
+    const mode = Mi._recLoopMode || 'overdub';
+    let take = null;
+    if (mode === 'takes') {
+      let mx = 0; for (const c of track.clips || []) if (c.take) mx = Math.max(mx, c.take | 0);
+      take = mx + 1;
+      for (const c of track.clips || []) if (c.take != null) c.mute = true; // auto-mute previous takes
+    }
+    const nm = mode === 'takes' ? ('Take ' + take) : ('보컬 쌓기 ' + ((Mi._segCount || 0) + 1));
+    const clip = Store.addClip(track, rg.a, Math.min(128, rg.L), {
+      name: nm, noExpand: true,
+      audio: { audioId, inPoint: 0, outPoint: Math.round(durSec * 1000) / 1000, gain: 1, reverb: 0.15, durSec },
+    });
+    if (take != null) clip.take = take;
+    Store.ui.micClipId = clip.id; Store.ui.armedTrackId = track.id; Store.ui.micTrackId = track.id;
+    Store.touch();
+    // Overdub: play the pass that just finished back immediately while the next pass records (if the transport missed the boundary)
+    if (mode === 'overdub' && !isLast) {
+      try {
+        const boundaryLin = Mi._nextWrapLin - rg.L;
+        if (Transport._nextBeat > boundaryLin + 0.001) {
+          const late = Math.max(0, ac.currentTime + 0.01 - (Mi._segStartAc));
+          if (late < durSec * 0.85) {
+            const strip = Engine.liveStrip(track.id);
+            if (strip) Engine.scheduleAudioClip(ac, strip.input, track, clip, ac.currentTime + 0.01, bd, Engine.liveGraph().buses, late, Math.max(0.05, durSec - late));
+          }
+        }
+      } catch (_) {}
+    }
+    return clip;
+  };
+
+  Mi._checkLoopWrap = function () {
+    if (!Mi.recording || !Mi._loopRec || !Mi._nextWrapLin || Mi._nextWrapLin === Infinity) return;
+    const ac = Engine.ctx; if (!ac) return;
+    const bd = Transport.beatDur();
+    const tWrap = Transport.startTime + (Mi._nextWrapLin - Transport.startBeat) * bd;
+    if (ac.currentTime < tWrap) return;
+    const sr = ac.sampleRate;
+    const cut = Math.max(0, Math.round((tWrap - Mi._segStartAc) * sr));
+    const { head, tail } = splitChunks(Mi.chunks, cut);
+    Mi.chunks = tail;
+    Mi._segStartAc = tWrap;
+    const rg = Transport.loopRange();
+    Mi._nextWrapLin += rg.L;
+    if (head.length) Mi._finalizeSegment(head, false);
+    Mi._segCount++;
+    Mi.render();
+    if (window.Arrange) { try { Arrange.render(); } catch (_) {} }
   };
 
   Mi.stop = function () {
@@ -305,7 +399,21 @@
     Mi.processor = null; Mi.zeroGain = null;
     const chunks = Mi.chunks; Mi.chunks = [];
     let total = 0; for (const c of chunks) total += c.length;
+    const wasLoop = Mi._loopRec, loopMode = Mi._recLoopMode;
     Transport.pause();
+    if (wasLoop) {
+      if (total >= 512) Mi._finalizeSegment(chunks, true);
+      Mi._loopRec = false; Mi._recLoopMode = null; Mi._nextWrapLin = Infinity;
+      Mi.setState('마이크 준비됨', 'ok');
+      Mi.render();
+      if (window.Arrange) Arrange.render();
+      const track = Store.ensureVocalTrack();
+      const nTakes = track.clips.filter(c => c.take != null).length;
+      U.toast(loopMode === 'takes'
+        ? ('🎙 테이크 녹음 완료 — Take ' + nTakes + '까지, 이전 테이크는 자동 음소거 (탭해서 전환)')
+        : '🔁 쌓기 녹음 완료 — 패스별 보컬 클립을 겹쳐 쌓았어요');
+      return;
+    }
     if (total < 2048) { Mi.render(); U.toast('녹음이 너무 짧았어요'); return; }
     const data = new Float32Array(total);
     let off = 0; for (const c of chunks) { data.set(c, off); off += c.length; }
@@ -329,7 +437,7 @@
     });
     clip.length = Math.max(1, beats);
     const end = start + beats;
-    if (end > Store.project.bars * 4 && Store.project.bars < 32) Store.project.bars = Math.min(32, Math.ceil(end / 4) * 4);
+    Store.expandBarsTo(end);
     Store.ui.micClipId = clip.id; Store.ui.armedTrackId = track.id; Store.ui.micTrackId = track.id;
     Store.touch();
     Mi.setState('마이크 준비됨', 'ok');
@@ -398,17 +506,19 @@
       const L = res.buffer.getChannelData(0).slice(), R = res.buffer.numberOfChannels > 1 ? res.buffer.getChannelData(1).slice() : L.slice();
       const audioId = U.uid('a');
       await Store.addAudioRecord(audioId, [L, R], sr);
-      const track = Store.ensureVocalTrack();
+      const track = Store.addAudioTrack('리샘플', { color: '#8b7bff' });
       const bd = 60 / Store.project.bpm;
       const durSec = res.buffer.duration;                 // actual rendered length (includes the tail)
       const lenB = Math.max(4, Math.ceil((res.lenBeats || Math.ceil(durSec / bd)) / 4) * 4);
       const clip = Store.addClip(track, 0, lenB, { name: '리샘플', audio: { audioId, inPoint: 0, outPoint: durSec, gain: 1, reverb: 0, durSec } });
       clip.length = lenB;
       Store.ui.micClipId = clip.id; Store.ui.armedTrackId = track.id;
+      Store.saveUi();
       Store.touch();
       Mi.setState('마이크 준비됨', 'ok');
       Mi.render(); if (window.Arrange) Arrange.render();
-      U.toast('🔁 믹스를 리샘플했어요 — 바로 16패드로 쪼개거나 샘플러로 쓸 수 있어요');
+      if (window.Mixer) Mixer.render();
+      U.toast('🔁 믹스를 리샘플했어요 — 새 "' + track.name + '" 오디오 트랙에 추가 (16패드·샘플러로 쓸 수 있어요)');
     } catch (e) {
       Mi.setState('리샘플 실패', 'err');
       U.toast('리샘플에 실패했어요');
@@ -424,17 +534,20 @@
       const chs = []; for (let c = 0; c < Math.min(2, buf.numberOfChannels); c++) chs.push(buf.getChannelData(c).slice());
       const audioId = U.uid('a');
       await Store.addAudioRecord(audioId, chs, buf.sampleRate);
-      const track = Store.ensureVocalTrack();
+      // v6: sample import gets its own dedicated audio track named after the file (never collides with 보컬/EQ)
+      const baseName = file.name.replace(/\.[^.]+$/, '').trim().slice(0, 20) || '샘플';
+      const track = Store.addAudioTrack(baseName);
       const durSec = buf.duration;
       const beats = durSec / (60 / Store.project.bpm);
       const from = Math.floor(Transport.current() / 4) * 4;
-      const clip = Store.addClip(track, from, Math.max(1, beats), { name: file.name.replace(/\.[^.]+$/, '').slice(0, 18), audio: { audioId, inPoint: 0, outPoint: durSec, gain: 1, reverb: 0.08, durSec } });
+      const clip = Store.addClip(track, from, Math.max(1, beats), { name: baseName, audio: { audioId, inPoint: 0, outPoint: durSec, gain: 1, reverb: 0, durSec } });
       clip.length = Math.max(1, beats);
       Store.ui.micClipId = clip.id; Store.ui.armedTrackId = track.id;
+      Store.saveUi();
       Store.touch();
       Mi.setState(Mi.stream ? '마이크 준비됨' : '마이크 대기', Mi.stream ? 'ok' : '');
       Mi.render(); if (window.Arrange) Arrange.render();
-      U.toast(`📁 "${file.name.slice(0, 26)}" 불러옴 — 16패드로 쪼개거나 샘플러로 쓰세요`);
+      U.toast(`📁 "${file.name.slice(0, 26)}" → 새 오디오 트랙 "${track.name}"에 추가됨`);
     } catch (e) {
       Mi.setState('파일 오류', 'err');
       U.toast('오디오 파일을 읽지 못했어요');
@@ -494,6 +607,7 @@
     }
     // live recorded waveform while recording
     if (Mi.recording) {
+      Mi._checkLoopWrap();
       const now = performance.now();
       if (now - Mi._lastDrawT > 140) { Mi._lastDrawT = now; drawRecWave(); }
     }
