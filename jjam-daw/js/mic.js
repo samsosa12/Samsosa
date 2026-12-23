@@ -226,7 +226,14 @@
 
   /* ---------- mic stream ---------- */
   Mi.ensureStream = async function () {
-    if (Mi.stream) return true;
+    // v10: never reuse a killed/ended capture track (iOS suspends audio tracks in the background)
+    if (Mi.stream) {
+      let live = false;
+      try { live = Mi.stream.getAudioTracks().some(t => t && t.readyState === 'live') && Mi.stream.active !== false; } catch (_) { live = false; }
+      if (live) return true;
+      try { if (Mi.src) Mi.src.disconnect(); } catch (_) {}
+      Mi.stream = null; Mi.src = null; Mi.analyser = null;
+    }
     if (Mi.acquiring) return false;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       Mi._err = '이 브라우저에서는 마이크를 쓸 수 없어요'; Mi.setState(Mi._err, 'err'); return false;
