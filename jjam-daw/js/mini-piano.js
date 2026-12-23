@@ -87,7 +87,7 @@
     d.setAttribute('aria-label', '미니 피아노 건반');
     d.innerHTML =
       `<div class="mp-head">` +
-        `<span class="mp-title"><b id="mpTrackName">—</b></span>` +
+        `<span class="mp-title"><b id="mpTrackName">—</b><i class="mp-preset" id="mpPresetTag" hidden></i></span>` +
         `<span class="mp-rec" id="mpRecBadge" hidden>● 녹음 중</span>` +
         `<span class="mp-sp"></span>` +
         `<button class="mp-ob" id="mpOctDn" aria-label="옥타브 내리기" title="옥타브 내리기">−</button>` +
@@ -183,6 +183,14 @@
     if (!MP.dock) return;
     const t = MP.peekTrack();
     const nameEl = el('mpTrackName'); if (nameEl) nameEl.textContent = t ? t.name : '신스 트랙 없음';
+    // v11: show which instrument the dock is actually playing (synth preset short name / sampler)
+    const tagEl = el('mpPresetTag');
+    if (tagEl) {
+      const tag = !t ? '' : (t.type === 'sampler' ? '샘플러' : (t.type === 'synth' ? (((Engine.PRESETS[t.preset || 'grand'] || {}).short) || '피아노') : ''));
+      tagEl.textContent = tag;
+      tagEl.hidden = !tag;
+      if (tag && t && t.type === 'synth') tagEl.style.setProperty('--c', (Engine.PRESETS[t.preset || 'grand'] || {}).color || '#f0b274');
+    }
     const rec = el('mpRecBadge'); if (rec) rec.hidden = !(window.Transport && Transport.recording);
     const lbl = el('mpOctLbl'); if (lbl) lbl.textContent = 'C' + octave();
     if (MP._renderedBase !== midiBase() && MP.keysEl && MP.keysEl.children.length) MP._renderKeys();

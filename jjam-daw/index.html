@@ -14,11 +14,11 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
-<link rel="stylesheet" href="./css/base.css?v=10">
-<link rel="stylesheet" href="./css/views.css?v=10">
-<link rel="stylesheet" href="./css/landscape.css?v=10">
-<link rel="stylesheet" href="./css/studio.css?v=10">
-<script src="./js/theme.js?v=10"></script>
+<link rel="stylesheet" href="./css/base.css?v=11">
+<link rel="stylesheet" href="./css/views.css?v=11">
+<link rel="stylesheet" href="./css/landscape.css?v=11">
+<link rel="stylesheet" href="./css/studio.css?v=11">
+<script src="./js/theme.js?v=11"></script>
 </head>
 <body data-view="instruments">
 <div id="app">
@@ -147,6 +147,7 @@
                 <div class="seg sm span-seg" id="octSpanSeg" role="group" aria-label="건반 범위 (옥타브 수)"><button data-span="1" title="1옥타브 와이드 건반">1옥</button><button data-span="2" title="2옥타브 건반">2옥</button></div>
                 <button id="focusBtn" class="toggle-chip sm" aria-pressed="false" title="설정을 접고 건반을 크게 (집중 모드)">집중</button>
                 <button id="sustainBtn" class="toggle-chip sm"><i class="led"></i>서스테인</button>
+                <span class="piano-inst-chip" id="pianoInstBar" title="지금 피아노에 적용된 악기">♪ 피아노</span>
                 <span class="kb-hint">문지르면 글리산도 · 아래일수록 세게</span>
               </div>
               <div class="bend-row">
@@ -159,7 +160,7 @@
                 </div>
                 <b class="bend-val" id="bendVal">0.0 st</b>
               </div>
-              <div class="piano-deck" id="pianoDeck" aria-hidden="true"><span class="piano-brand">JJ:AM</span></div>
+              <div class="piano-deck" id="pianoDeck"><span class="piano-brand">JJ:AM</span><span class="piano-inst" id="pianoInst" aria-live="polite" title="지금 피아노에 적용된 악기">그랜드 피아노</span></div>
               <div class="keyboard span-2" id="keyboard"></div>
             </div>
           </div>
@@ -415,25 +416,25 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="recLivePill" class="rec-live-pill" role="status" aria-live="polite" hidden></div>
-<script src="./js/util.js?v=10"></script>
-<script src="./js/audio.js?v=10"></script>
-<script src="./js/store.js?v=10"></script>
-<script src="./js/undo.js?v=10"></script>
-<script src="./js/loops.js?v=10"></script>
-<script src="./js/transport.js?v=10"></script>
-<script src="./js/piano.js?v=10"></script>
-<script src="./js/mini-piano.js?v=10"></script>
-<script src="./js/mpc.js?v=10"></script>
-<script src="./js/arrange.js?v=10"></script>
-<script src="./js/roll.js?v=10"></script>
-<script src="./js/mixer.js?v=10"></script>
-<script src="./js/mic.js?v=10"></script>
-<script src="./js/keydetect.js?v=10"></script>
-<script src="./js/xyfx.js?v=10"></script>
-<script src="./js/project.js?v=10"></script>
-<script src="./js/help.js?v=10"></script>
-<script src="./js/embed.js?v=10"></script>
-<script src="./js/hotkeys.js?v=10"></script>
-<script src="./js/app.js?v=10"></script>
+<script src="./js/util.js?v=11"></script>
+<script src="./js/audio.js?v=11"></script>
+<script src="./js/store.js?v=11"></script>
+<script src="./js/undo.js?v=11"></script>
+<script src="./js/loops.js?v=11"></script>
+<script src="./js/transport.js?v=11"></script>
+<script src="./js/piano.js?v=11"></script>
+<script src="./js/mini-piano.js?v=11"></script>
+<script src="./js/mpc.js?v=11"></script>
+<script src="./js/arrange.js?v=11"></script>
+<script src="./js/roll.js?v=11"></script>
+<script src="./js/mixer.js?v=11"></script>
+<script src="./js/mic.js?v=11"></script>
+<script src="./js/keydetect.js?v=11"></script>
+<script src="./js/xyfx.js?v=11"></script>
+<script src="./js/project.js?v=11"></script>
+<script src="./js/help.js?v=11"></script>
+<script src="./js/embed.js?v=11"></script>
+<script src="./js/hotkeys.js?v=11"></script>
+<script src="./js/app.js?v=11"></script>
 </body>
 </html>

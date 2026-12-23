@@ -205,15 +205,31 @@
       const chip = e.target.closest('[data-preset]');
       if (!chip) return;
       const id = chip.dataset.preset;
-      const t0 = target();
-      if (t0 && t0.type === 'synth' && t0.preset !== id && window.Undo) Undo.mark();
+      if (!Engine.PRESETS[id]) return;
+      // v11 fix: picking an instrument chip ALWAYS binds it to a real synth track -
+      //   · synth target      → change that track's preset + name (Transport/pads/roll follow it)
+      //   · sampler armed / drum or vocal armed / NO track at all → switch to an existing synth track,
+      //     or create + arm a fresh synth track with this preset.
+      // (Before: with no synth target only Store.ui.preset changed while Engine.preview fell back to a
+      //  hard-coded grand piano, so the piano kept sounding like a plain piano.)
+      let t = target();
+      let created = false;
+      if (!t || t.type !== 'synth') {
+        t = Store.project.tracks.find(x => x.type === 'synth') || null;
+        if (!t) { t = Store.addTrack('synth', { preset: id }); created = true; }
+      }
+      if (!created) {
+        if (t.preset !== id && window.Undo) Undo.mark();
+        t.preset = id;
+        t.name = (Engine.PRESETS[id] || {}).short || t.name;
+        Store.touch();
+      }
       Store.ui.preset = id;
-      const t = t0;
-      if (t && t.type === 'synth') { t.preset = id; t.name = (Engine.PRESETS[id] || {}).short || t.name; Store.touch(); }
-      else if (t && t.type === 'sampler') { Store.ui.armedTrackId = null; }
-      Store.saveUi(); P.render();
-      const tr = target();
-      Engine.preview(tr, 60, .7, .3);
+      if (Store.ui.armedTrackId !== t.id) Store.ui.armedTrackId = t.id;
+      Store.saveUi();
+      P.render();
+      if (window.MiniPiano) { try { MiniPiano.sync(); MiniPiano.renderHeader(); } catch (_) {} }
+      Engine.preview(t, 60, .7, .3);
     });
     el('pianoKeyChips').addEventListener('click', e => {
       const c = e.target.closest('[data-root]');
@@ -369,8 +385,11 @@
     // presets
     const t = target();
     const cur = currentPreset();
+    const isSamplerT = !!(t && t.type === 'sampler');
+    const curPr = Engine.PRESETS[cur] || {};
+    // v11: keep the engaged preset chip lit even before any synth track exists (Store.ui.preset)
     el('pianoPresets').innerHTML = Engine.presetList().map(pr =>
-      `<button class="chip ${t && t.type === 'synth' && cur === pr.id ? 'on' : ''}" data-preset="${pr.id}" style="--c:${pr.color}"><i class="dot"></i>${U.esc(pr.short)}</button>`
+      `<button class="chip ${!isSamplerT && cur === pr.id ? 'on' : ''}" data-preset="${pr.id}" aria-pressed="${!isSamplerT && cur === pr.id ? 'true' : 'false'}" style="--c:${pr.color}"><i class="dot"></i>${U.esc(pr.short)}</button>`
     ).join('');
     // target select
     const sel = el('pianoTarget');
@@ -397,7 +416,11 @@
     U.$$('#pianoDrawer .pd-panel').forEach(pn => { pn.hidden = pn.dataset.pd !== dr; });
     // drawer chip summaries
     const sSound = el('pdtSound'), sScale = el('pdtScale'), sChord = el('pdtChord');
-    if (sSound) sSound.textContent = (Engine.PRESETS[cur] || {}).short || '그랜드';
+    if (sSound) sSound.textContent = isSamplerT ? '샘플러' : (curPr.short || '피아노');
+    // v11: active instrument clearly shown on the piano nameplate (fallboard deck) + landscape bar chip
+    const pInst = el('pianoInst'), pInstBar = el('pianoInstBar');
+    if (pInst) { pInst.textContent = isSamplerT ? '샘플러' : (curPr.name || '그랜드 피아노'); pInst.style.setProperty('--c', curPr.color || '#e6b97c'); pInst.dataset.preset = isSamplerT ? 'sampler' : cur; }
+    if (pInstBar) { pInstBar.textContent = isSamplerT ? '샘플러' : ('♪ ' + (curPr.short || '피아노')); pInstBar.style.setProperty('--c', curPr.color || '#e6b97c'); }
     if (sScale) sScale.textContent = (U.noteNames[ui.keyRoot] || 'C') + ' ' + (sc().short || '');
     if (sChord) sChord.textContent = (ui.padMode === 'chord' ? '코드' : '스케일') + (ui.arp ? ' · ARP' : '') + (ui.strum ? ' · 스트럼' : '');
     // toggles

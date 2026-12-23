@@ -13,69 +13,137 @@
   const PRESETS = {
     grand: {
       name: '그랜드 피아노', short: '피아노', color: '#22d3ee',
-      oscs: [['triangle', 1, .62], ['sine', 2.002, .2], ['sine', 3.004, .07]],
-      filter: { q: .6, start: (v, f) => 900 + v * 2600 + Math.min(1800, Math.max(0, f - 60) * 6), end: () => 420, tdec: 1.0 },
-      amp: { atk: .004, lvl: .52, sus: .30, dec: .55, rel: .22, holdTime: 2.2, holdFall: .35 },
+      // v11: real piano string = stiff-string inharmonic partials (1, 2.002, 3.008, 4.018, 5.03, 6.02)
+      // + a second, slightly detuned unison string → crisp metallic attack instead of a dull sine beep
+      oscs: [['triangle', 1, .36], ['sine', 1, .1, 3.5], ['sine', 2.002, .3], ['sine', 3.008, .22], ['sine', 4.018, .15], ['sine', 5.03, .09], ['sine', 6.02, .055], ['sine', 7.03, .03]],
+      // felt hammer strike — short band-passed noise burst (2–4kHz, ~12ms)
+      transient: { len: .016, lvl: 2.0, type: 'bandpass', freq: 3200, q: .7, att: .0012 },
+      filter: { q: .8, start: (v) => 1100 + v * 3200, end: () => 900, tdec: .8 },
+      eq: [{ type: 'peaking', freq: 2600, q: .8, gain: 4 }],
+      amp: { atk: .004, lvl: .5, sus: .26, dec: .55, rel: .22, holdTime: 2.2, holdFall: .35 },
     },
     rhodes: {
       name: '로즈 EP', short: '로즈', color: '#ff5ecf',
-      oscs: [['sine', 1, .8], ['triangle', 2, .08]],
-      fm: { ratio: 1, idx: 2.2, idxEnd: .12, idxDec: .22 },
-      filter: { q: .7, start: (v) => 1700 + v * 2200, end: () => 800, tdec: .7 },
-      amp: { atk: .006, lvl: .5, sus: .42, dec: .35, rel: .32, holdTime: 2.0, holdFall: .4 },
+      // v11: classic electric-piano — warm ratio-1 "bark" body + fast ratio-14 "tine" glassy chime
+      oscs: [['sine', 1, .68], ['triangle', 2, .1], ['sine', 3, .055], ['sine', 4, .04], ['sine', 5.02, .022]],
+      fm: [
+        { ratio: 14, idx: 2.4, idxEnd: .02, idxDec: .07 },    // glassy tine spike (3.4–3.9kHz at C4)
+        { ratio: 1, idx: 2.0, idxEnd: .16, idxDec: .3 },      // warm bark body
+      ],
+      ampLfo: { rate: 4.8, depth: .16 },                       // gentle suitcase tremolo
+      filter: { q: .8, start: (v) => 1800 + v * 2000, end: () => 1800, tdec: .85 },
+      eq: [{ type: 'peaking', freq: 1900, q: .8, gain: 4 }],   // warm mid presence 1.2–2.8k
+      amp: { atk: .006, lvl: .5, sus: .44, dec: .4, rel: .32, holdTime: 2.0, holdFall: .4 },
     },
     pad: {
       name: '웜 패드', short: '패드', color: '#8b7bff',
-      // steady sine1 anchors the fundamental so the detuned saw pair's beating can never let the sub-octave dominate the pitch
-      oscs: [['sawtooth', 1, .15, -4], ['sawtooth', 1, .15, 4], ['sine', 1, .3], ['triangle', .5, .07], ['sine', 2, .05]],
-      filter: { q: 1.0, start: (v) => 500 + v * 700, end: () => 1400, tdec: 1.4 },
-      amp: { atk: .22, lvl: .33, sus: .72, dec: .5, rel: .7, holdTime: 3, holdFall: .8 },
+      // v11: wide detuned unison choir (-11/-4/+4/+11 cents, stereo-spread) + steady sine anchor
+      // so the fundamental never drifts, plus octave shimmer partials and a slow rising resonant filter
+      oscs: [
+        ['sawtooth', 1, .15, -11, -.72], ['sawtooth', 1, .15, 11, .72],
+        ['sawtooth', 1, .12, -4, -.34], ['sawtooth', 1, .12, 4, .34],
+        ['triangle', 1, .12, -7, -.16], ['triangle', 1, .12, 7, .16],
+        ['sine', 1, .30], ['sine', 2, .09, 2], ['sine', 3, .05, -2],
+      ],
+      filter: { q: 1.5, start: (v) => 600 + v * 520, end: () => 3000, tdec: 1.6 },
+      amp: { atk: .28, lvl: .38, sus: .78, dec: .5, rel: .7, holdTime: 3, holdFall: .8 },
     },
     lead: {
       name: '네온 리드', short: '리드', color: '#ffb020',
-      oscs: [['sawtooth', 1, .4, -4], ['square', 1, .09, 4], ['sawtooth', .5, .12]],
-      filter: { q: 2.4, start: (v) => 1150 + v * 1500, end: (v) => 760 + v * 360, tdec: .3 },
-      lfo: { rate: 5.5, depth: 6 },
-      amp: { atk: .008, lvl: .32, sus: .6, dec: .25, rel: .16, holdTime: 2, holdFall: .8 },
+      // v11: cutting analog lead — saw + square + sub octave, resonant filter sweep (q 4),
+      // delayed vibrato and subtle saturation bite so it slices through a mix
+      oscs: [['sawtooth', 1, .36, -5], ['square', 1, .13, 5], ['sawtooth', .5, .14], ['square', 2, .05, -3]],
+      filter: { q: 4.0, start: (v) => 2600 + v * 1400, end: (v) => 980 + v * 260, tdec: .35 },
+      lfo: { rate: 5.6, depth: 16, delay: .16 },
+      shaper: { drive: 1.5 },
+      amp: { atk: .008, lvl: .3, sus: .66, dec: .24, rel: .16, holdTime: 2, holdFall: .8 },
     },
     bass: {
       name: '서브 베이스', short: '베이스', color: '#b6ff3b',
-      oscs: [['sine', 1, .75], ['triangle', 1, .25], ['sawtooth', 1, .1]],
-      filter: { q: .8, start: (v) => 260 + v * 420, end: () => 180, tdec: .4 },
-      amp: { atk: .006, lvl: .62, sus: .55, dec: .3, rel: .1, holdTime: 2.5, holdFall: .6 },
+      // v11: clean sine sub + warm triangle + saturated 2nd/3rd saw harmonics (speaks on iPhone speakers)
+      oscs: [['sine', 1, .74], ['triangle', 1, .28], ['sawtooth', 2, .52], ['sawtooth', 3, .13]],
+      shaper: { drive: 2.4 },
+      filter: { q: .9, start: (v) => 640 + v * 520, end: () => 420, tdec: .3 },
+      amp: { atk: .005, lvl: .58, sus: .55, dec: .32, rel: .1, holdTime: 2.5, holdFall: .6 },
     },
     pluck: {
       name: '플럭', short: '플럭', color: '#3ee6a8',
-      oscs: [['triangle', 1, .5], ['sawtooth', 1, .16], ['sine', 2, .1]],
-      filter: { q: 1.6, start: (v) => 850 + v * 1900, end: () => 350, tdec: .22 },
-      amp: { atk: .004, lvl: .46, sus: .12, dec: .22, rel: .16, holdTime: 1, holdFall: .2 },
+      // v11: snappy pick transient + bright saw/triangle burst, fast 140ms resonant filter drop
+      oscs: [['sawtooth', 1, .34], ['triangle', 1, .38], ['sine', 2, .14], ['sine', 3, .07]],
+      transient: { len: .009, lvl: 2.1, type: 'bandpass', freq: 4400, q: .7, att: .0008 },
+      filter: { q: 2.8, start: (v) => 2700 + v * 1400, end: () => 480, tdec: .14 },
+      amp: { atk: .004, lvl: .46, sus: .07, dec: .13, rel: .14, holdTime: 1, holdFall: .2 },
     },
     bell: {
       name: '벨', short: '벨', color: '#f4f06c',
-      oscs: [['sine', 1, .6], ['sine', 2.76, .24], ['sine', 5.4, .06], ['sine', 8.93, .02]],
-      filter: { q: .5, start: () => 7200, end: () => 5600, tdec: 1.5 },
-      amp: { atk: .004, lvl: .4, sus: .1, dec: .9, rel: .9, holdTime: 3, holdFall: .2 },
+      // v11: inharmonic metallic/glass bell — ratio-3.5 FM ring mod + high partials 5.4 / 8.93, open filter
+      oscs: [['sine', 1, .44], ['sine', 2.76, .24], ['sine', 5.4, .2], ['sine', 8.93, .16], ['sine', 2, .06], ['sine', 11.7, .05]],
+      fm: { ratio: 3.5, idx: 1.8, idxEnd: .16, idxDec: .3 },
+      filter: { q: .6, start: () => 12000, end: () => 8000, tdec: 1.5 },
+      amp: { atk: .004, lvl: .42, sus: .2, dec: 1.3, rel: 1.0, holdTime: 3, holdFall: .2 },
     },
     organ: {
       name: '오르간', short: '오르간', color: '#ff6b5e',
-      oscs: [['sine', 1, .5], ['sine', 2, .26], ['sine', 3, .1], ['sine', 4, .05], ['sine', 6, .02]],
-      lfo: { rate: 6.2, depth: 3 },
-      filter: { q: .5, start: () => 3200, end: () => 2600, tdec: .5 },
-      amp: { atk: .012, lvl: .4, sus: .95, dec: .05, rel: .08, holdTime: 3, holdFall: .9 },
+      // v11: Hammond drawbar additive (16' 8' 5⅓' 4' 2⅔' 2' 1⅓' 1') + key-click transient + Leslie 6.4Hz rotary
+      oscs: [['sine', .5, .18], ['sine', 1, .42], ['sine', 1.5, .15], ['sine', 2, .24], ['sine', 3, .14], ['sine', 4, .11], ['sine', 6, .08], ['sine', 8, .045]],
+      transient: { len: .006, lvl: 1.6, type: 'bandpass', freq: 2800, q: .8, att: .0008 },
+      ampLfo: { rate: 6.4, depth: .12 },
+      lfo: { rate: 6.4, depth: 4 },
+      shaper: { drive: 1.5 },
+      filter: { q: .6, start: () => 6000, end: () => 4800, tdec: .4 },
+      amp: { atk: .006, lvl: .42, sus: .96, dec: .04, rel: .08, holdTime: 3, holdFall: .9 },
     },
   };
   const PRESET_ORDER = ['grand', 'rhodes', 'pad', 'lead', 'bass', 'pluck', 'bell', 'organ'];
   const VOICE_TRIM = 0.5; // keeps 6-note chords safely under 0 dBFS before master bus
+  let lastVoice = null;    // v11: last synth voice started (presetId · midi · vel) — lets QA verify what really played
+
+  /* v11: shared, cached tanh saturation curve (one Float32Array per drive value — reused by every voice) */
+  const _softCurveCache = new Map();
+  function softClipCurve(drive) {
+    const k = Math.max(0.05, Math.round((drive || 1.5) * 20) / 20);
+    let c = _softCurveCache.get(k);
+    if (c) return c;
+    const n = 1025; c = new Float32Array(n);
+    const t = Math.tanh(k);
+    for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; c[i] = Math.tanh(k * x) / t; }
+    if (_softCurveCache.size > 40) _softCurveCache.clear();
+    _softCurveCache.set(k, c);
+    return c;
+  }
+  /* v11: one deterministic white-noise buffer per AudioContext (attack transient source, 60ms) */
+  const _noiseCache = new WeakMap();
+  function noiseSourceBuffer(ctx) {
+    let b = _noiseCache.get(ctx);
+    if (b) return b;
+    const sr = ctx.sampleRate || SR;
+    const len = Math.max(64, Math.floor(sr * 0.06));
+    const data = new Float32Array(len);
+    const r = lcg(0x5eed17); // deterministic → identical renders every time
+    for (let i = 0; i < len; i++) data[i] = r() * 0.9;
+    try {
+      b = ctx.createBuffer(1, len, sr);
+      b.copyToChannel(data, 0);
+    } catch (_) {
+      b = new AudioBuffer({ length: len, numberOfChannels: 1, sampleRate: sr });
+      b.copyToChannel(data, 0);
+    }
+    _noiseCache.set(ctx, b);
+    return b;
+  }
 
   function startSynth(ctx, out, presetId, midi, vel, when, dur) {
     const P = PRESETS[presetId] || PRESETS.grand;
     const f = U.midiToFreq(midi); // exact 12-TET
     const v = clamp(vel == null ? .8 : vel, 0.02, 1);
+    lastVoice = { presetId: PRESETS[presetId] ? presetId : 'grand', midi, vel: v, when };
     const a = P.amp;
     const peak = Math.max(0.0004, a.lvl * Math.pow(v, 1.25) * VOICE_TRIM);
     const amp = ctx.createGain();
     amp.gain.value = 0;
-    let mixIn = amp;
+    // ---- tone chain (v11): mix → filter(env) → eq → saturating shaper → tremolo → amp(env) → out ----
+    const link = [];
+    let tremGain = null;
     if (P.filter) {
       const filt = ctx.createBiquadFilter();
       filt.type = 'lowpass';
@@ -84,12 +152,46 @@
       const fe = (typeof P.filter.end === 'function' ? P.filter.end(v, f) : P.filter.end) || 800;
       filt.frequency.setValueAtTime(clamp(fs, 40, 18000), when);
       filt.frequency.exponentialRampToValueAtTime(clamp(fe, 40, 18000), when + (P.filter.tdec || .5));
-      filt.connect(amp);
-      mixIn = filt;
+      link.push(filt);
     }
-    amp.connect(out);
+    if (P.eq) {
+      for (const e of P.eq) {
+        const q = ctx.createBiquadFilter();
+        q.type = e.type || 'peaking';
+        q.frequency.value = clamp(e.freq || 1000, 40, 16000);
+        q.Q.value = e.q == null ? 0.8 : e.q;
+        q.gain.value = e.gain || 0;
+        link.push(q);
+      }
+    }
+    if (P.shaper) {
+      const ws = ctx.createWaveShaper();
+      ws.curve = softClipCurve(P.shaper.drive || 1.5); // cached curve — never reallocated per voice
+      try { ws.oversample = '2x'; } catch (_) {}
+      link.push(ws);
+    }
+    // v11: 22Hz DC blocker after the shaper — ratio-1 FM (Rhodes) puts a sideband at 0 Hz and an odd
+    // waveshaper on asymmetric partials adds a DC term; this removes both (no DC offset / speaker thump).
+    {
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 22;
+      hp.Q.value = 0.707;
+      link.push(hp);
+    }
+    if (P.ampLfo) {
+      tremGain = ctx.createGain();
+      const d = clamp(P.ampLfo.depth == null ? .15 : P.ampLfo.depth, 0, .85);
+      tremGain.gain.value = 1 - d; // LFO (±d) → range [1-2d .. 1]
+      link.push(tremGain);
+    }
+    link.push(amp);
+    for (let i = 0; i < link.length; i++) link[i].connect(i + 1 < link.length ? link[i + 1] : out);
+    const mixIn = link[0];
+
     const oscs = [];
-    const bendable = []; // [osc, baseDetuneCents] — pitch-bend targets (excludes LFO)
+    const extraSrcs = []; // transient noise sources (own short schedule, stopped with the voice)
+    const bendable = [];  // [osc, baseDetuneCents] — pitch-bend targets (excludes LFOs)
     for (const def of P.oscs) {
       const o = ctx.createOscillator();
       o.type = def[0];
@@ -97,32 +199,84 @@
       if (def[3]) o.detune.value = def[3];
       const g = ctx.createGain();
       g.gain.value = def[2];
-      o.connect(g); g.connect(mixIn);
+      o.connect(g);
+      if (def[4] && typeof ctx.createStereoPanner === 'function') {
+        const pn = ctx.createStereoPanner();
+        pn.pan.value = clamp(def[4], -1, 1);
+        g.connect(pn); pn.connect(mixIn);
+      } else {
+        g.connect(mixIn);
+      }
       oscs.push(o); bendable.push([o, def[3] || 0]);
     }
-    if (P.fm) {
-      const carrier = oscs[0];
+    // FM modulator(s) — single object (v10 shape) or array; each adds deviation (Hz) to oscs[target].frequency
+    const fms = P.fm ? (Array.isArray(P.fm) ? P.fm : [P.fm]) : [];
+    for (const fm of fms) {
+      const target = oscs[fm.target || 0];
+      if (!target) continue;
       const mod = ctx.createOscillator();
       mod.type = 'sine';
-      mod.frequency.value = clamp(f * P.fm.ratio, 1, 12000);
+      mod.frequency.value = clamp(f * fm.ratio, 1, 16000);
       const mg = ctx.createGain();
-      const idx0 = P.fm.idx * f * (0.35 + 0.65 * v);
+      const idx0 = fm.idx * f * (0.35 + 0.65 * v);
       mg.gain.setValueAtTime(Math.max(0.0001, idx0), when);
-      mg.gain.exponentialRampToValueAtTime(Math.max(0.0001, idx0 * (P.fm.idxEnd || .08)), when + (P.fm.idxDec || .3));
-      mod.connect(mg); mg.connect(carrier.frequency);
+      mg.gain.exponentialRampToValueAtTime(Math.max(0.0001, idx0 * (fm.idxEnd == null ? .08 : fm.idxEnd)), when + (fm.idxDec || .3));
+      mod.connect(mg); mg.connect(target.frequency);
       oscs.push(mod); bendable.push([mod, 0]);
     }
+    // vibrato LFO (cents) → detune of every tone/FM oscillator; optional delayed onset
     if (P.lfo) {
       const lfo = ctx.createOscillator();
-      lfo.frequency.value = P.lfo.rate;
+      lfo.type = 'sine';
+      lfo.frequency.value = P.lfo.rate || 5;
       const lg = ctx.createGain();
-      lg.gain.value = P.lfo.depth || 5;
+      const depth = P.lfo.depth || 5;
+      if (P.lfo.delay) {
+        lg.gain.setValueAtTime(0, when);
+        lg.gain.linearRampToValueAtTime(depth, when + Math.max(.01, P.lfo.delay));
+      } else lg.gain.value = depth;
       lfo.connect(lg);
-      for (const o of oscs) lg.connect(o.detune);
-      oscs.push(lfo);
+      for (const [o] of bendable) lg.connect(o.detune);
+      oscs.push(lfo); // LFO is stopped with the voice (no LFO leak)
+    }
+    // tremolo / rotary amplitude LFO → tremGain.gain (base 1-d, ±d)
+    if (P.ampLfo && tremGain) {
+      const tl = ctx.createOscillator();
+      tl.type = 'sine';
+      tl.frequency.value = P.ampLfo.rate || 5;
+      const lg = ctx.createGain();
+      lg.gain.value = clamp(P.ampLfo.depth == null ? .15 : P.ampLfo.depth, 0, .85);
+      tl.connect(lg); lg.connect(tremGain.gain);
+      oscs.push(tl);
     }
     for (const o of oscs) o.start(when);
 
+    // short shaped noise transient (hammer strike / pick click / organ key click) → routed straight to out
+    if (P.transient) {
+      const T = P.transient;
+      const len = clamp(T.len || .015, .002, .05);
+      const att = clamp(T.att || .0015, .0005, len * 0.5);
+      const lvl = Math.max(0.0001, peak * (T.lvl == null ? 1 : T.lvl));
+      const src = ctx.createBufferSource();
+      src.buffer = noiseSourceBuffer(ctx);
+      const nf = ctx.createBiquadFilter();
+      nf.type = T.type || 'bandpass';
+      nf.frequency.value = clamp(T.freq || 3000, 60, 16000);
+      if (nf.Q) nf.Q.value = T.q == null ? .9 : T.q;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0, when);
+      ng.gain.linearRampToValueAtTime(lvl, when + att);
+      ng.gain.exponentialRampToValueAtTime(Math.max(0.0001, lvl * 0.03), when + len);
+      ng.gain.setValueAtTime(0, when + len + 0.0015);
+      src.connect(nf); nf.connect(ng); ng.connect(out);
+      try { src.start(when, 0, Math.min(0.06, len + 0.02)); } catch (_) { try { src.start(when); } catch (__) {} }
+      extraSrcs.push(src);
+    }
+
+    const stopAll = (t) => {
+      for (const o of oscs) { try { o.stop(t); } catch (_) {} }
+      for (const s of extraSrcs) { try { s.stop(t); } catch (_) {} }
+    };
     const A = Math.max(0.004, a.atk); // ≥4ms attack (click-free)
     const rel = Math.max(0.015, a.rel); // ≥15ms release (click-free)
     amp.gain.setValueAtTime(0, when);
@@ -136,13 +290,13 @@
       }
       amp.gain.setTargetAtTime(0, tr, rel / 3);
       endTime = tr + rel * 2.5 + 0.05;
-      for (const o of oscs) { try { o.stop(endTime); } catch (_) {} }
+      stopAll(endTime);
     } else {
       amp.gain.exponentialRampToValueAtTime(Math.max(0.0004, peak * a.sus), when + A + a.dec);
       const th = Math.max(when + A + a.dec + 0.05, when + (a.holdTime || 2));
       amp.gain.exponentialRampToValueAtTime(Math.max(0.0003, peak * a.sus * (a.holdFall || .35)), th);
       endTime = th + 3;
-      for (const o of oscs) { try { o.stop(endTime); } catch (_) {} }
+      stopAll(endTime);
     }
     const first = oscs[0];
     let handle = null;
@@ -160,7 +314,7 @@
             amp.gain.linearRampToValueAtTime(peak, when + A);
             amp.gain.setTargetAtTime(0, when + A + 0.012, rel / 3);
             const st = when + A + 0.012 + rel * 2.5 + 0.06;
-            for (const o of oscs) { try { o.stop(st); } catch (_) {} }
+            stopAll(st);
             return;
           }
           const cur = Math.max(0.0003, amp.gain.value);
@@ -169,12 +323,12 @@
           amp.gain.setTargetAtTime(0, now, rel / 3);
         } catch (_) {}
         const st = now + rel + 0.1;
-        for (const o of oscs) { try { o.stop(st); } catch (_) {} }
+        stopAll(st);
       },
       kill(now) {
         now = now == null ? ctx.currentTime : now;
         try { amp.gain.cancelScheduledValues(now); amp.gain.setValueAtTime(Math.max(0.0003, amp.gain.value), now); amp.gain.setTargetAtTime(0, now, 0.01); } catch (_) {}
-        for (const o of oscs) { try { o.stop(now + 0.08); } catch (_) {} }
+        stopAll(now + 0.08);
         bendVoices.delete(handle);
       },
     };
@@ -220,110 +374,116 @@
   const GROUP_COLORS = ['#d3a84a', '#c98a92', '#5da7ba', '#908cc4'];
   const PAD_CHOKE = { 2: 'hat', 3: 'hat' };
 
+  // v11: TR-808 6 square-oscillator cymbal/hat/cowbell bank (real service-manual frequencies)
+  const METAL808 = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0];
+
+  /* v11: five genuinely different drum character sets.
+     Each slot carries its own synthesis recipe keys (kick: glide/knock/beater/nclick/crush/noise,
+     snare: tone2/rattle/tail/crush, hat: metal mode + mm scale + brushed attack, clap: hi/band2, ...). */
   const KITS = {
     lofi: {
       name: 'Lo-fi', color: '#ffb020',
       p: [
-        { fs: 105, fe: 46, dec: 6.5, click: .22, drive: 1.6, lp: 520 },
-        { tone: 165, dec: 15, band: 950, ndec: 16, mix: .62, lp: 2600, drive: 1.3 },
-        { dec: 70, hp: 6200, metal: .15 },
-        { dec: 15, hp: 6000, metal: .15 },
-        { band: 900, dec: 28, tail: 22, bursts: 3 },
-        { f: 700, dec: 95 },
-        { dec: 55, hp: 4500 },
-        { dec: 26, hp: 5200 },
+        { fs: 108, fe: 46, dec: 6.8, glide: 26, click: .1, clickF: 1100, clickDec: 260, knock: .22, knockF: 150, knockDec: 55, noise: .04, drive: 1.25, lp: 340, crush: 48 },
+        { tone: 152, tone2: 1.5, toneDrop: .35, dec: 14, band: 700, nq: .9, ndec: 12, mix: .55, lp: 1100, drive: 1.15, tail: .55, tailDec: 14, crush: 48 },
+        { dec: 42, hp: 2600, metal: .16, mode: 'sine', mm: .8, lpW: 900, def: .85, attR: 240, crush: 36 },
+        { dec: 9.5, hp: 2600, metal: .16, mode: 'sine', mm: .8, lpW: 900, def: .85, attR: 240, crush: 36 },
+        { band: 850, q: 1.0, dec: 30, tail: 24, bursts: 3, loud: 1.0, drive: 1.4, hi: .15, band2: 2600 },
+        { f: 700, dec: 95, n: .2 },
+        { dec: 55, hp: 4500, att: .016, lvl: .6 },
+        { dec: 26, hp: 5200, am: 47, f1: 4700, f2: 5900, f3: 7100 },
         { f1: 120, f2: 72, dec: 10 },
         { f1: 168, f2: 104, dec: 11 },
-        { dec: 3.2, hp: 3000 },
+        { dec: 3.2, hp: 3000, mode: 'sine', mm: .8, metal: .14 },
         { f: 240, dec: 18 },
-        { f1: 480, f2: 710, dec: 26 },
-        { lp: 1800, crackle: .002, hiss: .05 },
-        { f: 46, dec: 2.6, drive: 1.4 },
-        { f: 180, dec: 16 },
+        { f1: 480, f2: 710, dec: 26, band: 800, q: 1.6 },
+        { lp: 1400, crackle: .004, hiss: .09, hum: .02 },
+        { f: 46, dec: 2.6, drive: 1.4, drop: 1.6 },
+        { f: 180, dec: 16, sweep: 4.5, rate: 22 },
       ],
     },
     boombap: {
       name: 'Boom Bap', color: '#ff5ecf',
       p: [
-        { fs: 125, fe: 50, dec: 7.5, click: .45, drive: 2.2, lp: 900 },
-        { tone: 190, dec: 19, band: 1450, ndec: 18, mix: .68, lp: 5200, drive: 1.5 },
-        { dec: 85, hp: 6800, metal: .25 },
-        { dec: 17, hp: 6600, metal: .25 },
-        { band: 1250, dec: 30, tail: 24, bursts: 4 },
-        { f: 820, dec: 100 },
-        { dec: 60, hp: 5200 },
-        { dec: 30, hp: 6200 },
+        { fs: 160, fe: 55, dec: 10.5, glide: 48, click: .22, clickF: 1500, clickDec: 260, knock: .85, knockF: 190, knockDec: 26, beater: .28, beaterF: 950, beaterDec: 170, subLvl: .72, drive: 2.3, lp: 1600 },
+        { tone: 185, tone2: 1.62, toneDrop: .45, dec: 19, band: 1800, nq: 1.9, ndec: 21, mix: .64, lp: 4600, drive: 1.7, rattle: .6, rattleBand: 4300, rattleDec: 45 },
+        { dec: 92, hp: 6600, metal: .34, mode: 'sine', mm: 1.05, lpW: 3000, def: 1.0, attR: 1800, crush: 80 },
+        { dec: 15, hp: 6600, metal: .32, mode: 'sine', mm: 1.05, lpW: 3000, def: 1.0, attR: 1800, crush: 80 },
+        { band: 1250, q: 1.25, dec: 34, tail: 22, bursts: 4, loud: 1.15, drive: 2.2, hi: .25, band2: 3200 },
+        { f: 820, dec: 100, n: .22 },
+        { dec: 60, hp: 5200, att: .012, lvl: .6 },
+        { dec: 30, hp: 6200, am: 50, f1: 5230, f2: 6480, f3: 7930 },
         { f1: 132, f2: 78, dec: 11 },
         { f1: 185, f2: 112, dec: 12 },
-        { dec: 2.8, hp: 3500 },
+        { dec: 2.8, hp: 3500, mode: 'sine', mm: 1.0, metal: .18 },
         { f: 262, dec: 20 },
-        { f1: 540, f2: 800, dec: 30 },
-        { lp: 2200, crackle: .0012, hiss: .035 },
-        { f: 50, dec: 2.4, drive: 1.8 },
-        { f: 200, dec: 18 },
+        { f1: 540, f2: 800, dec: 30, band: 900, q: 1.9 },
+        { lp: 2200, crackle: .0012, hiss: .035, hum: .006 },
+        { f: 50, dec: 2.4, drive: 1.8, drop: 1.6 },
+        { f: 200, dec: 18, sweep: 4.5, rate: 22 },
       ],
     },
     trap: {
       name: 'Trap', color: '#8b7bff',
       p: [
-        { fs: 150, fe: 42, dec: 9.5, click: .5, drive: 2.6, lp: 1200 },
-        { tone: 210, dec: 22, band: 1800, ndec: 20, mix: .72, lp: 7000, drive: 1.6 },
-        { dec: 120, hp: 7800, metal: .35 },
-        { dec: 19, hp: 7200, metal: .3 },
-        { band: 1500, dec: 34, tail: 26, bursts: 4 },
-        { f: 920, dec: 110 },
-        { dec: 75, hp: 6000 },
-        { dec: 34, hp: 7000 },
+        { fs: 190, fe: 43, dec: 8.0, glide: 16, click: .6, clickF: 2400, clickDec: 200, nclick: .35, nclickDec: 300, knock: .35, knockF: 230, knockDec: 70, subLvl: .85, drive: 2.7, lp: 2200, durMul: 1.15 },
+        { tone: 246, tone2: 1.78, toneDrop: .55, dec: 23, band: 3000, nq: 1.3, ndec: 26, mix: .68, lp: 8500, drive: 1.6, rattle: .35, rattleBand: 6000, rattleDec: 70 },
+        { dec: 118, hp: 9400, metal: .42, mode: 'sine', mm: 1.55, lpW: 4600, def: 1.0, attR: 2400 },
+        { dec: 19, hp: 9000, metal: .4, mode: 'sine', mm: 1.55, lpW: 4600, def: 1.0, attR: 2400 },
+        { band: 1650, q: 1.35, dec: 40, tail: 18, bursts: 4, loud: 1.2, drive: 2.2, hi: .5, band2: 4200 },
+        { f: 1150, dec: 150, n: .3 },
+        { dec: 75, hp: 6000, att: .008, lvl: .7 },
+        { dec: 34, hp: 7000, am: 54, f1: 6100, f2: 7600, f3: 9300 },
         { f1: 145, f2: 84, dec: 12 },
         { f1: 205, f2: 122, dec: 13 },
-        { dec: 2.4, hp: 4200 },
+        { dec: 2.4, hp: 4200, mode: 'sine', mm: 1.3, metal: .24 },
         { f: 290, dec: 22 },
-        { f1: 600, f2: 880, dec: 32 },
-        { lp: 3000, crackle: .0008, hiss: .02 },
-        { f: 48, dec: 1.9, drive: 2.6 },
-        { f: 240, dec: 22 },
+        { f1: 600, f2: 880, dec: 32, band: 1050, q: 2.0 },
+        { lp: 3000, crackle: .0008, hiss: .02, hum: 0 },
+        { f: 48, dec: 1.9, drive: 2.6, drop: 1.7, durMul: 1.1 },
+        { f: 240, dec: 22, sweep: 5, rate: 26 },
       ],
     },
     house: {
       name: 'House', color: '#22d3ee',
       p: [
-        { fs: 140, fe: 48, dec: 6.8, click: .6, drive: 2.0, lp: 1600 },
-        { tone: 195, dec: 20, band: 1600, ndec: 19, mix: .66, lp: 6500, drive: 1.4 },
-        { dec: 95, hp: 7400, metal: .3 },
-        { dec: 13.5, hp: 7000, metal: .3 },
-        { band: 1450, dec: 30, tail: 22, bursts: 4, loud: 1.15 },
-        { f: 860, dec: 100 },
-        { dec: 62, hp: 5600 },
-        { dec: 28, hp: 6500 },
+        { fs: 188, fe: 56, dec: 12.5, glide: 52, click: .34, clickF: 2000, clickDec: 220, beater: .8, beaterF: 1300, beaterDec: 130, knock: .5, knockF: 210, knockDec: 60, subLvl: .8, drive: 2.0, lp: 2800 },
+        { tone: 196, tone2: 1.61, toneDrop: .5, dec: 17, band: 2300, nq: .9, ndec: 13, mix: .66, lp: 10000, drive: 1.35, tail: .4, tailDec: 10, rattle: .25, rattleBand: 5600, rattleDec: 45 },
+        { dec: 96, hp: 7800, metal: .44, mode: 'square6', mm: 1.9, lpW: 4800, def: .9, attR: 1800 },
+        { dec: 13.5, hp: 7600, metal: .42, mode: 'square6', mm: 1.9, lpW: 4800, def: .9, attR: 1800 },
+        { band: 1350, q: 1.15, dec: 30, tail: 26, bursts: 4, loud: 1.25, drive: 1.9, hi: .45, band2: 3600 },
+        { f: 1250, dec: 140, n: .25 },
+        { dec: 62, hp: 5600, att: .01, lvl: .68 },
+        { dec: 28, hp: 6500, am: 50, f1: 5500, f2: 6800, f3: 8300 },
         { f1: 138, f2: 82, dec: 11 },
         { f1: 196, f2: 118, dec: 12 },
-        { dec: 2.6, hp: 3800 },
+        { dec: 2.6, hp: 3800, mode: 'square6', mm: 2.2, metal: .3 },
         { f: 275, dec: 19 },
-        { f1: 560, f2: 830, dec: 28 },
-        { lp: 2600, crackle: .0006, hiss: .02 },
-        { f: 52, dec: 2.2, drive: 1.6 },
-        { f: 220, dec: 20 },
+        { f1: 560, f2: 830, dec: 28, band: 950, q: 1.8 },
+        { lp: 2600, crackle: .0006, hiss: .02, hum: 0 },
+        { f: 52, dec: 2.2, drive: 1.6, drop: 1.6 },
+        { f: 220, dec: 20, sweep: 4.5, rate: 22 },
       ],
     },
     kit808: {
       name: '808', color: '#b6ff3b',
       p: [
-        { fs: 95, fe: 40, dec: 8, click: .2, drive: 2.4, lp: 700 },
-        { tone: 200, dec: 20, band: 1500, ndec: 18, mix: .7, lp: 6000, drive: 1.8 },
-        { dec: 100, hp: 7600, metal: .35 },
-        { dec: 18, hp: 7200, metal: .3 },
-        { band: 1350, dec: 32, tail: 25, bursts: 3 },
-        { f: 900, dec: 105 },
-        { dec: 60, hp: 5500 },
-        { dec: 30, hp: 6600 },
+        { fs: 96, fe: 42, dec: 3.4, glide: 24, click: .05, clickF: 900, clickDec: 220, knock: .08, knockF: 130, knockDec: 40, noise: .008, drive: 2.2, lp: 460, durMul: 1.35 },
+        { tone: 186, tone2: 1.65, toneDrop: .38, dec: 17, band: 1450, nq: .8, ndec: 15, mix: .45, lp: 5500, drive: 1.5 },
+        { dec: 100, hp: 7000, metal: .52, mode: 'square6', mm: 1.0, lpW: 4400, def: .85, attR: 1800 },
+        { dec: 18, hp: 7000, metal: .5, mode: 'square6', mm: 1.0, lpW: 4400, def: .85, attR: 1800 },
+        { band: 1100, q: 1.0, dec: 26, tail: 20, bursts: 4, loud: 1.05, drive: 1.6, hi: .2, band2: 3200 },
+        { f: 900, dec: 105, n: .18 },
+        { dec: 60, hp: 5500, att: .012, lvl: .6 },
+        { dec: 30, hp: 6600, am: 45, f1: 5000, f2: 6300, f3: 7800 },
         { f1: 110, f2: 68, dec: 10 },
         { f1: 160, f2: 100, dec: 11 },
-        { dec: 2.5, hp: 4000 },
+        { dec: 2.5, hp: 4000, mode: 'square6', mm: 1.0, metal: .42 },
         { f: 250, dec: 20 },
-        { f1: 520, f2: 780, dec: 28 },
-        { lp: 2400, crackle: .001, hiss: .025 },
-        { f: 42, dec: 1.5, drive: 3.0 },
-        { f: 150, dec: 20 },
+        { f1: 540, f2: 800, dec: 28, band: 900, q: 2.2 },
+        { lp: 2000, crackle: .001, hiss: .025, hum: 0 },
+        { f: 42, dec: 1.3, drive: 3.0, drop: 1.6, durMul: 1.1 },
+        { f: 150, dec: 20, sweep: 4.5, rate: 22 },
       ],
     },
   };
@@ -357,7 +517,7 @@
     if (slot === 14) dur = 2.2; else if (slot === 10) dur = 2.2; else if (slot === 3) dur = 1.1;
     else if (slot === 13) dur = 0.7; else if (slot === 4) dur = 0.65; else if (slot === 0) dur = 0.8;
     else if (slot === 1) dur = 0.6; else if (slot === 15) dur = 0.6;
-    dur = Math.min(2.8, dur * Math.min(2, Math.max(1, mul)));
+    dur = Math.min(3.2, dur * Math.min(2, Math.max(1, mul)) * (P.durMul || 1));
     const n = Math.floor(SR * dur);
     const a = new Float32Array(n);
     const rnd = lcg(9173 + slot * 131 + kitId.length * 997 + KIT_ORDER.indexOf(kitId) * 53);
@@ -366,33 +526,56 @@
     let lp = 0, lp2 = 0, bl = 0, bb = 0, ph = 0, ph2 = 0;
     switch (slot) {
       case 0: {
+        // v11 kick — per-kit character: glide shape · knock (beater slap) · beater snap · noise click · tape noise · bit-crush
         const d = P, dec = d.dec * mul, aLP = 1 - Math.exp(-TAU * (d.lp || 1200) / SR);
+        const glide = d.glide || 34;
+        const clickF = d.clickF || 1900, clickDec = d.clickDec || 320;
+        const kn = d.knock || 0, knF = d.knockF || 180, knDec = d.knockDec || 70;
+        const bt = d.beater || 0, btF = d.beaterF || 1000, btDec = d.beaterDec || 300;
+        const nc = d.nclick || 0, ncDec = d.nclickDec || 380;
+        const nz = d.noise || 0, crush = d.crush || 0, drv = d.drive || 1.8;
+        const td = Math.tanh(drv);
         for (let i = 0; i < n; i++) {
           const t = i / SR;
-          const f = d.fe + (d.fs - d.fe) * Math.exp(-t * 34);
+          const f = d.fe + (d.fs - d.fe) * Math.exp(-t * glide);
           ph += TAU * f / SR;
-          let x = Math.sin(ph) * Math.exp(-t * dec);
-          if (t < 0.014) x += d.click * Math.sin(TAU * 1900 * t) * Math.exp(-t * 320);
-          x = Math.tanh(x * d.drive) / Math.tanh(d.drive);
+          let x = Math.sin(ph) * Math.exp(-t * dec) * (d.subLvl == null ? 1 : d.subLvl);
+          if (d.click && t < 0.022) x += d.click * Math.sin(TAU * clickF * t) * Math.exp(-t * clickDec);
+          if (kn) x += kn * Math.sin(TAU * (knF + 80 * Math.exp(-t * 90)) * t) * Math.exp(-t * knDec);
+          if (bt) x += bt * Math.sin(TAU * btF * t) * Math.exp(-t * btDec);
+          if (nc && t < 0.012) x += nc * rnd() * Math.exp(-t * ncDec);
+          if (nz) x += nz * rnd() * Math.exp(-t * 55);
+          if (crush) x = Math.round(x * crush) / crush;
+          x = Math.tanh(x * drv) / td;
           lp += aLP * (x - lp);
           a[i] = lp * fadeAt(i);
         }
         break;
       }
       case 1: {
+        // v11 snare — pitched body + band noise + papery rattle + dusty tail + bit-crush (per kit)
         const d = P, dec = d.dec * mul, nd = d.ndec * mul;
-        const aBP = 2 * Math.sin(Math.PI * d.band / SR), q = 0.85;
+        const aBP = 2 * Math.sin(Math.PI * d.band / SR), q = d.nq || 0.85;
         const aLP = 1 - Math.exp(-TAU * d.lp / SR);
+        const tr2 = d.tone2 || 1.68, drop = d.toneDrop == null ? .45 : d.toneDrop;
+        const rt = d.rattle || 0, rtB = d.rattleBand || 4200, rtD = d.rattleDec || 45;
+        const aBP2 = rt ? 2 * Math.sin(Math.PI * rtB / SR) : 0;
+        const tl = d.tail || 0, tlD = d.tailDec || 12;
+        const crush = d.crush || 0, drv = d.drive || 1.6, td = Math.tanh(drv);
+        let bl2 = 0, bb2 = 0;
         for (let i = 0; i < n; i++) {
           const t = i / SR;
-          const sw = d.tone * (1 + 0.45 * Math.exp(-t * 45));
-          ph += TAU * sw / SR; ph2 += TAU * sw * 1.68 / SR;
+          const sw = d.tone * (1 + drop * Math.exp(-t * 45));
+          ph += TAU * sw / SR; ph2 += TAU * sw * tr2 / SR;
           const tone = (Math.sin(ph) + 0.6 * Math.sin(ph2)) * Math.exp(-t * dec);
           const x = rnd();
           bl += aBP * bb; const bh = x - bl - q * bb; bb += aBP * bh;
-          const nz = bb * Math.exp(-t * nd) * 1.9;
+          let nz = bb * Math.exp(-t * nd) * 1.9;
+          if (rt) { bl2 += aBP2 * bb2; const bh2 = x - bl2 - 1.2 * bb2; bb2 += aBP2 * bh2; nz += bb2 * Math.exp(-t * rtD) * rt * 1.9; }
+          if (tl) nz += bb * Math.exp(-t * tlD) * tl * 1.9;
           let y = tone * (1 - d.mix) * 0.9 + nz * d.mix;
-          y = Math.tanh(y * d.drive) / Math.tanh(d.drive);
+          if (crush) y = Math.round(y * crush) / crush;
+          y = Math.tanh(y * drv) / td;
           lp += aLP * (y - lp);
           a[i] = lp * fadeAt(i);
         }
@@ -400,45 +583,67 @@
       }
       case 2:
       case 3: {
+        // v11 hats — noise + metallic bank: sine cluster (smooth) or TR-808 6-square bank (clanging);
+        // brushed soft attack (lofi) vs crisp, air-rolloff width, optional bit-crush crunch
         const d = P, dec = d.dec * mul;
-        const hpA = Math.exp(-TAU * Math.min(d.hp, 6400) / SR);
-        // gentle 1-pole air rolloff above the HP corner so noisy hat fizz never turns piercing on phone speakers
-        const lpA = Math.exp(-TAU * Math.min(10800, Math.min(d.hp, 6400) + 3600) / SR);
+        const hpA = Math.exp(-TAU * Math.min(d.hp, 11000) / SR);
+        const lpA = Math.exp(-TAU * Math.min(13000, d.hp + (d.lpW || 3600)) / SR);
+        const metal = d.metal || 0, sq = d.mode === 'square6';
+        const mm = d.mm || d.metalScale || 1;
+        const attR = d.attR || 1800, def = d.def || .85, crush = d.crush || 0;
+        const mf = sq ? METAL808.map(x => x * mm) : null;
         let slp = 0;
         for (let i = 0; i < n; i++) {
           const t = i / SR;
           const nz = rnd();
           lp += (1 - hpA) * (nz - lp);
           let hi = nz - lp;
-          const m = Math.sin(TAU * 331 * t) + Math.sin(TAU * 487 * t + .4) + Math.sin(TAU * 743 * t + 1.1) + Math.sin(TAU * 1187 * t + .2);
-          hi += m * d.metal * 0.2;
+          if (metal) {
+            if (sq) {
+              let m = 0;
+              for (let k = 0; k < 6; k++) m += Math.tanh(Math.sin(TAU * mf[k] * t + k * 0.7) * 9);
+              hi += m * metal * 0.3;
+            } else {
+              const m = Math.sin(TAU * 331 * mm * t) + Math.sin(TAU * 487 * mm * t + .4) + Math.sin(TAU * 743 * mm * t + 1.1) + Math.sin(TAU * 1187 * mm * t + .2);
+              hi += m * metal * 0.26;
+            }
+          }
           slp += (1 - lpA) * (hi - slp);
-          const env = Math.exp(-t * dec) * (1 - Math.exp(-t * 1800)); // ~0.5ms soft attack
-          a[i] = Math.tanh(slp * 0.85) * env * 0.5 * fadeAt(i);
+          const env = Math.exp(-t * dec) * (1 - Math.exp(-t * attR));
+          let y = Math.tanh(slp * def) * env * 0.5;
+          if (crush) y = Math.round(y * crush) / crush;
+          a[i] = y * fadeAt(i);
         }
         break;
       }
       case 4: {
-        const d = P, tl = d.tail * mul;
-        const aBP = 2 * Math.sin(Math.PI * d.band / SR), q = 1.1;
-        const bk = [0, 0.011, 0.023, 0.036];
-        const loud = d.loud || 1;
+        // v11 clap — multi-burst band noise (+ high "sizzle" band), per-kit drive
+        const d = P, tl = d.tail * mul, nB = d.bursts || 3, sp = d.spread || 0.011;
+        const aBP = 2 * Math.sin(Math.PI * d.band / SR), q = d.q || 1.1;
+        const hi = d.hi || 0, aBP2 = hi ? 2 * Math.sin(Math.PI * (d.band2 || 3600) / SR) : 0;
+        const bkEnd = Math.max(0.022, nB * sp);
+        const loud = d.loud || 1, drv = d.drive || 2.0, td = Math.tanh(drv);
+        let bl2 = 0, bb2 = 0;
         for (let i = 0; i < n; i++) {
           const t = i / SR;
           const x = rnd();
           bl += aBP * bb; const bh = x - bl - q * bb; bb += aBP * bh;
+          let sig = bb;
+          if (hi) { bl2 += aBP2 * bb2; const bh2 = x - bl2 - 1.1 * bb2; bb2 += aBP2 * bh2; sig = bb + bb2 * hi; }
           let env = 0;
-          for (let k = 0; k < (d.bursts || 3); k++) { if (t >= bk[k]) env += Math.exp(-(t - bk[k]) * d.dec * mul) * (k === 0 ? .8 : 1); }
-          if (t > 0.036) env += 0.62 * Math.exp(-(t - 0.036) * tl);
-          a[i] = Math.tanh(bb * 2.2) * env * 0.55 * loud * fadeAt(i);
+          for (let k = 0; k < nB; k++) { const tk = k * sp; if (t >= tk) env += Math.exp(-(t - tk) * d.dec * mul) * (k === 0 ? .8 : 1); }
+          if (t > bkEnd) env += 0.62 * Math.exp(-(t - bkEnd) * tl);
+          let y = Math.tanh(sig * 2.2) * env * 0.55 * loud;
+          y = Math.tanh(y * drv) / td;
+          a[i] = y * fadeAt(i);
         }
         break;
       }
       case 5: {
-        const d = P, dec = d.dec * mul;
+        const d = P, dec = d.dec * mul, nAmt = d.n == null ? .18 : d.n;
         for (let i = 0; i < n; i++) {
           const t = i / SR;
-          const x = (Math.sin(TAU * d.f * t) + 0.5 * Math.sin(TAU * d.f * 1.9 * t)) * Math.exp(-t * dec) * 0.55 + rnd() * Math.exp(-t * 420) * 0.18;
+          const x = (Math.sin(TAU * d.f * t) + 0.5 * Math.sin(TAU * d.f * 1.9 * t)) * Math.exp(-t * dec) * 0.55 + rnd() * Math.exp(-t * 420) * nAmt;
           a[i] = Math.tanh(x * 1.6) * fadeAt(i);
         }
         break;
@@ -446,21 +651,23 @@
       case 6: {
         const d = P, dec = d.dec * mul;
         const hpA = Math.exp(-TAU * d.hp / SR);
+        const att = Math.max(0.0005, d.att || 0.012), lvl = d.lvl == null ? 1 : d.lvl;
         for (let i = 0; i < n; i++) {
           const t = i / SR;
           const nz = rnd(); lp += (1 - hpA) * (nz - lp); const hi = nz - lp;
-          const env = t < 0.012 ? t / 0.012 : Math.exp(-(t - 0.012) * dec);
-          a[i] = hi * env * 0.6 * fadeAt(i);
+          const env = t < att ? t / att : Math.exp(-(t - att) * dec);
+          a[i] = hi * env * 0.6 * lvl * fadeAt(i);
         }
         break;
       }
       case 7: {
         const d = P, dec = d.dec * mul;
         const hpA = Math.exp(-TAU * d.hp / SR);
+        const am = d.am || 47, f1 = d.f1 || 5230, f2 = d.f2 || 6480, f3 = d.f3 || 7930;
         for (let i = 0; i < n; i++) {
           const t = i / SR;
           const nz = rnd(); lp += (1 - hpA) * (nz - lp); let hi = nz - lp;
-          hi += (Math.sin(TAU * 5230 * t) + Math.sin(TAU * 6480 * t) * .8 + Math.sin(TAU * 7930 * t) * .6) * 0.09 * (0.5 + 0.5 * Math.sin(TAU * 47 * t));
+          hi += (Math.sin(TAU * f1 * t) + Math.sin(TAU * f2 * t) * .8 + Math.sin(TAU * f3 * t) * .6) * 0.09 * (0.5 + 0.5 * Math.sin(TAU * am * t));
           const env = t < 0.006 ? t / 0.006 : Math.exp(-(t - 0.006) * dec);
           a[i] = hi * env * 0.55 * fadeAt(i);
         }
@@ -479,13 +686,19 @@
         break;
       }
       case 10: {
+        // v11 crash — wide noise + metallic bank (sine cluster or 808 6-square sheen)
         const d = P, dec = d.dec * mul;
         const hpA = Math.exp(-TAU * d.hp / SR);
+        const sq = d.mode === 'square6', metal = d.metal || 0, mm = d.mm || 1;
+        const mf = sq ? METAL808.map(x => x * mm) : null;
         for (let i = 0; i < n; i++) {
           const t = i / SR;
           const nz = rnd(); lp += (1 - hpA) * (nz - lp); let hi = nz - lp;
           lp2 += (1 - hpA) * (hi - lp2); hi = hi - lp2 * 0.4;
-          hi += (Math.sin(TAU * 421 * t) + Math.sin(TAU * 563 * t) + Math.sin(TAU * 877 * t) + Math.sin(TAU * 1267 * t) + Math.sin(TAU * 1811 * t)) * 0.11;
+          if (metal) {
+            if (sq) { let m = 0; for (let k = 0; k < 6; k++) m += Math.tanh(Math.sin(TAU * mf[k] * t + k * 0.5) * 9); hi += m * metal * 0.14; }
+            else hi += (Math.sin(TAU * 421 * mm * t) + Math.sin(TAU * 563 * mm * t) + Math.sin(TAU * 877 * mm * t) + Math.sin(TAU * 1267 * mm * t) + Math.sin(TAU * 1811 * mm * t)) * metal * 0.8;
+          }
           const env = Math.exp(-t * dec) * (1 - Math.exp(-t * 3000));
           a[i] = hi * env * 0.42 * fadeAt(i);
         }
@@ -504,31 +717,34 @@
         break;
       }
       case 12: {
+        // v11 cowbell — 2 square oscillators through band-pass (kit808: exact 540/800 Hz TR-808 pair)
         const d = P, dec = d.dec * mul;
-        const aBP = 2 * Math.sin(Math.PI * 860 / SR);
+        const aBP = 2 * Math.sin(Math.PI * (d.band || 860) / SR), q = d.q || 1.8;
         for (let i = 0; i < n; i++) {
           const t = i / SR;
           const sq = Math.tanh(Math.sin(TAU * d.f1 * t) * 6) + Math.tanh(Math.sin(TAU * d.f2 * t) * 6);
-          bl += aBP * bb; const bh = sq * 0.5 - bl - 1.8 * bb; bb += aBP * bh;
+          bl += aBP * bb; const bh = sq * 0.5 - bl - q * bb; bb += aBP * bh;
           a[i] = bb * 0.5 * Math.exp(-t * dec) * fadeAt(i);
         }
         break;
       }
       case 13: {
         const d = P, aLP = 1 - Math.exp(-TAU * d.lp / SR);
+        const hum = d.hum || 0;
         for (let i = 0; i < n; i++) {
+          const t = i / SR;
           let x = rnd() * d.hiss;
           if (rnd() < d.crackle) x += rnd() * 0.8;
           lp += aLP * (x - lp);
-          a[i] = lp * 0.9 * fadeAt(i);
+          a[i] = (lp + hum * (Math.sin(TAU * 60 * t) + .5 * Math.sin(TAU * 120 * t))) * 0.9 * fadeAt(i);
         }
         break;
       }
       case 14: {
-        const d = P, dec = d.dec * mul;
+        const d = P, dec = d.dec * mul, drop = d.drop == null ? 1.6 : d.drop;
         for (let i = 0; i < n; i++) {
           const t = i / SR;
-          const f = d.f * (1 + 1.6 * Math.exp(-t * 55));
+          const f = d.f * (1 + drop * Math.exp(-t * 55));
           ph += TAU * f / SR;
           const x = Math.tanh(Math.sin(ph) * Math.exp(-t * dec) * d.drive) / Math.tanh(d.drive);
           a[i] = x * 1.15 * fadeAt(i);
@@ -536,11 +752,11 @@
         break;
       }
       default: {
-        const d = P, dec = d.dec * mul;
+        const d = P, dec = d.dec * mul, sw = d.sweep || 4.5, rt = d.rate || 22;
         const aLP = 1 - Math.exp(-TAU * 2400 / SR);
         for (let i = 0; i < n; i++) {
           const t = i / SR;
-          const f = d.f * (0.4 + 4.5 * Math.exp(-t * 22));
+          const f = d.f * (0.4 + sw * Math.exp(-t * rt));
           ph += TAU * f / SR;
           const saw = ((ph / TAU) % 1) * 2 - 1;
           lp += aLP * (saw - lp);
@@ -1381,7 +1597,11 @@
     const when = ctx.currentTime + 0.005;
     // dur === undefined → short tap (0.28s) · dur === null → held until release()
     const d = dur === undefined ? 0.28 : dur;
-    return triggerTrack(ctx, out, track || { type: 'synth', preset: 'grand' }, pitch, vel, when, d, liveChoke);
+    // v11 fix: with no target track (empty project / armed drum or vocal) the free piano plays the
+    // preset selected in the piano UI (Store.ui.preset) — was a hard-coded grand piano, which made
+    // every preset chip look like it "didn't apply".
+    const fb = (window.Store && Store.ui && Store.ui.preset) || 'grand';
+    return triggerTrack(ctx, out, track || { type: 'synth', preset: fb }, pitch, vel, when, d, liveChoke);
   }
 
   /* ============================================================
@@ -1657,7 +1877,7 @@
       if (track && track.slices && track.slices[pad]) return '#3ee6a8';
       return GROUP_COLORS[PAD_GROUPS[pad]];
     },
-    drumBuffer, startSynth, startSamplerAt, playDrumAt, triggerTrack, preview,
+    drumBuffer, startSynth, startSamplerAt, playDrumAt, triggerTrack, preview, lastVoice() { return lastVoice; },
     setPerf(mode, x, y, active, tc) { if (live) applyPerfLive(live.perf, mode, x, y, active, tc); },
     resetPerf() { if (live) applyPerfLive(live.perf, null, 0, 0, false, 0.05); },
     makeReverbIR, makeSatCurve, makeCrushCurve, makeWarmthCurve, makeCeilingCurve,
