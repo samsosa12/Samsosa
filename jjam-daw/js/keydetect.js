@@ -154,12 +154,14 @@
     return best;
   }
 
-  /** Autocorrelation pitch detector for a time-domain buffer. Returns { freq, midi, note, cents, clarity } or null. */
+  /** Autocorrelation pitch detector for a time-domain buffer. Returns { freq, midi, note, cents, clarity } or null.
+   *  v9: lighter window (2048 samples, stride 2, called every 160ms) — ~4× fewer MACs per call so live detection
+   *  no longer spikes the main thread past the transport lookahead during playback. */
   function detectPitch(buf, sr) {
-    const n = Math.min(buf.length, 4096);
+    const n = Math.min(buf.length, 2048);
     if (n < 512) return null;
-    let mean = 0; for (let i = 0; i < n; i++) mean += buf[i]; mean /= n;
-    let rms = 0; for (let i = 0; i < n; i++) { const v = buf[i] - mean; rms += v * v; } rms = Math.sqrt(rms / n);
+    let mean = 0, cnt = 0; for (let i = 0; i < n; i += 2) { mean += buf[i]; cnt++; } mean /= cnt;
+    let rms = 0; for (let i = 0; i < n; i += 2) { const v = buf[i] - mean; rms += v * v; } rms = Math.sqrt(rms / cnt);
     if (rms < 0.008) return null;
     const minLag = Math.max(2, Math.floor(sr / 1400)), maxLag = Math.min(Math.floor(n / 2), Math.floor(sr / 55));
     let bestLag = -1, bestVal = 0;
@@ -412,15 +414,21 @@
       setStatus('이 브라우저에서는 마이크 감지를 쓸 수 없어요'); U.toast('마이크를 쓸 수 없는 환경이에요'); return;
     }
     try {
-      if (window.Engine && Engine.ac) { try { await Engine.ac().resume(); } catch (_) {} }
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false }, video: false });
-      const AC = window.AudioContext || window.webkitAudioContext;
-      const ac = K._ac || (K._ac = new AC({ latencyHint: 'interactive' }));
-      try { await ac.resume(); } catch (_) {}
-      const src = ac.createMediaStreamSource(stream);
+      // v9: reuse the DAW's single AudioContext (Engine.ac) and share the Mic stream when it is already open
+      // — iOS Safari gets interrupted when two AudioContexts / two capture streams run at once.
+      let ac = null;
+      if (window.Engine && Engine.ac) { ac = Engine.ac(); try { await ac.resume(); } catch (_) {} }
+      if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; ac = K._ac || (K._ac = new AC({ latencyHint: 'interactive' })); try { await ac.resume(); } catch (_) {} }
+      K._ac = ac;
+      let stream = null, owns = true;
+      if (window.Mic && Mic.stream && Mic.src && Mic.src.context === ac) { stream = Mic.stream; owns = false; }
+      else {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false }, video: false });
+      }
+      const src = owns ? ac.createMediaStreamSource(stream) : Mic.src;
       const an = ac.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0.55;
-      src.connect(an);
-      K.stream = stream; K.src = src; K.analyser = an; K.active = true;
+      if (owns) src.connect(an); else { try { Mic.src.connect(an); } catch (_) {} }
+      K.stream = stream; K._ownsStream = owns; K.src = owns ? src : an; K._micSrc = owns ? null : Mic.src; K.analyser = an; K.active = true;
       K.chroma = new Float32Array(12); K.keys = []; K.keyTop3 = []; K.chord = null; K.pitch = null; K.selectedKey = 0;
       K._timeBuf = new Float32Array(an.fftSize);
       K._lastKeyCalc = 0;
@@ -431,9 +439,9 @@
         K._raf = requestAnimationFrame(loop);
         const now = performance.now();
         const sr = ac.sampleRate;
-        // time-domain pitch
+        // time-domain pitch (v9: every 160ms with a lighter window)
         K.analyser.getFloatTimeDomainData(K._timeBuf);
-        if (now - K._lastPitchPaint > 110) {
+        if (now - K._lastPitchPaint > 160) {
           K._lastPitchPaint = now;
           K.pitch = detectPitch(K._timeBuf, sr);
         }
@@ -464,9 +472,11 @@
     K.active = false;
     cancelAnimationFrame(K._raf); K._raf = null;
     try { if (K.src) K.src.disconnect(); } catch (_) {}
+    try { if (K._micSrc && K.analyser) K._micSrc.disconnect(K.analyser); } catch (_) {}
     try { if (K.analyser) K.analyser.disconnect(); } catch (_) {}
-    if (K.stream) { try { K.stream.getTracks().forEach(t => t.stop()); } catch (_) {} }
-    K.stream = null; K.src = null; K.analyser = null;
+    // only release the capture stream if KeyDetect opened it itself (a shared Mic stream stays alive)
+    if (K.stream && K._ownsStream !== false) { try { K.stream.getTracks().forEach(t => t.stop()); } catch (_) {} }
+    K.stream = null; K.src = null; K.analyser = null; K._micSrc = null; K._ownsStream = false;
     setStartBtn(false);
     if (wasActive) { setStatus('중지됨'); }
     // keep whatever key/chord was detected on screen so 1-tap apply still works

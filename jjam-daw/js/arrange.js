@@ -214,16 +214,9 @@
     A.redrawClips();
     A.setPlayhead(Transport.current());
     if (Transport.recording) { try { A.onRecFrame(Transport.current()); } catch (_) {} }
-    A.renderBottom();
     A.renderRight();
     A.renderTakeRow();
     // keep ruler click handler bound (content re-created)
-  };
-
-  A.renderBottom = function () {
-    const host = el('arrBottom');
-    if (!host) return;
-    host.innerHTML = ''; host.hidden = true;
   };
 
   A.renderRight = function () {

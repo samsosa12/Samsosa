@@ -201,7 +201,8 @@
         return; // don't schedule ahead while the audio clock is frozen
       }
       const bd = this.beatDur();
-      const w1 = this.startBeat + (ac.currentTime + 0.16 - this.startTime) / bd;
+      // v9: 0.24s lookahead (was 0.16s) — survives brief main-thread hiccups on mobile Safari without dropping notes
+      const w1 = this.startBeat + (ac.currentTime + 0.24 - this.startTime) / bd;
       if (w1 <= this._nextBeat) return;
       try {
         this._scheduleRange(Math.max(this._nextBeat, this.startBeat), w1);

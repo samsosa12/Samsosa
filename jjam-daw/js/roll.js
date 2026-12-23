@@ -411,7 +411,6 @@
       let root = pitch;
       if (root + Math.max(...q[2]) > L.hi) root -= 12;
       const st = snapB(relBeat);
-      const dur = Math.max(0.5, snapStep() || 0.5) * 2 >= 1 ? 1 : 1;
       const durB = Math.min(1, clip.length - st) || 0.5;
       const ids = [];
       let first = null;

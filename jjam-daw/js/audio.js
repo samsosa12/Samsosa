@@ -548,6 +548,9 @@
         }
       }
     }
+    // v9: 1ms micro fade-in on every drum hit so sample[0] === 0 — ZAP/RIM/PERC/CLAP/SNARE/808/VINYL no longer pop on hit
+    const attLen = Math.min(n, Math.max(1, Math.floor(SR * 0.001)));
+    for (let i = 0; i < attLen; i++) a[i] *= i / attLen;
     let mx = 0;
     for (let i = 0; i < n; i++) { const v = Math.abs(a[i]); if (v > mx) mx = v; }
     if (mx > 0.92) { const k = 0.92 / mx; for (let i = 0; i < n; i++) a[i] *= k; }
@@ -567,10 +570,11 @@
   }
 
   const _choke = new Map();
-  function chokeGroup(group, when, src) {
+  function chokeGroup(group, when, handle) {
     const prev = _choke.get(group);
-    if (prev) { try { prev.src.stop(Math.max(prev.src.context.currentTime, when)); } catch (_) {} }
-    _choke.set(group, { src, when });
+    // v9: fade the choked voice out (10ms) instead of cutting it dead mid-cycle
+    if (prev && prev.handle && prev.handle.stop) { try { prev.handle.stop(when); } catch (_) {} }
+    _choke.set(group, { handle, when });
   }
 
   function playDrumAt(ctx, out, track, pad, vel, when, opts) {
@@ -608,12 +612,21 @@
     else g.connect(out);
     src.start(when);
     try { src.stop(when + dur + 0.05); } catch (_) {}
-    if (opts.liveChoke && PAD_CHOKE[pad] && !isSlice) chokeGroup(PAD_CHOKE[pad], when, src);
-    return {
+    const handle = {
       endTime: when + dur,
-      stop(now) { try { src.stop(Math.max(ctx.currentTime, now == null ? ctx.currentTime : now)); } catch (_) {} },
-      kill(now) { try { src.stop(Math.max(ctx.currentTime, now == null ? ctx.currentTime : now)); } catch (_) {} },
+      // v9: 10ms gain fade + delayed stop so pause/stop/choke never truncates the waveform mid-cycle
+      stop(now) {
+        now = Math.max(ctx.currentTime, now == null ? ctx.currentTime : now);
+        try {
+          if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(now); else g.gain.cancelScheduledValues(now);
+          g.gain.setTargetAtTime(0, now, 0.008);
+        } catch (_) {}
+        try { src.stop(now + 0.035); } catch (_) {}
+      },
+      kill(now) { this.stop(now); },
     };
+    if (opts.liveChoke && PAD_CHOKE[pad] && !isSlice) chokeGroup(PAD_CHOKE[pad], when, handle);
+    return handle;
   }
 
   /* ============================================================
@@ -655,7 +668,11 @@
         try { g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(Math.max(0.0003, g.gain.value), now); g.gain.linearRampToValueAtTime(0.0001, now + 0.08); } catch (_) {}
         try { src.stop(now + 0.12); } catch (_) {}
       },
-      kill(now) { try { src.stop(Math.max(ctx.currentTime, now == null ? ctx.currentTime : now)); } catch (_) {} },
+      kill(now) {
+        now = Math.max(ctx.currentTime, now == null ? ctx.currentTime : now);
+        try { if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(now); else g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(0, now, 0.008); } catch (_) {}
+        try { src.stop(now + 0.05); } catch (_) {}
+      },
     };
     attachBend(handle, ctx, cents => { if ('detune' in src) { try { src.detune.setTargetAtTime(cents, ctx.currentTime, 0.008); } catch (_) {} } });
     return handle;
@@ -679,15 +696,18 @@
     for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; c[i] = Math.round(x * steps) / steps; }
     return c;
   }
-  function makeWarmthCurve(w) {
+  // v9: curve spans input ±3 (pre-scaled by 1/3 before the shaper) so a hot mix (>0 dBFS before the limiter)
+  // keeps its wave shape instead of flat-top clamping at ±1. For |x| ≤ 1 the curve is identical to v8.
+  const WARMTH_DOM = 3;
+  function makeWarmthCurve(w, dom) {
     const n = 4096, c = new Float32Array(n);
-    w = clamp(w || 0, 0, 1);
-    if (w <= 0.004) { for (let i = 0; i < n; i++) c[i] = (i / (n - 1)) * 2 - 1; return c; }
+    w = clamp(w || 0, 0, 1); dom = dom || WARMTH_DOM;
+    if (w <= 0.004) { for (let i = 0; i < n; i++) c[i] = ((i / (n - 1)) * 2 - 1) * dom; return c; }
     const k = 1 + w * 2.5;
     for (let i = 0; i < n; i++) {
-      const x = (i / (n - 1)) * 2 - 1;
-      const soft = Math.tanh(k * x) / Math.tanh(k);
-      c[i] = x * (1 - w * 0.85) + soft * (w * 0.85);
+      const u = ((i / (n - 1)) * 2 - 1) * dom;
+      const soft = Math.tanh(k * u) / Math.tanh(k);
+      c[i] = u * (1 - w * 0.85) + soft * (w * 0.85);
     }
     return c;
   }
@@ -774,18 +794,25 @@
     const dlySend = ctx.createGain(); dlySend.gain.value = 0;
 
     tapeOut.connect(eq[0]); eq[0].connect(eq[1]); eq[1].connect(eq[2]); eq[2].connect(eq[3]);
-    eq[3].connect(dry); dry.connect(sum);
-    eq[3].connect(comp); comp.connect(compGain); compGain.connect(sum);
+    // v9: EQ wet/bypass crossfade pair — a band type swap (LP↔HP etc.) briefly bypasses the chain so it never pops
+    const eqWet = ctx.createGain(); eqWet.gain.value = 1;
+    const eqBypass = ctx.createGain(); eqBypass.gain.value = 0;
+    const eqOut = ctx.createGain();
+    eq[3].connect(eqWet); eqWet.connect(eqOut);
+    tapeOut.connect(eqBypass); eqBypass.connect(eqOut);
+    eqOut.connect(dry); dry.connect(sum);
+    eqOut.connect(comp); comp.connect(compGain); compGain.connect(sum);
     sum.connect(gate); gate.connect(fader); fader.connect(pan); pan.connect(wowDelay); wowDelay.connect(buses.masterIn);
     wowLfo1.connect(wowG1); wowG1.connect(wowDelay.delayTime);
     wowLfo2.connect(wowG2); wowG2.connect(wowDelay.delayTime);
     try { wowLfo1.start(); wowLfo2.start(); } catch (_) {}
 
     // v7: per-track REVERB insert (send amount · decay via IR · pre-delay)
+    // v9: revPre → revConv is wired on demand only while the reverb slot sends signal (iPhone CPU saver)
     const revPre = ctx.createDelay(0.3); revPre.delayTime.value = 0.02;
     const revConv = ctx.createConvolver();
     const revReturn = ctx.createGain(); revReturn.gain.value = 0.85;
-    pan.connect(revSend); revSend.connect(revPre); revPre.connect(revConv); revConv.connect(revReturn); revReturn.connect(buses.masterIn);
+    pan.connect(revSend); revSend.connect(revPre); revConv.connect(revReturn); revReturn.connect(buses.masterIn);
 
     // v7: per-track DELAY insert (send amount · synced time · feedback · tone lowpass)
     const dly = ctx.createDelay(2.2); dly.delayTime.value = 0.3;
@@ -800,7 +827,37 @@
       analyser = ctx.createAnalyser(); analyser.fftSize = 512; analyser.smoothingTimeConstant = 0.2;
       pan.connect(analyser);
     }
-    return { id: track.id, input, filt, filtWet, filtDry, tapeWet, tapeDry, sat, satComp, crush, eq, dry, comp, compGain, sum, gate, fader, pan, wowDelay, wowG1, wowG2, revSend, revPre, revConv, dlySend, dly, dlyTone, dlyWet, dlyFb, analyser, _snap: '', _irSec: 0, _irCache: null };
+    const nodes = [input, filt, filtWet, filtDry, tapeIn, sat, satComp, crush, tapeWet, tapeDry, tapeOut,
+      eqWet, eqBypass, eqOut, dry, comp, compGain, sum, gate, fader, pan, wowDelay, wowG1, wowG2,
+      revSend, revPre, revConv, revReturn, dlySend, dly, dlyTone, dlyWet, dlyFb];
+    nodes.push.apply(nodes, eq);
+    if (analyser) nodes.push(analyser);
+    return { id: track.id, input, filt, filtWet, filtDry, tapeWet, tapeDry, sat, satComp, crush, eq, eqWet, eqBypass, eqOut,
+      dry, comp, compGain, sum, gate, fader, pan, wowDelay, wowLfo1, wowLfo2, wowG1, wowG2,
+      revSend, revPre, revConv, revReturn, dlySend, dly, dlyTone, dlyWet, dlyFb, analyser,
+      _nodes: nodes, _oscs: [wowLfo1, wowLfo2], _offline: !!offline,
+      _snap: '', _irSec: 0, _irCache: null, _revOn: false, _satDb: null, _crushAmt: null, _filtSwapSeq: 0, _eqTimer: null, _eqPending: null };
+  }
+
+  /** v9: switch one/several EQ band types behind a ~30ms overall EQ bypass crossfade (no coefficient-change pop). */
+  function scheduleEqTypeSwap(strip, i, ty) {
+    if (!strip._eqPending) strip._eqPending = {};
+    strip._eqPending[i] = ty;
+    if (strip._eqTimer) return;
+    const now = strip.input.context.currentTime;
+    try {
+      strip.eqWet.gain.cancelScheduledValues(now); strip.eqBypass.gain.cancelScheduledValues(now);
+      strip.eqWet.gain.setTargetAtTime(0, now, 0.004); strip.eqBypass.gain.setTargetAtTime(1, now, 0.004);
+    } catch (_) {}
+    strip._eqTimer = setTimeout(() => {
+      strip._eqTimer = null;
+      const pend = strip._eqPending || {}; strip._eqPending = null;
+      try {
+        for (const k of Object.keys(pend)) strip.eq[+k].type = pend[k];
+        const t = strip.input.context.currentTime;
+        strip.eqWet.gain.setTargetAtTime(1, t, 0.006); strip.eqBypass.gain.setTargetAtTime(0, t, 0.006);
+      } catch (_) {}
+    }, 30);
   }
 
   const DELAY_DIV = { '1/4': 1, '1/8': 0.5, '1/16': 0.25, '1/8d': 0.75 };
@@ -829,61 +886,98 @@
     if (!force && strip._snap === snap) return;
     strip._snap = snap;
 
+    // v9: live parameter changes glide (setTargetAtTime ~12ms) instead of jumping .value → no zipper noise.
+    // Offline renders / first graph build still assign directly so the very first sample is already at target.
+    const smooth = !force && !strip._offline;
+    const now = strip.input.context.currentTime;
+    const K = 0.012;
+    const setP = (p, v, tc) => { try { if (smooth) p.setTargetAtTime(v, now, tc == null ? K : tc); else p.value = v; } catch (_) { try { p.value = v; } catch (__) {} } };
+
     // ---- Filter insert (true dry/wet) ----
     if (strip.filt) {
       const fMix = filtOn ? clamp(ff.mix == null ? 1 : ff.mix, 0, 1) : 0;
-      strip.filtWet.gain.value = fMix;
-      strip.filtDry.gain.value = 1 - fMix;
-      if (filtOn) {
-        strip.filt.type = ['lowpass', 'highpass', 'bandpass'].includes(ff.type) ? ff.type : 'lowpass';
-        strip.filt.frequency.value = clamp(+ff.freq || 18000, 40, 20000);
-        strip.filt.Q.value = clamp(+ff.q == null ? 0.7 : +ff.q, 0.2, 20);
+      setP(strip.filtWet.gain, fMix);
+      setP(strip.filtDry.gain, 1 - fMix);
+      const wantType = filtOn ? (['lowpass', 'highpass', 'bandpass'].includes(ff.type) ? ff.type : 'lowpass') : 'lowpass';
+      const wantFreq = filtOn ? clamp(+ff.freq || 18000, 40, 20000) : 20000;
+      const wantQ = filtOn ? clamp(+ff.q == null ? 0.7 : +ff.q, 0.2, 20) : 0.7;
+      if (strip.filt.type !== wantType) {
+        if (smooth) {
+          // brief dry crossfade, then swap the biquad type while muted → LP↔HP switch never pops
+          const seq = ++strip._filtSwapSeq;
+          try {
+            strip.filtWet.gain.cancelScheduledValues(now); strip.filtDry.gain.cancelScheduledValues(now);
+            strip.filtWet.gain.setTargetAtTime(0, now, 0.004); strip.filtDry.gain.setTargetAtTime(1, now, 0.004);
+          } catch (_) {}
+          setTimeout(() => {
+            if (strip._filtSwapSeq !== seq) return;
+            try {
+              strip.filt.type = wantType;
+              const t = strip.input.context.currentTime;
+              strip.filt.frequency.setTargetAtTime(wantFreq, t, 0.006);
+              strip.filt.Q.setTargetAtTime(wantQ, t, 0.006);
+              strip.filtWet.gain.setTargetAtTime(fMix, t, 0.006); strip.filtDry.gain.setTargetAtTime(1 - fMix, t, 0.006);
+            } catch (_) {}
+          }, 30);
+        } else {
+          strip.filt.type = wantType;
+          strip.filt.frequency.value = wantFreq; strip.filt.Q.value = wantQ;
+        }
       } else {
-        strip.filt.type = 'lowpass'; strip.filt.frequency.value = 20000; strip.filt.Q.value = 0.7;
+        setP(strip.filt.frequency, wantFreq);
+        setP(strip.filt.Q, wantQ);
       }
     }
     // ---- Tape / Color insert (SAT drive + compensation, crush, wow, dry/wet) ----
+    // v9: WaveShaper curves are ONLY rebuilt when their numeric drive/crush setting actually changed
     const satDb = tapeOn ? clamp(fx.sat || 0, 0, 24) : 0;
-    strip.sat.curve = makeSatCurve(satDb);
-    strip.satComp.gain.value = satDb > 0.05 ? 1 / Math.sqrt(Math.pow(10, satDb / 20)) : 1;
-    strip.crush.curve = makeCrushCurve(tapeOn ? (fx.crush || 0) : 0);
+    if (strip._satDb !== satDb) { strip._satDb = satDb; strip.sat.curve = makeSatCurve(satDb); }
+    setP(strip.satComp.gain, satDb > 0.05 ? 1 / Math.sqrt(Math.pow(10, satDb / 20)) : 1);
+    const crushAmt = tapeOn ? (fx.crush || 0) : 0;
+    if (strip._crushAmt !== crushAmt) { strip._crushAmt = crushAmt; strip.crush.curve = makeCrushCurve(crushAmt); }
     const tMix = tapeOn ? clamp(fx.tapeMix == null ? 1 : fx.tapeMix, 0, 1) : 0;
-    strip.tapeWet.gain.value = tMix;
-    strip.tapeDry.gain.value = 1 - tMix;
+    setP(strip.tapeWet.gain, tMix);
+    setP(strip.tapeDry.gain, 1 - tMix);
     // ---- 4-band EQ (per-band freq / Q / type live) ----
     for (let i = 0; i < 4; i++) {
       const def = EQ_BANDS[i];
       const band = eqBands ? eqBands[i] : null;
-      if (band) {
-        const ty = EQ_TYPES_VALID.includes(band.type) ? band.type : def.type;
-        if (strip.eq[i].type !== ty) strip.eq[i].type = ty;
-        strip.eq[i].frequency.value = clamp(+band.freq || def.f, 20, 20000);
-        strip.eq[i].Q.value = clamp(band.q == null ? def.q : +band.q, 0.1, 18);
-      } else {
-        if (strip.eq[i].type !== def.type) strip.eq[i].type = def.type;
-        strip.eq[i].frequency.value = def.f; strip.eq[i].Q.value = def.q;
+      const ty = band ? (EQ_TYPES_VALID.includes(band.type) ? band.type : def.type) : def.type;
+      const bFreq = band ? clamp(+band.freq || def.f, 20, 20000) : def.f;
+      const bQ = band ? clamp(band.q == null ? def.q : +band.q, 0.1, 18) : def.q;
+      if (strip.eq[i].type !== ty) {
+        if (smooth) scheduleEqTypeSwap(strip, i, ty); else strip.eq[i].type = ty;
       }
-      strip.eq[i].gain.value = eqOn ? clamp(+eq[i] || 0, -12, 12) : 0;
+      setP(strip.eq[i].frequency, bFreq);
+      setP(strip.eq[i].Q, bQ);
+      setP(strip.eq[i].gain, eqOn ? clamp(+eq[i] || 0, -12, 12) : 0);
     }
     // ---- Compressor (thr · ratio · attack · release · knee · makeup) ----
-    strip.comp.threshold.value = clamp(comp.thr, -60, 0);
-    strip.comp.ratio.value = clamp(comp.ratio, 1, 20);
-    strip.comp.attack.value = clamp(comp.atk, 0, 200) / 1000;
-    strip.comp.release.value = clamp(comp.rel, 5, 1000) / 1000;
-    strip.comp.knee.value = clamp(comp.knee == null ? 6 : comp.knee, 0, 40);
+    setP(strip.comp.threshold, clamp(comp.thr, -60, 0));
+    setP(strip.comp.ratio, clamp(comp.ratio, 1, 20));
+    setP(strip.comp.attack, clamp(comp.atk, 0, 200) / 1000);
+    setP(strip.comp.release, clamp(comp.rel, 5, 1000) / 1000);
+    setP(strip.comp.knee, clamp(comp.knee == null ? 6 : comp.knee, 0, 40));
     const on = compSlot && !!comp.on;
-    strip.dry.gain.value = on ? 0 : 1;
+    setP(strip.dry.gain, on ? 0 : 1);
     const autoMk = Math.pow(10, ((-clamp(comp.thr, -60, 0)) * (1 - 1 / clamp(comp.ratio, 1, 20)) * 0.28) / 20);
     const userMk = Math.pow(10, clamp(comp.makeup || 0, -18, 18) / 20);
-    strip.compGain.gain.value = on ? autoMk * userMk : 0;
-    // ---- fader / pan / gate ----
-    strip.gate.gain.value = audible ? 1 : 0;
-    strip.fader.gain.value = dbToLin(clamp(track.volDb == null ? -4 : track.volDb, -60, 12));
-    strip.pan.pan.value = clamp(track.pan || 0, -1, 1);
+    setP(strip.compGain.gain, on ? autoMk * userMk : 0);
+    // ---- fader / pan / gate (mute/solo ≈10ms glide) ----
+    setP(strip.gate.gain, audible ? 1 : 0, 0.006);
+    setP(strip.fader.gain, dbToLin(clamp(track.volDb == null ? -4 : track.volDb, -60, 12)));
+    setP(strip.pan.pan, clamp(track.pan || 0, -1, 1));
     // ---- Reverb insert (send · decay IR · pre-delay) ----
-    strip.revSend.gain.value = revOn ? clamp(fx.reverb || 0, 0, 1) * 0.9 : 0;
-    strip.revPre.delayTime.value = clamp(fx.reverbPre == null ? 0.02 : fx.reverbPre, 0, 0.25);
-    if (revOn && strip.revConv) {
+    const revAmt = revOn ? clamp(fx.reverb || 0, 0, 1) * 0.9 : 0;
+    setP(strip.revSend.gain, revAmt);
+    setP(strip.revPre.delayTime, clamp(fx.reverbPre == null ? 0.02 : fx.reverbPre, 0, 0.25));
+    // v9: the per-track convolver is only connected while its slot is ON and send > 0.001 (idle tracks skip convolution CPU)
+    const wantRev = revOn && revAmt > 0.001;
+    if (wantRev !== !!strip._revOn) {
+      strip._revOn = wantRev;
+      try { if (wantRev) strip.revPre.connect(strip.revConv); else strip.revPre.disconnect(strip.revConv); } catch (_) {}
+    }
+    if (revOn && wantRev && strip.revConv) {
       const sec = clamp(fx.reverbDecay == null ? 2.4 : fx.reverbDecay, 0.4, 6);
       const key = Math.round(sec * 10) / 10;
       if (!strip._irCache) strip._irCache = new Map();
@@ -898,16 +992,16 @@
       }
     }
     // ---- Delay insert (send · synced time · feedback · tone) ----
-    strip.dlySend.gain.value = dlyOn ? clamp(fx.delay || 0, 0, 1) * 0.8 : 0;
+    setP(strip.dlySend.gain, dlyOn ? clamp(fx.delay || 0, 0, 1) * 0.8 : 0);
     const div = DELAY_DIV[fx.delayDiv] || 0.5;
-    strip.dly.delayTime.value = clamp(beatDur * div, 0.02, 2.1);
-    strip.dlyFb.gain.value = dlyOn ? clamp(fx.delayFb == null ? 0.36 : fx.delayFb, 0, 0.85) : 0;
-    strip.dlyTone.frequency.value = clamp(fx.delayTone || 3200, 400, 16000);
+    setP(strip.dly.delayTime, clamp(beatDur * div, 0.02, 2.1));
+    setP(strip.dlyFb.gain, dlyOn ? clamp(fx.delayFb == null ? 0.36 : fx.delayFb, 0, 0.85) : 0);
+    setP(strip.dlyTone.frequency, clamp(fx.delayTone || 3200, 400, 16000));
     // ---- Wow / Flutter (tape pitch wobble at strip output) ----
-    strip.wowDelay.delayTime.value = 0.012;
+    if (!smooth) strip.wowDelay.delayTime.value = 0.012;
     const wow = tapeOn ? clamp(fx.wow || 0, 0, 1) * tMix : 0;
-    strip.wowG1.gain.value = wow * 0.0032;
-    strip.wowG2.gain.value = wow * 0.0014;
+    setP(strip.wowG1.gain, wow * 0.0032);
+    setP(strip.wowG2.gain, wow * 0.0014);
   }
 
   function createMaster(ctx, m, destination, live) {
@@ -920,6 +1014,8 @@
     const glue = ctx.createDynamicsCompressor();
     glue.knee.value = 6;
     const makeup = ctx.createGain();
+    // v9: pre-scale by 1/WARMTH_DOM so the warmth curve covers ±3 (see makeWarmthCurve)
+    const warmPre = ctx.createGain(); warmPre.gain.value = 1 / WARMTH_DOM;
     const warmth = ctx.createWaveShaper(); warmth.oversample = '2x';
     const drive = ctx.createGain();
     const limiter = ctx.createDynamicsCompressor();
@@ -930,13 +1026,16 @@
     const masterOut = ctx.createGain();
     masterIn.connect(fader);
     fader.connect(eq[0]); eq[0].connect(eq[1]); eq[1].connect(eq[2]);
-    eq[2].connect(glue); glue.connect(makeup); makeup.connect(warmth); warmth.connect(drive);
+    eq[2].connect(glue); glue.connect(makeup); makeup.connect(warmPre); warmPre.connect(warmth); warmth.connect(drive);
     drive.connect(limiter); limiter.connect(ceil); ceil.connect(fxGain); fxGain.connect(masterOut);
     fader.connect(bypassGain); bypassGain.connect(masterOut);
     masterOut.connect(destination);
     let analyser = null;
     if (live) { analyser = ctx.createAnalyser(); analyser.fftSize = 512; analyser.smoothingTimeConstant = 0.15; masterOut.connect(analyser); }
-    return { masterIn, fader, eq, glue, makeup, warmth, drive, limiter, ceil, fxGain, bypassGain, masterOut, analyser, _snap: '' };
+    const nodes = [masterIn, fader, glue, makeup, warmPre, warmth, drive, limiter, ceil, fxGain, bypassGain, masterOut].concat(eq);
+    if (analyser) nodes.push(analyser);
+    return { masterIn, fader, eq, glue, makeup, warmPre, warmth, drive, limiter, ceil, fxGain, bypassGain, masterOut, analyser,
+      _nodes: nodes, _live: !!live, _snap: '', _warmthW: null, _ceilC: null };
   }
 
   function updateMaster(master, m, force) {
@@ -946,20 +1045,28 @@
     const snap = JSON.stringify([m.volDb, eq, c, m.warmth, m.drive, m.ceiling, m.limRel, m.bypass]);
     if (!force && master._snap === snap) return;
     master._snap = snap;
-    master.fader.gain.value = dbToLin(clamp(m.volDb == null ? 0 : m.volDb, -60, 12));
-    for (let i = 0; i < 3; i++) master.eq[i].gain.value = clamp(+eq[i] || 0, -12, 12);
-    master.glue.threshold.value = clamp(c.thr, -60, 0);
-    master.glue.ratio.value = clamp(c.ratio, 1, 20);
-    master.glue.attack.value = clamp(c.atk, 0, 200) / 1000;
-    master.glue.release.value = clamp(c.rel, 5, 1000) / 1000;
-    master.makeup.gain.value = dbToLin(clamp(c.makeup, -12, 24));
-    master.warmth.curve = makeWarmthCurve(m.warmth == null ? 0.14 : m.warmth);
-    master.drive.gain.value = dbToLin(clamp(m.drive == null ? 0 : m.drive, -12, 12));
-    master.limiter.threshold.value = clamp(m.ceiling == null ? -1 : m.ceiling, -12, 0);
-    master.limiter.release.value = clamp(m.limRel == null ? 80 : m.limRel, 10, 500) / 1000;
-    master.ceil.curve = makeCeilingCurve(m.ceiling == null ? -1 : m.ceiling);
-    master.fxGain.gain.value = m.bypass ? 0 : 1;
-    master.bypassGain.gain.value = m.bypass ? 1 : 0;
+    // v9: glide live master moves (~12ms) instead of jumping .value → no zipper noise
+    const smooth = !force && !!master._live;
+    const now = master.fader.context.currentTime;
+    const K = 0.012;
+    const setP = (p, v, tc) => { try { if (smooth) p.setTargetAtTime(v, now, tc == null ? K : tc); else p.value = v; } catch (_) { try { p.value = v; } catch (__) {} } };
+    setP(master.fader.gain, dbToLin(clamp(m.volDb == null ? 0 : m.volDb, -60, 12)));
+    for (let i = 0; i < 3; i++) setP(master.eq[i].gain, clamp(+eq[i] || 0, -12, 12));
+    setP(master.glue.threshold, clamp(c.thr, -60, 0));
+    setP(master.glue.ratio, clamp(c.ratio, 1, 20));
+    setP(master.glue.attack, clamp(c.atk, 0, 200) / 1000);
+    setP(master.glue.release, clamp(c.rel, 5, 1000) / 1000);
+    setP(master.makeup.gain, dbToLin(clamp(c.makeup, -12, 24)));
+    // v9: rebuild the 4096-point WaveShaper curves ONLY when their numeric setting actually changed
+    const wVal = clamp(m.warmth == null ? 0.14 : m.warmth, 0, 1);
+    if (master._warmthW !== wVal) { master._warmthW = wVal; master.warmth.curve = makeWarmthCurve(wVal); }
+    setP(master.drive.gain, dbToLin(clamp(m.drive == null ? 0 : m.drive, -12, 12)));
+    const cVal = clamp(m.ceiling == null ? -1 : m.ceiling, -12, 0);
+    setP(master.limiter.threshold, cVal);
+    setP(master.limiter.release, clamp(m.limRel == null ? 80 : m.limRel, 10, 500) / 1000);
+    if (master._ceilC !== cVal) { master._ceilC = cVal; master.ceil.curve = makeCeilingCurve(cVal); }
+    setP(master.fxGain.gain, m.bypass ? 0 : 1, 0.006);
+    setP(master.bypassGain.gain, m.bypass ? 1 : 0, 0.006);
   }
 
   function buildBuses(ctx, masterIn, bpm) {
@@ -968,7 +1075,8 @@
     const conv = ctx.createConvolver();
     conv.buffer = makeReverbIR(ctx, 2.4, 3.2);
     const revReturn = ctx.createGain(); revReturn.gain.value = 0.85;
-    reverbIn.connect(conv); conv.connect(revReturn); revReturn.connect(masterIn);
+    // v9: reverbIn → conv wired on demand by scheduleAudioClip (only when a clip actually sends reverb)
+    conv.connect(revReturn); revReturn.connect(masterIn);
     const delay = ctx.createDelay(2.2);
     delay.delayTime.value = clamp((60 / (bpm || 90)) * 0.75, 0.02, 2.0);
     const delayWet = ctx.createGain(); delayWet.gain.value = 0.8;
@@ -976,7 +1084,8 @@
     const fbLp = ctx.createBiquadFilter(); fbLp.type = 'lowpass'; fbLp.frequency.value = 3200;
     delayIn.connect(delay); delay.connect(delayWet); delayWet.connect(masterIn);
     delay.connect(fbLp); fbLp.connect(fb); fb.connect(delay);
-    return { masterIn, reverbIn, delayIn, delay, conv, delayWet };
+    return { masterIn, reverbIn, delayIn, delay, conv, delayWet, _revOn: false,
+      _nodes: [reverbIn, delayIn, conv, revReturn, delay, delayWet, fb, fbLp] };
   }
 
   function buildGraph(ctx, project, destination, opts) {
@@ -1013,7 +1122,8 @@
     const stWet = ctx.createGain(); stWet.gain.value = 0;
     const stFb = ctx.createGain(); stFb.gain.value = 0;
     const sum = ctx.createGain();
-    const washConv = ctx.createConvolver(); washConv.buffer = makeReverbIR(ctx, 4.0, 1.4);
+    // v9: the 4.0s WASH convolver allocates its IR and gets wired only while washWet > 0 (iPhone CPU saver)
+    const washConv = ctx.createConvolver();
     const washTone = ctx.createBiquadFilter(); washTone.type = 'lowpass'; washTone.frequency.value = 18000;
     const washWet = ctx.createGain(); washWet.gain.value = 0;
 
@@ -1024,9 +1134,29 @@
     wow1.connect(wowG); wowG.connect(tapeDelay.delayTime);
     wow2.connect(wowG2); wowG2.connect(tapeDelay.delayTime);
     sum.connect(out);
-    sum.connect(washConv); washConv.connect(washTone); washTone.connect(washWet); washWet.connect(out);
+    // sum → washConv is wired on demand by setWashActive()
+    washConv.connect(washTone); washTone.connect(washWet); washWet.connect(out);
     try { wow1.start(); wow2.start(); } catch (_) {}
-    return { inp, filter, tapeDelay, tapeGain, wowG, wowG2, stDry, stDelay, stWet, stFb, sum, washConv, washTone, washWet, out, beatDur: beatDur || 0.5 };
+    const nodes = [inp, filter, tapeDelay, tapeGain, wowG, wowG2, stDry, stDelay, stWet, stFb, sum, washConv, washTone, washWet, out];
+    return { inp, filter, tapeDelay, tapeGain, wowG, wowG2, stDry, stDelay, stWet, stFb, sum, washConv, washTone, washWet, out,
+      beatDur: beatDur || 0.5, _washOn: false, _oscs: [wow1, wow2], _nodes: nodes };
+  }
+
+  /** v9: connect the WASH convolver (building its 4s IR on first use) only when the wash send is actually open. */
+  function ensureWashOn(p) {
+    if (!p || p._washOn) return;
+    p._washOn = true;
+    try {
+      if (!p.washConv.buffer) p.washConv.buffer = makeReverbIR(p.washConv.context, 4.0, 1.4);
+      p.sum.connect(p.washConv);
+    } catch (_) {}
+  }
+  function setWashActive(p, on) {
+    if (!p) return;
+    if (on) { ensureWashOn(p); return; }
+    if (!p._washOn) return;
+    p._washOn = false;
+    try { p.sum.disconnect(p.washConv); } catch (_) {}
   }
 
   function perfValues(mode, x, y, active, beatDur) {
@@ -1078,6 +1208,7 @@
     p.stDelay.delayTime.setTargetAtTime(v.stTime, t, 0.01);
     p.washWet.gain.setTargetAtTime(v.washWet, t, k);
     p.washTone.frequency.setTargetAtTime(v.washTone, t, k);
+    setWashActive(p, v.washWet > 0.001);
   }
 
   function applyPerfAt(p, mode, x, y, active, when) {
@@ -1094,6 +1225,8 @@
     p.stDelay.delayTime.setValueAtTime(v.stTime, when);
     p.washWet.gain.setValueAtTime(v.washWet, when);
     p.washTone.frequency.setValueAtTime(v.washTone, when);
+    // offline: connection is structural (set up before startRendering) — once any point uses WASH, wire it once
+    if (v.washWet > 0.001) ensureWashOn(p);
   }
 
   function evalAuto(points, b) {
@@ -1138,12 +1271,28 @@
      ============================================================ */
   let live = null;
 
+  /** v9: fully tear down an audio graph before rebuilding it — stop every strip wow-LFO and disconnect all its nodes
+      so repeated add/delete/reorder never leaks oscillators or dead nodes. */
+  function disposeGraph(graph) {
+    if (!graph) return;
+    try {
+      for (const s of graph.strips.values()) {
+        for (const o of (s._oscs || [])) { try { o.stop(); } catch (_) {} }
+        for (const n of (s._nodes || [])) { try { n.disconnect(); } catch (_) {} }
+      }
+    } catch (_) {}
+    try { for (const n of ((graph.master && graph.master._nodes) || [])) { try { n.disconnect(); } catch (_) {} } } catch (_) {}
+    try { for (const n of ((graph.buses && graph.buses._nodes) || [])) { try { n.disconnect(); } catch (_) {} } } catch (_) {}
+  }
+
   function disposeLive() {
     if (!live) return;
-    try { live.perf.out.disconnect(); } catch (_) {}
-    try { live.perf.inp.disconnect(); } catch (_) {}
-    try { live.graph.master.masterOut.disconnect(); } catch (_) {}
-    try { if (live.safety) { live.safety.out.disconnect(); live.safety.comp.disconnect(); } } catch (_) {}
+    try {
+      for (const o of (live.perf._oscs || [])) { try { o.stop(); } catch (_) {} }
+      for (const n of (live.perf._nodes || [])) { try { n.disconnect(); } catch (_) {} }
+    } catch (_) {}
+    disposeGraph(live.graph);
+    try { if (live.safety) { live.safety.out.disconnect(); live.safety.comp.disconnect(); live.safety.ceil.disconnect(); } } catch (_) {}
     live = null;
     bendVoices.clear(); liveBend = 0;
   }
@@ -1190,7 +1339,8 @@
     const sig = project.tracks.map(t => t.id + ':' + t.type).join(',');
     if (sig !== live.graph.trackSig) {
       const ctx = live.ctx;
-      try { live.graph.master.masterOut.disconnect(); } catch (_) {}
+      // v9: stop old wow LFOs + disconnect every old strip/master/bus node before building the replacement graph
+      disposeGraph(live.graph);
       const graph = buildGraph(ctx, project, live.perf.inp, { live: true, offline: false, ignoreSolo: false });
       live.graph = graph;
       live.perf.beatDur = 60 / project.bpm;
@@ -1275,24 +1425,46 @@
     else src.playbackRate.value = rate;
     const g = ctx.createGain();
     const baseGain = clip.gain == null ? 1 : clip.gain;
-    g.gain.value = baseGain;
-    // fade in / fade out (seconds, output time) — linear gain envelope → zero clicks at clip edges
+    // v9: ALWAYS a minimum 4ms micro fade-in/out (linear ramp) even when clip.fadeIn / fadeOut === 0,
+    // so trimmed mic clips, loop wraps, resamples and library loops never click at full scale.
+    const MIN_FADE = 0.004;
     const fi = clamp(+clip.fadeIn || 0, 0, 30), fo = clamp(+clip.fadeOut || 0, 0, 30);
-    const outDurPre = dur / rate;            // scheduled portion (output seconds)
+    const outDur = dur / rate;               // scheduled portion (output seconds)
+    const endT = when + outDur;
     const clipOutFull = (Math.max(0, (clip.outPoint == null ? data.duration : clip.outPoint) - (clip.inPoint || 0))) / rate;
-    if (fi > 0.001 || fo > 0.001) {
-      const t0 = when - (offsetExtra ? offsetExtra : 0); // output-time position of the clip's own start
-      const fnIn = Math.min(fi, clipOutFull / 2), fnOut = Math.min(fo, clipOutFull / 2);
-      const fadeInEnd = t0 + fnIn, fadeOutStart = t0 + clipOutFull - fnOut, clipEndOut = t0 + clipOutFull;
-      let gNow = baseGain;
-      if (fnIn > 0 && when < fadeInEnd) gNow = baseGain * clamp((when - t0) / Math.max(0.0001, fadeInEnd - t0), 0, 1);
-      if (fnOut > 0 && when > fadeOutStart) gNow = baseGain * clamp((clipEndOut - when) / Math.max(0.0001, clipEndOut - fadeOutStart), 0, 1);
-      g.gain.setValueAtTime(gNow, when);
-      if (fnIn > 0 && fadeInEnd > when) g.gain.linearRampToValueAtTime(baseGain, fadeInEnd);
-      if (fnOut > 0) {
-        if (fadeOutStart > when) g.gain.setValueAtTime(baseGain, Math.max(when + 0.0001, fadeOutStart));
-        g.gain.linearRampToValueAtTime(0, Math.max(when + 0.001, clipEndOut));
-      }
+    const t0 = when - (offsetExtra ? offsetExtra : 0); // output-time position of the clip's own start
+    const fnIn = Math.min(fi, clipOutFull / 2), fnOut = Math.min(fo, clipOutFull / 2);
+    const fadeInEnd = t0 + fnIn, fadeOutStart = t0 + clipOutFull - fnOut, clipEndOut = t0 + clipOutFull;
+    const envAt = t => {
+      let v = baseGain;
+      if (fnIn > 0 && t < fadeInEnd) v = Math.min(v, baseGain * clamp((t - t0) / Math.max(0.0001, fadeInEnd - t0), 0, 1));
+      if (fnOut > 0 && t > fadeOutStart) v = Math.min(v, baseGain * clamp((clipEndOut - t) / Math.max(0.0001, clipEndOut - fadeOutStart), 0, 1));
+      return Math.max(0, v);
+    };
+    g.gain.value = 0;
+    g.gain.setValueAtTime(0, when);
+    let curT = when;
+    // ---- fade-in: user fade if one is in progress at `when`, else the guaranteed 4ms micro ramp ----
+    const g0 = envAt(when);
+    const microIn = Math.min(endT, when + MIN_FADE);
+    if (fnIn > 0 && fadeInEnd > when + MIN_FADE && g0 < baseGain) {
+      g.gain.linearRampToValueAtTime(g0, microIn); curT = microIn;
+      const ie = Math.min(fadeInEnd, Math.max(microIn + 0.0005, endT - MIN_FADE));
+      if (ie > curT) { g.gain.linearRampToValueAtTime(baseGain, ie); curT = ie; }
+    } else {
+      g.gain.linearRampToValueAtTime(baseGain, microIn); curT = microIn;
+    }
+    // ---- fade-out: user fade-out if the clip naturally ends into it, else micro ramp at the scheduled end ----
+    const naturalOut = fnOut > 0 && fadeOutStart < endT - 0.0005 && clipEndOut <= endT + 0.02;
+    if (naturalOut) {
+      const foEnd = Math.max(curT + 0.0005, Math.min(clipEndOut, endT + 0.05));
+      const foS = Math.max(curT, Math.min(fadeOutStart, foEnd - 0.0005));
+      if (foS > curT + 1e-6) g.gain.setValueAtTime(baseGain, foS);
+      g.gain.linearRampToValueAtTime(0, foEnd);
+    } else {
+      const foS = Math.max(curT, endT - MIN_FADE);
+      if (foS > curT + 1e-6) g.gain.setValueAtTime(baseGain, foS);
+      g.gain.linearRampToValueAtTime(0, Math.max(foS + 0.0005, endT));
     }
     src.connect(g);
     const tone = clamp(+clip.tone || 0, -100, 100);
@@ -1304,13 +1476,22 @@
     if (clip.reverb && clip.reverb > 0 && buses) {
       const rs = ctx.createGain(); rs.gain.value = clip.reverb * 0.8;
       tail.connect(out); tail.connect(rs); rs.connect(buses.reverbIn);
+      // v9: the bus reverb convolver is wired only once a clip actually sends to it (CPU saver)
+      try { if (buses.conv && buses._revOn === false) { buses.reverbIn.connect(buses.conv); buses._revOn = true; } } catch (_) {}
     } else {
       tail.connect(out);
     }
-    const outDur = outDurPre;
     src.start(when, off, dur);
     try { src.stop(when + outDur + 0.05); } catch (_) {}
-    return { src, endTime: when + outDur, stop(now) { try { src.stop(Math.max(ctx.currentTime, now == null ? ctx.currentTime : now)); } catch (_) {} }, kill(now) { this.stop(now); } };
+    const stopFade = now => {
+      now = Math.max(ctx.currentTime, now == null ? ctx.currentTime : now);
+      try {
+        if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(now); else g.gain.cancelScheduledValues(now);
+        g.gain.setTargetAtTime(0, now, 0.008);
+      } catch (_) {}
+      try { src.stop(now + 0.035); } catch (_) {}
+    };
+    return { src, g, endTime: when + outDur, stop(now) { stopFade(now); }, kill(now) { stopFade(now); } };
   }
 
   async function renderMix(project, opts) {

@@ -56,7 +56,11 @@
       const rt = Store.track(Transport.recTrackId);
       if (rt && rt.type !== 'audio') return rt;
     }
-    return Store.armedSynth();
+    const as = Store.armedSynth();
+    if (as) return as;
+    // v9: armed track is a drum/vocal (or none) → never bypass the mixer strip with a raw grand preview;
+    // route through the first existing synth (else sampler) track so volume · mute · FX still apply.
+    return Store.project.tracks.find(t => t.type === 'synth') || Store.project.tracks.find(t => t.type === 'sampler') || null;
   }
   function currentPreset() { const t = target(); return t && t.type === 'synth' ? (t.preset || 'grand') : (Store.ui.preset || 'grand'); }
   function midiBase() { return 12 * (Store.ui.octave + 1); } // octave 4 → C4 = 60
@@ -372,7 +376,8 @@
     const sel = el('pianoTarget');
     const synthTracks = Store.project.tracks.filter(x => x.type === 'synth' || x.type === 'sampler');
     const armedSyn = Store.armedSynth();
-    const selId = armedSyn ? armedSyn.id : '';
+    // v9: show the track the piano is actually routed to (falls back to a synth track when a drum/vocal is armed)
+    const selId = armedSyn ? armedSyn.id : (t && synthTracks.includes(t) ? t.id : '');
     sel.innerHTML = synthTracks.map(x => `<option value="${x.id}" ${selId === x.id ? 'selected' : ''}>${x.type === 'sampler' ? '◈ ' : ''}${U.esc(x.name)}${x.type === 'sampler' ? ' (샘플러)' : ''}</option>`).join('')
       + `<option value="" ${!selId ? 'selected' : ''}>＋ 새 트랙 (${U.esc((Engine.PRESETS[cur] || {}).short || '피아노')})</option>`;
     // key chips

@@ -70,7 +70,16 @@
   };
 
   Mi.show = function () { Mi.render(); Mi._active = true; cancelAnimationFrame(Mi._raf); Mi._loop(); };
-  Mi.hide = function () { Mi._active = false; cancelAnimationFrame(Mi._raf); Mi._raf = null; Mi._stopAudition(); if (window.KeyDetect && KeyDetect.stop) { try { KeyDetect.stop(); } catch (_) {} } };
+  Mi.hide = function () {
+    Mi._active = false; cancelAnimationFrame(Mi._raf); Mi._raf = null; Mi._stopAudition();
+    // v9: leaving the Mic screen during the 4-beat count-in cancels it — never silently start recording/playback in the background
+    if (Mi.counting) {
+      clearTimeout(Mi.countTimer); Mi.countTimer = null; Mi.counting = false; Mi._countEnd = 0;
+      try { Mi.setState(Mi.stream ? '마이크 준비됨' : '마이크 대기', Mi.stream ? 'ok' : ''); } catch (_) {}
+      try { Mi.render(); } catch (_) {}
+    }
+    if (window.KeyDetect && KeyDetect.stop) { try { KeyDetect.stop(); } catch (_) {} }
+  };
 
   Mi.setState = function (txt, cls) {
     const b = el('micState'); if (!b) return;
@@ -225,6 +234,8 @@
     Mi.acquiring = true;
     try {
       const ac = Engine.ac();
+      // v9: if the KeyDetect mic listener opened its own stream, release it first so only one capture stream is live
+      if (window.KeyDetect && KeyDetect.isActive && KeyDetect.isActive() && KeyDetect._ownsStream && KeyDetect.stop) { try { KeyDetect.stop(); } catch (_) {} }
       // v8: raw studio capture — browser echo-cancel / noise-suppression coloring OFF (all false),
       // so the recording is the true dry mic signal. Use headphones to avoid speaker bleed.
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
