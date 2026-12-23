@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080d18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>SKYLINE RUN — JJ:AM Jetpack Parkour</title>
+<link rel="stylesheet" href="style.css?v=5">
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="topwrap">
+    <div class="topbar">
+      <div class="timebox">
+        <div id="timer">00:00.00</div>
+        <div class="subline"><span id="best">BEST --:--.--</span><span class="sep">·</span><span id="speed">0 km/h</span><span id="ghostTag">· GHOST</span></div>
+      </div>
+      <div class="progwrap"><div id="progFill"></div><div id="progDot"></div></div>
+      <div class="trbtns">
+        <button id="btnGuide" class="ibtn" type="button">? 기술</button>
+        <button id="btnTune" class="ibtn" type="button" aria-label="tuning">⚙</button>
+        <button id="btnMute" class="ibtn" type="button" aria-label="mute">♪</button>
+        <button id="btnReset" class="ibtn" type="button" aria-label="reset">↺</button>
+      </div>
+    </div>
+    <div class="stepbar">
+      <div id="stepChip"><span id="stepNum">STEP 1/5</span><span id="stepName">링 통과</span></div>
+      <button id="btnFree" type="button">자유 주행</button>
+      <div class="jumps" id="jumps">
+        <button class="jump" data-step="1" type="button">1</button>
+        <button class="jump" data-step="2" type="button">2</button>
+        <button class="jump" data-step="3" type="button">3</button>
+        <button class="jump" data-step="4" type="button">4</button>
+        <button class="jump" data-step="5" type="button">5</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⚙ 테스트용 물리 튜닝 -->
+  <div id="tune">
+    <div class="thead"><b>⚙ 물리 튜닝</b><span class="thsub">조절 즉시 반영 · 자동 저장</span><button id="btnTuneClose" class="xbtn" type="button">✕</button></div>
+    <label class="srow"><span>중력</span><input type="range" id="tGrav" min="8" max="40" step="1"><output id="oGrav"></output></label>
+    <label class="srow"><span>추진력</span><input type="range" id="tThrust" min="20" max="70" step="1"><output id="oThrust"></output></label>
+    <label class="srow"><span>월킥 반동</span><input type="range" id="tWall" min="1" max="2.5" step="0.05"><output id="oWall"></output></label>
+    <label class="srow"><span>다이브 반동</span><input type="range" id="tDive" min="1" max="2.5" step="0.05"><output id="oDive"></output></label>
+    <label class="srow"><span>레드존 배율</span><input type="range" id="tRed" min="1" max="2.5" step="0.05"><output id="oRed"></output></label>
+    <div class="tbtns">
+      <button id="btnTuneReset" class="ghostbtn" type="button">기본값 복원</button>
+      <button id="btnTuneCopy" class="ghostbtn" type="button">수치 복사</button>
+    </div>
+    <div id="tuneMsg"></div>
+  </div>
+
+  <div id="slowTag">SLOW-MO 0.35×</div>
+  <div id="badge"><div id="badgeMain"></div><div id="badgeSub"></div></div>
+  <div id="hint"></div>
+
+  <div id="fuelWrap">
+    <div class="frow">
+      <span class="flabel">FUEL</span>
+      <div id="fuelBar"><div id="fuelFill"></div></div>
+      <span id="fuelPct">100%</span>
+      <span id="redTag">RED!</span>
+    </div>
+  </div>
+
+  <!-- controls -->
+  <button id="btnLeft" class="ctl steer" type="button">◀<small>A</small></button>
+  <button id="btnRight" class="ctl steer" type="button">▶<small>D</small></button>
+  <button id="btnTurn" class="ctl act" type="button">TURN<small>E · 180°</small><span id="turnCall" class="call"></span></button>
+  <button id="btnDive" class="ctl act" type="button">DIVE<small>SHIFT</small><span id="diveCall" class="call"></span></button>
+  <button id="btnJet" class="ctl big" type="button">JET<small>SPACE</small><span id="jetCall" class="call"></span></button>
+</div>
+
+<!-- ? 기술 치트시트 -->
+<div id="guide" class="overlay">
+  <div class="card guidecard">
+    <div class="ghead">
+      <div><h2>기술 치트시트</h2><div class="gsub">버튼이 펄스 치며 <b>지금! · ○○</b> 콜아웃이 뜨는 순간이 그 기술을 쓸 타이밍입니다.</div></div>
+      <button id="btnGuideClose" class="xbtn" type="button">✕ 닫기</button>
+    </div>
+    <div class="gcols">
+      <div class="gcol">
+        <h3>PC 키보드</h3>
+        <ul>
+          <li><kbd>Space</kbd> JET — 길게: 상승 + 전진</li>
+          <li><kbd>Shift</kbd> DIVE — 길게: 급강하</li>
+          <li><kbd>E</kbd> TURN — 180° 급선회 (언제든)</li>
+          <li><kbd>A</kbd> <kbd>D</kbd> 좌우 조종 · <kbd>W</kbd> 전진 런 · <kbd>S</kbd> 브레이크</li>
+          <li><kbd>R</kbd> 리셋 · <kbd>H</kbd> 이 창</li>
+        </ul>
+      </div>
+      <div class="gcol">
+        <h3>모바일 터치</h3>
+        <ul>
+          <li><b>JET</b> 오른쪽 큰 버튼 (길게 누르기)</li>
+          <li><b>DIVE</b> JET 위 버튼 (길게)</li>
+          <li><b>TURN</b> 180° 버튼 (탭)</li>
+          <li><b>◀ ▶</b> 왼쪽 아래 두 버튼</li>
+          <li><b>↺</b> 리셋 · <b>? 기술</b> 이 창</li>
+        </ul>
+      </div>
+    </div>
+    <div class="techs">
+      <div class="trow"><span class="tn">1</span><div><b>링 통과</b> — 앰버 링을 지나면 <em>연료 100% 리필</em> + 속도 보너스 + 콤보(×2, ×3…). <span class="cond">연료 25% 이하일 때 통과하면 화이트·골드 슈퍼 ×1.5</span></div></div>
+      <div class="trow"><span class="tn">2</span><div><b>월킥 부스트</b> — 벽에 닿고 <em>0.25초 안에 JET</em> → 벽 반대로 1.5배 + 위로 + 연료 풀. <span class="cond">JET 버튼에 「지금! 월킥」이 뜨면 그때!</span></div></div>
+      <div class="trow"><span class="tn">3</span><div><b>다이브 캔슬</b> — DIVE로 급강하 → <em>바닥 4.5m 전에 JET</em> → 전방 폭주 가속! <span class="cond">JET를 0.2초 먼저 눌러도 자동 발동 (입력 버퍼)</span></div></div>
+      <div class="trow"><span class="tn">4</span><div><b>레드존 부스트</b> — 연료 <em>25% 이하(RED!)</em>일 때 JET 재점화 · 벽킥 · 링 통과 → 화이트·골드 슈퍼 ×1.5!</div></div>
+      <div class="trow"><span class="tn">5</span><div><b>스냅 턴</b> — <em>TURN(E) 한 번</em> → 언제든 즉시 180° 급선회 + 속도 1.08배 유지!</div></div>
+    </div>
+    <div class="maprow">
+      <svg id="mapsvg" viewBox="0 0 420 92" role="img" aria-label="코스 지도">
+        <rect x="6" y="34" width="36" height="26" rx="3" fill="#27344c"/>
+        <text x="24" y="78" text-anchor="middle" class="svgt">START</text>
+        <text x="24" y="29" text-anchor="middle" class="svga">①링</text>
+        <line x1="42" y1="46" x2="86" y2="46" stroke="#ffb347" stroke-width="2" stroke-dasharray="4 3"/>
+        <circle cx="64" cy="46" r="4.5" fill="none" stroke="#ffb347" stroke-width="2"/>
+        <polygon points="86,30 86,62 120,46" fill="#33415c"/>
+        <path d="M86 34 L118 45 M86 58 L118 47" stroke="#ffe08a" stroke-width="2" fill="none"/>
+        <text x="103" y="78" text-anchor="middle" class="svgt">②월킥</text>
+        <rect x="122" y="36" width="28" height="20" rx="3" fill="#27344c"/>
+        <path d="M150 44 L176 34 L204 44" stroke="#6fe3ff" stroke-width="2" fill="none"/>
+        <rect x="204" y="46" width="34" height="20" rx="3" fill="#27344c"/>
+        <text x="221" y="79" text-anchor="middle" class="svgt">③다이브</text>
+        <text x="164" y="24" text-anchor="middle" class="svgt">발사대</text>
+        <path d="M238 54 H282" stroke="#ff7b7b" stroke-width="2" stroke-dasharray="5 3"/>
+        <circle cx="262" cy="54" r="4.5" fill="none" stroke="#ff7b7b" stroke-width="2"/>
+        <text x="262" y="80" text-anchor="middle" class="svgt">④레드존</text>
+        <rect x="282" y="42" width="30" height="22" rx="3" fill="#27344c"/>
+        <line x1="312" y1="53" x2="352" y2="53" stroke="#ffe08a" stroke-width="2"/>
+        <line x1="334" y1="44" x2="334" y2="62" stroke="#ffe08a" stroke-width="2.4"/>
+        <path d="M352 53 C364 53 364 40 352 40" stroke="#6fe3ff" stroke-width="2" fill="none"/>
+        <rect x="352" y="30" width="18" height="14" rx="2" fill="rgba(111,227,255,.25)" stroke="#6fe3ff" stroke-width="1.5"/>
+        <text x="334" y="80" text-anchor="middle" class="svgt">⑤스냅턴</text>
+        <circle cx="394" cy="38" r="14" fill="#27344c" stroke="#ffb347" stroke-width="2"/>
+        <text x="394" y="42" text-anchor="middle" class="svgh">H</text>
+        <text x="394" y="68" text-anchor="middle" class="svga">골인</text>
+      </svg>
+      <div class="maptip"><b>한 번에 한 단계씩:</b> 상단 <code>STEP 1/5</code>이 지금 연습할 기술입니다. 전용 구간에서 버튼 콜아웃이 뜨는 순간 눌러 보세요. 실패하면 그 단계 앞으로 0.1초 만에 리스폰! 상단 숫자 <code>1~5</code>로 원하는 단계 바로 이동, <code>자유 주행</code>으로 바로 스피드런도 가능합니다.</div>
+    </div>
+    <div class="gfoot">
+      <span id="guideChk"></span>
+      <button id="btnChkReset" class="ghostbtn" type="button">단계 진행 초기화</button>
+    </div>
+  </div>
+</div>
+
+<!-- 시작 화면 -->
+<div id="start" class="overlay open">
+  <div class="card startcard">
+    <div class="brand">JJ:AM · JETPACK PARKOUR TEST MAP</div>
+    <h1>SKYLINE RUN</h1>
+    <p class="tagline">밤의 빌딩 숲을 제트팩으로 가르는 파쿠르 레이스</p>
+    <div class="qc">
+      <div><b>JET</b><span>Space · 오른쪽 JET (길게)</span></div>
+      <div><b>DIVE</b><span>Shift · DIVE (길게)</span></div>
+      <div><b>TURN 180°</b><span>E · TURN (Tap)</span></div>
+      <div><b>조종</b><span>A D · ◀ ▶</span></div>
+    </div>
+    <div class="tip"><b>첫 테스트 팁</b> 버튼이 펄스 치며 <em>지금! · ○○</em> 콜아웃이 뜨면 그 버튼을 누르면 됩니다. 1단계 링 통과 → 2단계 벽에서 JET 월킥 → 3단계 높은 발사대에서 DIVE → JET 캔슬 → 4단계 레드존에서 JET → 5단계 마커에서 TURN 180° → 유리 패널 돌파 → 헬리패드 착륙!</div>
+    <button id="btnStart" class="primary" type="button">출발 ▶ <small>탭 / Space</small></button>
+    <p class="hintline">게임 중에도 상단 <b>? 기술</b> 버튼으로 전체 치트시트를 언제든 열 수 있어요. · 상단 숫자 <b>1~5</b>로 원하는 기술 구간 바로 이동.</p>
+  </div>
+</div>
+
+<!-- 완주 화면 -->
+<div id="finish" class="overlay">
+  <div class="card fincard">
+    <div class="brand" id="finBrand">FINISH — HELIPAD</div>
+    <div id="finTime">00:00.00</div>
+    <div id="finMsg">NEW BEST!</div>
+    <div id="finBest">BEST --:--.--</div>
+    <div id="finSteps"></div>
+    <div class="finbtns">
+      <button id="btnAgain" class="primary" type="button">한 판 더 (R)</button>
+      <button id="btnFinishGuide" class="ghostbtn" type="button">? 기술 보기</button>
+    </div>
+  </div>
+</div>
+
+<div id="fatal"></div>
+<script src="three.min.js"></script>
+<script src="game.js?v=5"></script>
+</body>
+</html>
