@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>FOLEY LAB — 포켓 SFX 변환기</title>
+<meta name="description" content="입으로 낸 소리를 게임 효과음으로. 녹음 → 프리셋 → 저장.">
+<meta name="theme-color" content="#141517">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FOLEY LAB">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="preload" href="fonts/Pretendard-Subset.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/JetBrainsMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+<div class="unit" id="unit">
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="1" y="1" width="22" height="22" rx="5" fill="#0E0F11" stroke="#33373E"/>
+        <path d="M5 12h1.6M8 8.6v6.8M10.8 6.2v11.6M13.8 9.4v5.2M16.6 7.6v8.8M19 12h.4" stroke="#F5A524" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>
+      <span class="brand-name">FOLEY LAB</span>
+      <span class="brand-sub">POCKET SFX</span>
+    </div>
+    <div class="status">
+      <span class="led" id="ledState" aria-hidden="true"></span>
+      <span class="status-txt">44.1k · 16bit</span>
+    </div>
+  </header>
+
+  <!-- ▍OLED DISPLAY ▍ -->
+  <section class="zone screen-zone" aria-label="디스플레이">
+    <div class="oled" id="oled">
+      <div class="oled-top">
+        <div class="legend">
+          <span class="lg lg-in" id="lgIn"><i></i>원본</span>
+          <span class="lg lg-out" id="lgOut"><i></i>변환</span>
+        </div>
+        <button class="view-pill" id="btnView" type="button" aria-label="파형·스펙트럼 전환">
+          <span class="vp is-on" data-view="wave">파형</span><span class="vp" data-view="spec">스펙</span>
+        </button>
+      </div>
+      <div class="scope-wrap" id="scopeWrap">
+        <canvas id="scope" aria-label="파형 디스플레이"></canvas>
+      </div>
+      <div class="oled-bottom">
+        <span class="ro" id="roDur">0.00s</span>
+        <span class="ro" id="roPeak">Peak -1.0 dB</span>
+        <span class="ro" id="roSr">44.1kHz</span>
+        <span class="ro ro-mode" id="roMode">HIT</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ▍SOURCE: REC / FILE / 4 TEST SAMPLES ▍ -->
+  <section class="zone source-zone" aria-label="소스">
+    <div class="zone-head"><h2>소스</h2><span class="hint" id="srcInfo">샘플 · 퍽!</span></div>
+    <div class="src-row">
+      <button class="btn src-rec" id="btnRec" type="button"><span class="rec-dot" aria-hidden="true"></span><span id="btnRecTxt">녹음</span></button>
+      <button class="btn src-file" id="btnFile" type="button">파일</button>
+      <span class="src-div" aria-hidden="true"></span>
+      <div class="samples" id="samples" role="group" aria-label="샘플 소리"></div>
+    </div>
+    <div class="rec-line">
+      <div class="meter" id="meter" aria-hidden="true"></div>
+      <span class="rec-note" id="recNote">0.2–4.0초 · 앞뒤 무음 자동 정리</span>
+    </div>
+    <input type="file" id="fileInput" accept="audio/*,.wav,.mp3,.m4a,.ogg" hidden>
+  </section>
+
+  <!-- ▍PRIMARY TRANSPORT ▍ -->
+  <section class="zone transport-zone" aria-label="재생">
+    <button class="btn-play" id="btnPlay" type="button">
+      <svg class="ico ico-play" viewBox="0 0 12 14" aria-hidden="true"><path d="M1.2 1.2 11 7 1.2 12.8z" fill="currentColor"/></svg>
+      <svg class="ico ico-stop" viewBox="0 0 12 14" aria-hidden="true"><rect x="1.5" y="2" width="9" height="10" rx="1.2" fill="currentColor"/></svg>
+      <span id="btnPlayTxt">재생</span>
+    </button>
+    <button class="btn tr-btn" id="btnCompare" type="button">비교</button>
+    <button class="btn tr-btn" id="btnAll" type="button">전체 듣기</button>
+    <div class="ab" role="group" aria-label="원본 변환 전환">
+      <button class="ab-btn" id="btnA" data-ab="dry" type="button">원본</button>
+      <button class="ab-btn is-on" id="btnB" data-ab="wet" type="button">변환</button>
+    </div>
+  </section>
+
+  <!-- ▍6 PRESETS ▍ -->
+  <section class="zone preset-zone" aria-label="프리셋">
+    <div class="presets" id="presets" role="group" aria-label="프리셋 6종"></div>
+  </section>
+
+  <!-- ▍4 MACRO KNOBS ▍ -->
+  <section class="zone knob-zone" aria-label="매크로 컨트롤">
+    <div class="zone-head knob-head"><h2>매크로</h2><span class="hint">드래그 조절 · 두 번 탭 초기화</span></div>
+    <div class="knobs" id="knobs"></div>
+  </section>
+
+  <!-- ▍UTILITY: REVERSE / VARIATION / BANK ▍ -->
+  <section class="zone utility-zone" aria-label="도구">
+    <button class="btn util-btn" id="btnRev" type="button" aria-pressed="false"><span class="pill-led" aria-hidden="true"></span>리버스</button>
+    <button class="btn util-btn" id="btnVar" type="button">변주</button>
+    <button class="btn util-btn" id="btnBank" type="button">보관함<span class="count" id="bankCount">0</span></button>
+  </section>
+
+  <!-- ▍8-KEY PITCH PAD ▍ -->
+  <section class="zone pitch-zone" aria-label="음정 건반">
+    <div class="zone-head">
+      <h2>음정 건반</h2>
+      <span class="hint" id="pitchInfo">C4 · 0 st</span>
+      <button class="reset-chip" id="btnPitch0" type="button" aria-label="음정 0으로 되돌리기">↺ 0</button>
+    </div>
+    <div class="keys" id="keys" role="group" aria-label="음정 건반 C4~C5"></div>
+  </section>
+
+  <!-- ▍EXPORT ▍ -->
+  <section class="zone export-zone" aria-label="저장">
+    <button class="btn btn-wav" id="btnWav" type="button">WAV 저장</button>
+    <button class="btn btn-pack" id="btnPack" type="button">3종 팩</button>
+  </section>
+
+</div>
+
+<div class="backdrop" id="backdrop" hidden></div>
+<aside class="sheet" id="bankSheet" hidden aria-label="보관함">
+  <div class="sheet-head">
+    <h3>보관함</h3>
+    <span class="sheet-sub">탭하면 편집기로 불러와요</span>
+    <button class="btn btn-sm" id="btnBankClose" type="button">닫기</button>
+  </div>
+  <div class="bank-list" id="bankList"></div>
+</aside>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="audio.js?v=1" defer></script>
+<script src="zip.js?v=1" defer></script>
+<script src="app.js?v=1" defer></script>
+</body>
+</html>
