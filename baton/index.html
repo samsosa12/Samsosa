@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BATON 바통 — 끝까지 못 간 아이디어, 다음 주인에게</title>
+<meta name="description" content="만들다 접은 시안·데모·비트·작업 파일을 바로 인수하거나, 선금 0원 바통 터치로 넘기는 미완성작 게시판. 복붙 방지 2단 잠금과 최초 등록 증명(올린 시각·내용 지문). (데모 페이지)">
+<meta name="theme-color" content="#F2EFE8">
+<meta property="og:title" content="BATON 바통 — 끝까지 못 간 아이디어, 다음 주인에게">
+<meta property="og:description" content="미완성작 인수 게시판 데모 — 바로 인수 · 바통 터치(수익 5–15%) · 2단 잠금 · 최초 등록 증명">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23171715'/%3E%3Cg transform='rotate(-33 16 16)'%3E%3Crect x='4' y='12' width='12' height='8' fill='%23F2EFE8'/%3E%3Crect x='17' y='12' width='11' height='8' fill='%23D6400E'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<a class="skip" href="#listings">매물 목록으로 건너뛰기</a>
+
+<!-- ══════════ HEADER ══════════ -->
+<header class="hdr" id="top">
+  <div class="hdr__in wrap">
+    <a class="brand" href="#top" aria-label="BATON 바통 — 맨 위로">
+      <svg class="brand__mark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <g transform="rotate(-33 12 12)">
+          <rect x="1.5" y="8.5" width="11.5" height="7" fill="currentColor"/>
+          <rect x="14" y="8.5" width="8.5" height="7" fill="#D6400E"/>
+        </g>
+      </svg>
+      <span class="brand__name">BATON</span>
+      <span class="brand__kr">바통</span>
+    </a>
+    <nav class="nav" aria-label="주요 섹션">
+      <a href="#how">작동 방식</a>
+      <a href="#listings">매물</a>
+      <a href="#notice">안내</a>
+    </nav>
+    <div class="hdr__act">
+      <button class="btn btn--ghost btn--sm" id="btn-inquiries" type="button" aria-label="내 신청 내역 보기">
+        <span class="hdr__inq-t">내 신청</span> <span class="count mono" id="inq-count">0</span>
+      </button>
+      <button class="btn btn--ink btn--sm" id="btn-open-submit" type="button">미완성작 올리기</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- ══════════ HERO ══════════ -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero__grid">
+    <div class="hero__copy">
+      <p class="eyebrow"><span class="eyebrow__sq" aria-hidden="true"></span>미완성작 인수 게시판 · 데모</p>
+      <h1 id="hero-title">끝까지 못 간 아이디어,<br><span class="hl">다음 주인</span>에게<span class="dot">.</span></h1>
+      <p class="lede">만들다 접은 거, 시간 없어서 넘기는 거, 4마디만 찍어 둔 비트. 값 받고 넘기거나(<b>바로 인수</b>), 수익 나면 그때 나누거나(<b>바통 터치</b>). 복붙은 2단 잠금으로 막아 둡니다.</p>
+      <div class="hero__cta">
+        <button class="btn btn--ink btn--lg" id="hero-submit" type="button">미완성작 올리기 <span class="arr" aria-hidden="true">→</span></button>
+        <a class="btn btn--line btn--lg" href="#listings">매물 둘러보기 <span class="arr" aria-hidden="true">↓</span></a>
+      </div>
+      <p class="hero__fine mono">돈 거래·인증 없음 · 전부 예시 매물 · 이 브라우저에만 저장</p>
+    </div>
+
+    <aside class="notecard" aria-label="매물 카드 예시 — 공개 부분과 잠금 부분">
+      <span class="notecard__tape" aria-hidden="true"></span>
+      <div class="notecard__top mono"><span>NO.0001 · 로블록스·게임</span><span class="notecard__stage">작동 데모</span></div>
+      <div class="notecard__title">심야 수족관</div>
+      <p class="notecard__teaser">새벽 2시에만 열리는 낚시 루프. 3분 한 판. 스크립트까지는 돌아갑니다.</p>
+      <div class="notecard__lock">
+        <div class="notecard__lockrow mono"><span>공개 · 30%</span><span>잠금 · 70%</span></div>
+        <div class="notecard__cover">
+          <span class="mono">풀 스펙 · 작업 노트 · 연락처</span>
+          <b>2단 잠금 — 서명하면 열림</b>
+        </div>
+      </div>
+      <div class="notecard__foot mono">
+        <span>2026.12.29 22:14</span><span id="ticket-hash">sha256 …</span>
+      </div>
+      <span class="stamp" aria-hidden="true">예시</span>
+    </aside>
+  </div>
+
+  <div class="wrap">
+    <div class="ledger">
+      <p class="ledger__note mono">※ 전부 예시 데이터 · 성적표가 아닌 구조 설명용 숫자</p>
+      <dl class="ledger__row">
+        <div>
+          <dt class="mono">등록 매물</dt>
+          <dd><b id="stat-count">06</b><span class="ledger__u">건</span><small>예시 6 · 내 등록 <span id="stat-own">0</span></small></dd>
+        </div>
+        <div>
+          <dt class="mono">잠금</dt>
+          <dd><b>2</b><span class="ledger__u">단</span><small>공개 30% · 잠금 70%</small></dd>
+        </div>
+        <div>
+          <dt class="mono">최초 등록 증명</dt>
+          <dd><b>기록</b><small>등록할 때 브라우저가 계산 · 다시 검증 가능</small></dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ STRIP ══════════ -->
+<div class="strip" aria-hidden="true">
+  <div class="wrap strip__in mono">
+    <span>바로 인수 — 값 정해 넘기기</span><i>/</i>
+    <span>바통 터치 — 선금 0원, 수익 나면 5–15%</span><i>/</i>
+    <span>2단 잠금 — 복붙 방지</span><i>/</i>
+    <span>최초 등록 증명 — 올린 시각·내용 지문 박제</span>
+  </div>
+</div>
+
+<!-- ══════════ HOW IT WORKS ══════════ -->
+<section class="how" id="how" aria-labelledby="how-title">
+  <div class="wrap">
+    <div class="sec-head sec-head--dark">
+      <div class="sec-head__l">
+        <span class="mono sec-tag">01 / 작동 방식</span>
+        <h2 id="how-title">세 단계면 끝</h2>
+      </div>
+      <p class="sec-head__r">다 보여 주기 싫으면 30%만 올리세요. 나머지는 서명한 사람한테만 열립니다.</p>
+    </div>
+
+    <ol class="steps">
+      <li class="step">
+        <div class="step__top">
+          <span class="step__no mono" aria-hidden="true">01</span>
+          <span class="mono step__tag">30%만 공개</span>
+        </div>
+        <h3>맛보기 등록</h3>
+        <p>제목·티저·증빙 한 조각만 공개. 나머지 스펙은 잠금 칸에 넣어 두고, 올리는 순간 최초 등록 증명(시각·내용 지문)으로 박아 둡니다.</p>
+        <div class="step__viz" aria-hidden="true">
+          <div class="lk-row"><span class="mono">공개 30%</span><span class="mono">잠금 70%</span></div>
+          <div class="bar"><i style="width:30%"></i></div>
+        </div>
+        <div class="step__foot mono">공개 30% · 등록 증명 자동 기록</div>
+      </li>
+      <li class="step step--key">
+        <div class="step__top">
+          <span class="step__no mono" aria-hidden="true">02</span>
+          <span class="mono step__tag step__tag--sig">서명 후 열람</span>
+        </div>
+        <h3>2단 잠금 — 복붙 방지</h3>
+        <p>풀 스펙·작업 노트·연락처는 잠금. 이름과 포트폴리오 적고 “복붙 안 함”에 체크해야 열립니다. 언제 누가 열었는지도 남습니다.</p>
+        <div class="step__viz step__viz--lock" aria-hidden="true">
+          <div class="lk-row"><span class="mono">STAGE 01 · 티저</span><span class="lk-open mono">열림</span></div>
+          <div class="lk-row lk-row--locked">
+            <span class="mono">STAGE 02 · 풀 스펙</span>
+            <span class="lk-lock mono">
+              <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>
+              서명 후 열림
+            </span>
+          </div>
+        </div>
+        <div class="step__foot mono">서명 1회 · 열람 기록 저장</div>
+      </li>
+      <li class="step">
+        <div class="step__top">
+          <span class="step__no mono" aria-hidden="true">03</span>
+          <span class="mono step__tag">값 정하기</span>
+        </div>
+        <h3>인수 / 바통 터치</h3>
+        <p>바로 인수는 값 정해서 단번에 넘기기. 바통 터치는 선금 0원, 수익 나면 5–15%만. 조건은 처음부터 카드에 적혀 있습니다.</p>
+        <div class="step__viz step__viz--terms" aria-hidden="true">
+          <span class="pill pill--buy mono">바로 인수 · 정액</span>
+          <span class="pill pill--touch mono">바통 터치 · 0원 → 5–15%</span>
+        </div>
+        <div class="step__foot mono">수익 5–15% · 선금 ₩0</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ══════════ MARKETPLACE ══════════ -->
+<section class="market" id="listings" aria-labelledby="market-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-head__l">
+        <span class="mono sec-tag">02 / 매물</span>
+        <h2 id="market-title">올라와 있는 것들</h2>
+      </div>
+      <p class="sec-head__r">전부 <b>예시</b>로 지어낸 매물입니다 — 실제 거래 아님. 카드를 누르면 2단 잠금 상세가 열립니다.</p>
+    </div>
+
+    <div class="filters">
+      <div class="filter-row">
+        <span class="filter-k mono" id="fk-cat">분야</span>
+        <div class="chips" id="filter-cat" role="group" aria-labelledby="fk-cat"></div>
+      </div>
+      <div class="filter-row">
+        <span class="filter-k mono" id="fk-mode">거래</span>
+        <div class="chips" id="filter-mode" role="group" aria-labelledby="fk-mode"></div>
+      </div>
+      <div class="filter-meta">
+        <span class="mono" id="result-count" aria-live="polite">6건</span>
+        <button class="link-btn mono" id="filter-reset" type="button" hidden>필터 초기화</button>
+      </div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+</main>
+
+<!-- ══════════ FOOTER / NOTICE ══════════ -->
+<footer class="ft" id="notice">
+  <div class="wrap">
+    <div class="ft__top">
+      <div class="ft__brand">
+        <div class="ft__logo">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g transform="rotate(-33 12 12)"><rect x="1.5" y="8.5" width="11.5" height="7" fill="currentColor"/><rect x="14" y="8.5" width="8.5" height="7" fill="#D6400E"/></g></svg>
+          <span>BATON</span><em>바통</em>
+        </div>
+        <p>끝까지 못 간 아이디어의<br>다음 주인을 찾습니다.</p>
+      </div>
+      <div class="ft__notice">
+        <div class="mono ft__notice-k">안내 — 이건 데모 페이지입니다</div>
+        <p>여기 올린 매물과 신청 내역은 <b>이 브라우저(localStorage)에만</b> 저장되고 서버로 넘어가지 않습니다. 본인 인증 · 결제 · 에스크로는 아직 안 붙었습니다. <b>예시</b> 표시가 붙은 매물은 실제 거래가 아니라 보여 드리려고 만든 샘플입니다. ‘최초 등록 증명’은 올린 시각과 내용 지문(sha256)을 브라우저에서 계산해 박아 두는 기록입니다.</p>
+      </div>
+    </div>
+    <div class="ft__bottom">
+      <span class="mono">BATON · 바통 — MVP 데모</span>
+      <span class="mono" id="ft-local">로컬 저장 · 내 등록 0 · 신청 0</span>
+      <button class="btn btn--line-dark btn--sm" id="btn-reset-local" type="button">내 로컬 데이터 지우기</button>
+    </div>
+  </div>
+</footer>
+
+<!-- ══════════ DETAIL MODAL (2-STAGE LOCK) ══════════ -->
+<div class="scrim" id="scrim-detail" hidden>
+  <div class="sheet sheet--detail" role="dialog" aria-modal="true" aria-labelledby="detail-title" tabindex="-1">
+    <div class="sheet__bar">
+      <div class="sheet__bar-l">
+        <span class="mono sheet__bar-k" id="detail-no">NO.00</span>
+        <span class="mono sheet__bar-mode" id="detail-bar-mode"></span>
+      </div>
+      <button class="xbtn" type="button" data-close aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2.4" fill="none"/></svg>
+      </button>
+    </div>
+    <div class="sheet__scroll" id="detail-scroll"></div>
+    <div class="sheet__foot sheet__foot--detail">
+      <p class="foot-note mono" id="detail-note">이 브라우저에만 저장 · 실제 전송·결제 없음</p>
+      <button class="btn btn--ink btn--lg btn--full" id="btn-inquiry" type="button" disabled>잠금 해제하면 문의 가능</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ SUBMIT MODAL ══════════ -->
+<div class="scrim" id="scrim-submit" hidden>
+  <div class="sheet sheet--form" role="dialog" aria-modal="true" aria-labelledby="sub-title" tabindex="-1">
+    <div class="sheet__bar">
+      <div class="sheet__bar-l">
+        <span class="mono sheet__bar-k">새 매물</span>
+        <h2 id="sub-title" class="sheet__bar-t">미완성작 올리기</h2>
+      </div>
+      <button class="xbtn" type="button" data-close aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2.4" fill="none"/></svg>
+      </button>
+    </div>
+    <form class="sheet__form" id="submit-form" novalidate>
+      <div class="sheet__scroll">
+        <p class="form-intro">제목·티저·증빙만 공개로 올라가고, 풀 스펙은 <b>잠금</b> 뒤에 들어갑니다. 올리면 <b>최초 등록 증명</b>(올린 시각·내용 지문)이 찍힙니다. <span class="mono">데모 — 이 브라우저에만 저장</span></p>
+
+        <div class="field" data-field="title">
+          <div class="field__top"><label for="f-title">제목</label><span class="counter mono" id="c-title">0 / 48</span></div>
+          <input id="f-title" name="title" type="text" maxlength="48" placeholder="예: 새벽 2시에만 열리는 낚시 게임 — 스크립트까지 됨" autocomplete="off" required>
+        </div>
+
+        <div class="field" data-field="cat">
+          <span class="field__lab" id="lbl-cat">분야</span>
+          <div class="chips chips--radio" id="f-cat" role="radiogroup" aria-labelledby="lbl-cat"></div>
+        </div>
+
+        <div class="field" data-field="stage">
+          <span class="field__lab" id="lbl-stage">진행 단계 <span class="hint">지금 어디까지 됐나요?</span></span>
+          <div class="chips chips--radio" id="f-stage" role="radiogroup" aria-labelledby="lbl-stage"></div>
+        </div>
+
+        <div class="field" data-field="teaser">
+          <div class="field__top"><label for="f-teaser">3줄 티저 <span class="hint">누구나 보는 30%</span></label><span class="counter mono" id="c-teaser">0 / 140</span></div>
+          <textarea id="f-teaser" rows="3" maxlength="140" placeholder="뭔지, 어디까지 됐는지, 왜 접었는지 두세 줄로." required></textarea>
+        </div>
+
+        <div class="field" data-field="proof">
+          <span class="field__lab" id="lbl-proof">증빙 유형</span>
+          <div class="chips chips--radio" id="f-proof" role="radiogroup" aria-labelledby="lbl-proof"></div>
+        </div>
+
+        <div class="field" data-field="image">
+          <div class="field__top"><span class="field__lab">캡처·스케치 첨부 <span class="hint">선택 · 로컬 미리보기</span></span><span class="counter mono" id="c-img">없음</span></div>
+          <div class="upload" id="upload">
+            <input type="file" id="f-image" accept="image/*" class="sr-only">
+            <label for="f-image" class="upload__btn">이미지 고르기</label>
+            <span class="upload__hint">JPG·PNG · 960px로 줄여서 저장 · 6MB 이하</span>
+            <div class="upload__prev" id="upload-prev" hidden>
+              <img alt="첨부 이미지 미리보기" id="upload-img">
+              <button type="button" class="link-btn mono" id="upload-remove">빼기</button>
+            </div>
+          </div>
+        </div>
+
+        <fieldset class="fgroup">
+          <legend class="fgroup__head">
+            <span class="mono fgroup__tag">잠금 공개 구역</span>
+            <span class="mono fgroup__lock">
+              <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>
+              서명 후 공개
+            </span>
+          </legend>
+          <div class="field" data-field="brief">
+            <div class="field__top"><label for="f-brief">풀 스펙</label><span class="counter mono" id="c-brief">0 / 700</span></div>
+            <textarea id="f-brief" rows="6" maxlength="700" placeholder="구조, 지금까지 된 것, 남은 일, 뭘 손봐야 하는지…" required></textarea>
+          </div>
+          <div class="field" data-field="notes">
+            <div class="field__top"><label for="f-notes">작업 노트 · 연락 방법 <span class="hint">선택</span></label><span class="counter mono" id="c-notes">0 / 300</span></div>
+            <textarea id="f-notes" rows="3" maxlength="300" placeholder="파일 넘기는 방식, 조건, 연락처 (예: 텔레그램 @handle)"></textarea>
+          </div>
+        </fieldset>
+
+        <div class="field" data-field="mode">
+          <span class="field__lab" id="lbl-mode">거래 방식</span>
+          <div class="mode-cards" id="f-mode" role="radiogroup" aria-labelledby="lbl-mode">
+            <label class="mcard">
+              <input type="radio" name="mode" value="buy" checked>
+              <span class="mcard__in"><b>바로 인수</b><em>값 정해서 단번에</em><i class="mono" aria-hidden="true">₩</i></span>
+            </label>
+            <label class="mcard">
+              <input type="radio" name="mode" value="touch">
+              <span class="mcard__in"><b>바통 터치</b><em>선금 0원 · 수익 5–15%</em><i class="mono" aria-hidden="true">%</i></span>
+            </label>
+          </div>
+
+          <div class="mode-panel" id="panel-buy">
+            <label for="f-price" class="mono field__lab field__lab--sm">인수 가격</label>
+            <div class="money">
+              <input id="f-price" inputmode="numeric" autocomplete="off" placeholder="150,000" aria-describedby="hint-price">
+              <span class="money__unit">원</span>
+            </div>
+            <p class="hint" id="hint-price">10,000원 이상 · 결제는 아직 안 붙었습니다.</p>
+          </div>
+
+          <div class="mode-panel" id="panel-touch" hidden>
+            <div class="share__top">
+              <label for="f-share" class="mono field__lab field__lab--sm">수익 지분</label>
+              <span class="share__val">
+                <input id="share-num" type="number" min="5" max="15" step="1" value="10" inputmode="numeric" aria-label="수익 지분 퍼센트 (5–15)"><span class="mono">%</span>
+              </span>
+            </div>
+            <input type="range" id="f-share" min="5" max="15" step="1" value="10" aria-label="수익 지분 슬라이더">
+            <div class="share__ticks mono" aria-hidden="true"><span>5%</span><span>10%</span><span>15%</span></div>
+            <p class="hint">선금 0원. 수익이 날 때만 나눕니다.</p>
+          </div>
+        </div>
+      </div>
+      <div class="sheet__foot sheet__foot--form">
+        <p class="form-err mono" id="form-err" role="alert" hidden></p>
+        <button class="btn btn--ink btn--lg btn--full" id="btn-submit-listing" type="submit">등록 증명 찍고 올리기 <span class="arr" aria-hidden="true">→</span></button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══════════ RECEIPT MODAL ══════════ -->
+<div class="scrim" id="scrim-receipt" hidden>
+  <div class="sheet sheet--receipt" role="dialog" aria-modal="true" aria-labelledby="rc-title" tabindex="-1">
+    <div class="sheet__bar">
+      <div class="sheet__bar-l">
+        <span class="mono sheet__bar-k">등록 접수증</span>
+        <h2 id="rc-title" class="sheet__bar-t">올라갔습니다</h2>
+      </div>
+      <button class="xbtn" type="button" data-close aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2.4" fill="none"/></svg>
+      </button>
+    </div>
+    <div class="sheet__scroll rc-body" id="rc-body"></div>
+    <div class="sheet__foot rc-foot">
+      <button class="btn btn--line btn--lg" id="rc-view" type="button">내 매물 보기</button>
+      <button class="btn btn--ink btn--lg" type="button" data-close>확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ INQUIRIES MODAL ══════════ -->
+<div class="scrim" id="scrim-inq" hidden>
+  <div class="sheet sheet--inq" role="dialog" aria-modal="true" aria-labelledby="inq-title" tabindex="-1">
+    <div class="sheet__bar">
+      <div class="sheet__bar-l">
+        <span class="mono sheet__bar-k">내 신청</span>
+        <h2 id="inq-title" class="sheet__bar-t">보낸 문의 내역</h2>
+      </div>
+      <button class="xbtn" type="button" data-close aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2.4" fill="none"/></svg>
+      </button>
+    </div>
+    <div class="sheet__scroll" id="inq-body"></div>
+    <div class="sheet__foot sheet__foot--detail">
+      <p class="foot-note mono">이 브라우저에만 저장 · 실제로 보내지지 않음</p>
+      <button class="btn btn--ink btn--lg btn--full" type="button" data-close>확인</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<script src="art.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
